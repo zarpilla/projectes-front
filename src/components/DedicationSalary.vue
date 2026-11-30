@@ -547,7 +547,7 @@ export default {
       );
       await service({ requiresAuth: true }).put(`payrolls/${payroll.id}`, {
         paid: true,
-        paid_date: payroll.emitted
+        paid_date: payroll.net_date || payroll.emitted
       });
       await this.updatePayrolls();
     },

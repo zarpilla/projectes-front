@@ -145,11 +145,12 @@ export default {
       });
       window.open(routeData.href, "_blank");
     },
-    // as in a person's table: paid on the day it was emitted
+    // as in a person's table: paid on the date of its net, else the day it was
+    // emitted (issues/466)
     async pay(row) {
       await service({ requiresAuth: true }).put(`payrolls/${row.id}`, {
         paid: true,
-        paid_date: row.emitted
+        paid_date: row.netDate || row.emitted
       });
       await this.load();
     }
