@@ -45,6 +45,10 @@ Triar la **Persona** i l'**Any**.
 - **Festius i absències**: els festius, vacances i altres absències entre setmana.
 - **Saldo acumulat**: el gràfic del saldo a final de cada mes.
 
+Si el saldo inclou **hores sense projecte**, un avís diu quantes són i de quins dies. Compten en el saldo però
+no surten a **Informes › Dedicació**, que va per projectes. Convé revisar-les a **Hores dedicades**: poden ser
+hores repetides o a les quals falta el projecte.
+
 **Per mes**: una fila per mes amb els dies de jornada, les hores teòriques i treballades, la diferència del
 mes, el saldo acumulat i els festius i absències. Clicant un mes es veu **dia a dia** a sota (**Mostra caps
 de setmana** hi afegeix els dissabtes i diumenges).

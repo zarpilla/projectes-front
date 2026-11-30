@@ -25,6 +25,13 @@
       </div>
     </div>
 
+    <p v-if="noProject.hours" class="notification is-warning saldo-no-project" role="status">
+      <b>Inclou {{ hours(noProject.hours) }} h sense projecte</b>
+      ({{ noProject.count }} {{ noProject.count === 1 ? "entrada" : "entrades" }}: {{ noProjectDays }}).
+      Compten en aquest saldo, però no surten a Informes › Dedicació. Reviseu-les a
+      <router-link to="/dedicacio">Hores dedicades</router-link>: poden ser hores repetides o a les quals falta el projecte.
+    </p>
+
     <section class="report-box">
       <header class="report-box-head">
         <h2>Saldo acumulat</h2>
@@ -141,7 +148,7 @@ import service from "@/service/index";
 // import map from 'lodash/map'
 import sumBy from "lodash/sumBy";
 import moment from "moment";
-import { festivesBetween } from "@/domain/workdayLog.js";
+import { festivesBetween, hoursWithoutProject } from "@/domain/workdayLog.js";
 import { startLoad } from "@/domain/latestLoad.js";
 import CardComponent from "@/components/CardComponent.vue";
 import { formatNumber, sign } from "@/helpers/format-number";
@@ -194,6 +201,14 @@ export default {
     // dates come newest first
     lastDay() {
       return this.dates[0];
+    },
+    noProject() {
+      return hoursWithoutProject(this.activities, this.lastDay && this.lastDay.iso);
+    },
+    noProjectDays() {
+      const days = this.noProject.days;
+      const list = days.slice(0, 8).map(d => moment(d.date).format("DD/MM")).join(", ");
+      return days.length > 8 ? `${list} i ${days.length - 8} dies més` : list;
     },
     chronological() {
       return [...this.dates].reverse();

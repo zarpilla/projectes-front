@@ -67,6 +67,11 @@ Al costat de cada tram hi ha **Projecte (opcional)**. Si s'hi tria un projecte, 
 entrada d'**hores dedicades** a aquell projecte amb la durada del tram; si es canvia el tram, l'entrada
 s'actualitza, i si es treu el projecte, s'esborra. Així no cal apuntar les mateixes hores dues vegades.
 
+Un tram **sense projecte** no crea hores dedicades. Si en el període hi ha trams amb projecte, els acabats que
+no en tenen es marquen amb **Sense projecte**, i a dalt un avís diu quants són, quantes hores sumen i de quins
+dies. També es marquen els trams que tenien projecte i l'entrada dels quals s'ha esborrat des d'**Hores
+dedicades**. Qui només fitxa, sense triar mai projecte, no veu cap avís.
+
 ### 4. L'any sencer
 
 **Any sencer** mostra tot l'any: les xifres de dalt són de l'any (amb tots els festius), i la llista té un total

@@ -54,6 +54,21 @@ export const visibleChangelog = (permissions, changelog = CHANGELOG) =>
 
 export const CHANGELOG = [
 {
+  date: "2026.11.30",
+  items: [
+    {
+      type: "Millores",
+      modules: ["Hores"],
+      text: ["El ", { to: "/registre-jornades", label: "Registre jornades" }, " avisa dels trams acabats sense projecte, perquè no compten a Hores dedicades (només si en el període hi ha trams amb projecte)."]
+    },
+    {
+      type: "Millores",
+      modules: ["Informes"],
+      text: [{ to: "/dedicacio-saldo", label: "Saldo d'hores" }, " avisa de les hores sense projecte que inclou el saldo i de quins dies són: no surten a Informes › Dedicació i poden ser repetides."]
+    }
+  ]
+},
+{
   date: "2026.11.25",
   items: [
     {

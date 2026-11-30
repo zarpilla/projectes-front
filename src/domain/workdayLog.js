@@ -154,3 +154,29 @@ export const workdayRegisterMonths = (activities) => {
   })
   return months
 }
+
+// a finished slot that gives its hours to no project: none was picked, or the
+// activity it made was deleted later from Hores dedicades (both look the same)
+export const slotWithoutProject = slot =>
+  !!(slot && slot.id > 0 && !slot.project && slotMinutes(slot.hour_in, slot.hour_out) > 0)
+
+// The slots without a project to warn about. Whoever only clocks in and out
+// picks no project on any slot: nothing to warn then.
+export const slotsWithoutProject = slots => {
+  const list = slots || []
+  return list.some(s => s.project) ? list.filter(slotWithoutProject) : []
+}
+
+// The hours without a project in the days of activities/total-by-day, up to
+// `until` ('YYYY-MM-DD') included. They count in Saldo d'hores and aren't in
+// Dedicació, which goes project by project.
+export const hoursWithoutProject = (days, until) => {
+  const list = (days || [])
+    .filter(d => d.no_project_hours && (!until || d.date <= until))
+    .sort((a, b) => a.date.localeCompare(b.date))
+  return {
+    hours: list.reduce((acc, d) => acc + Number(d.no_project_hours), 0),
+    count: list.reduce((acc, d) => acc + (Number(d.no_project_count) || 0), 0),
+    days: list.map(d => ({ date: d.date, hours: Number(d.no_project_hours) }))
+  }
+}

@@ -44,6 +44,12 @@
         </div>
       </div>
 
+      <!-- a slot without a project gives no hours to Hores dedicades: easy to miss -->
+      <p v-if="!isLoading && unassignedSlots.length" class="notification is-warning wl-unassigned" role="status">
+        <b>{{ unassignedSlots.length }} {{ unassignedSlots.length === 1 ? "tram" : "trams" }} ({{ formatDuration(unassignedMinutes) }}) sense projecte</b>:
+        aquestes hores no compten en cap projecte. Trieu-ne un al costat de cada tram: {{ unassignedDays }}.
+      </p>
+
       <div v-if="!isLoading" class="wl-table">
         <div class="wl-head">
           <span>Dia</span>
@@ -101,6 +107,7 @@
                   :clearable="true"
                   @select="option => selectProject(option, slot.a, slot.i)"
                 />
+                <span v-if="unassignedSlots.includes(slot.a)" class="tag is-warning is-light wl-no-project" title="Aquestes hores no compten en cap projecte">Sense projecte</span>
                 <button
                   v-if="slot.a.id && slot.a.id > 0"
                   class="wl-icon"
@@ -214,7 +221,7 @@ import CardComponent from "@/components/CardComponent.vue";
 import _ from "lodash";
 import html2pdf from "@/helpers/html2pdf";
 import getConfig from '@/config'
-import { slotMinutes, slotIsInverted, slotActivityHours, formatDuration, formatExpected, formatHoursMinutes, expectedHours, festiveOn, festivesBetween, isValidTime, workdayRegisterMonths } from "@/domain/workdayLog.js";
+import { slotMinutes, slotIsInverted, slotActivityHours, formatDuration, formatExpected, formatHoursMinutes, expectedHours, festiveOn, festivesBetween, isValidTime, workdayRegisterMonths, slotsWithoutProject } from "@/domain/workdayLog.js";
 import "@/assets/fonts/rubik.css";
 import { toRaw } from "vue";
 
@@ -374,6 +381,18 @@ export default {
     },
     totalMinutes() {
       return this.dayRows.reduce((acc, r) => acc + r.minutes, 0);
+    },
+    // finished slots without a project, when the person uses projects here
+    unassignedSlots() {
+      return slotsWithoutProject(this.activities.filter(a => a._type !== "total"));
+    },
+    unassignedMinutes() {
+      return this.unassignedSlots.reduce((acc, a) => acc + slotMinutes(a.hour_in, a.hour_out), 0);
+    },
+    unassignedDays() {
+      const days = [...new Set(this.unassignedSlots.map(a => a.date))].sort();
+      const list = days.slice(0, 8).map(d => moment(d, "YYYY-MM-DD").format("DD/MM")).join(", ");
+      return days.length > 8 ? `${list} i ${days.length - 8} més` : list;
     },
     slotCount() {
       return this.dayRows.reduce((acc, r) => acc + r.slots.length, 0);
@@ -1183,6 +1202,12 @@ export default {
   font-size: .75rem;
   font-weight: 800;
   color: var(--a-muted);
+}
+.wl-unassigned {
+  margin-bottom: 1rem;
+}
+.wl-no-project {
+  flex: none;
 }
 .wl-project {
   flex: none;
