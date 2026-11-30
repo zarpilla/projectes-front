@@ -47,6 +47,7 @@ export const ROUTE_PERMISSIONS = {
   '/panell-intercooperacio': PROJECTS,
   '/previsio': PROJECTS,
   '/previsio-facturacio': PROJECTS,
+  '/informe-economic': PROJECTS,
   '/dedicacio-saldo': PROJECTS,
   '/resum-hores': PROJECTS,
   '/justificacions': PROJECTS,

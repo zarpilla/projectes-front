@@ -8,15 +8,12 @@
 // planned payroll is «Nòmines que falten per cobrir».
 //
 // `projects` is the forecast's `forecast_by_project`:
-//   [{ id, name, project_type, project_scope, project_state, periodified,
-//      years: { "2026": {
+//   [{ id, name, project_type, project_scope, project_state,
+//      periodification, years: { "2026": {
 //      forecast_incomes, forecast_expenses, forecast_expenses_vat } } }]
 // with the expenses as positive amounts; here they are negative, as in the
-// global summary.
-//
-// By «Estat» (Raiels, 2026-11-18) the periodified projects make a group of
-// their own, «Periodificats», whatever their state: so each project is counted
-// once and the groups still add up to the total. It goes after the states.
+// global summary. `periodification` is { "2026": { incomes, expenses,
+// real_incomes, real_expenses } }, for «Resum periodificacions» (issues/467).
 
 export const GROUPINGS = [
   { id: "project", label: "Projecte" },
@@ -27,11 +24,9 @@ export const GROUPINGS = [
 
 const NONE = { type: "Sense tipus", scope: "Sense àmbit", state: "Sense estat" };
 const RELATION = { type: "project_type", scope: "project_scope", state: "project_state" };
-const PERIODIFIED = { key: "state-periodified", label: "Periodificats", tail: true };
 
-// the order of a group that always goes last: the states, «Periodificats»,
-// «Sense …»
-const rank = (r) => (r.none ? 2 : r.tail ? 1 : 0);
+// «Sense …» always goes last
+const rank = (r) => (r.none ? 1 : 0);
 
 function projectFigures(p, years) {
   let incomes = 0;
@@ -49,34 +44,45 @@ function projectFigures(p, years) {
 
 function groupOf(p, grouping) {
   if (grouping === "project") return { key: `p${p.id}`, label: p.name || `#${p.id}`, projectId: p.id };
-  if (grouping === "state" && p.periodified) return { ...PERIODIFIED };
   const ref = p[RELATION[grouping]];
   return ref && ref.id ? { key: `${grouping}${ref.id}`, label: ref.name } : { key: `${grouping}-none`, label: NONE[grouping], none: true };
 }
 
-const isEmpty = (r) => !r.incomes && !r.invoices && !r.vat;
+/**
+ * The figures of «Resum periodificacions» (issues/467): what the periodification
+ * gives to or takes from each year, not the project's whole incomes and expenses.
+ * @param mode "prevista" or "real" (the «Periodificació» filter); otherwise nothing
+ */
+export function periodificationFigures(mode) {
+  const fields = { prevista: ["incomes", "expenses"], real: ["real_incomes", "real_expenses"] }[mode];
+  return (p, years) => {
+    const sum = (field) => years.reduce((acc, y) => acc + (Number(((p.periodification || {})[y] || {})[field]) || 0), 0);
+    return fields ? { incomes: sum(fields[0]), invoices: 0 - sum(fields[1]) } : { incomes: 0, invoices: 0 };
+  };
+}
+
+const isEmpty = (r) => Object.values(r).every((v) => !v);
 
 /**
+ * @param figures (project, years) → the amounts of a row; the forecast's by default
  * @returns rows { key, label, projectId?, projects, incomes, invoices, vat,
- *   payrollCover }, the biggest incomes first, «Sense …» last; projects with
+ *   payrollCover } (the last four, as `figures` gives them), the biggest incomes first, «Sense …» last; projects with
  *   nothing in those years are left out
  */
-export function forecastRows(projects, years, grouping = "project") {
+export function forecastRows(projects, years, grouping = "project", figures = projectFigures) {
   const groups = new Map();
   for (const p of projects || []) {
-    const fig = projectFigures(p, years);
+    const fig = figures(p, years);
     if (isEmpty(fig)) continue;
     const g = groupOf(p, grouping);
     let row = groups.get(g.key);
     if (!row) {
-      row = { ...g, projects: 0, incomes: 0, invoices: 0, vat: 0, payrollCover: 0 };
+      row = { ...g, projects: 0 };
+      for (const k of Object.keys(fig)) row[k] = 0;
       groups.set(g.key, row);
     }
     row.projects++;
-    row.incomes += fig.incomes;
-    row.invoices += fig.invoices;
-    row.vat += fig.vat;
-    row.payrollCover += fig.payrollCover;
+    for (const k of Object.keys(fig)) row[k] += fig[k];
   }
   return [...groups.values()].sort(
     (a, b) => rank(a) - rank(b) || b.incomes - a.incomes || String(a.label).localeCompare(String(b.label), "ca")
@@ -89,10 +95,10 @@ export function forecastRows(projects, years, grouping = "project") {
  * figures, so the children add up to their group.
  * @param groupKey the `key` of a forecastRows row of that grouping
  */
-export function forecastChildRows(projects, years, grouping, groupKey) {
+export function forecastChildRows(projects, years, grouping, groupKey, figures = projectFigures) {
   if (!RELATION[grouping]) return [];
   const members = (projects || []).filter(p => groupOf(p, grouping).key === groupKey);
-  return forecastRows(members, years, grouping === "scope" ? "type" : "project");
+  return forecastRows(members, years, grouping === "scope" ? "type" : "project", figures);
 }
 
 /**
@@ -113,15 +119,17 @@ export function forecastTotals(rows, payroll) {
 
 // issues/424: the columns of the table can be sorted. Names go A→Z first,
 // amounts the biggest first (expenses by their size, not their sign); a
-// second click turns the order round. «Periodificats» and «Sense tipus» /
-// «Sense àmbit» / «Sense estat» stay last either way.
+// second click turns the order round. «Sense tipus» / «Sense àmbit» / «Sense
+// estat» stay last either way.
 export const SORT_COLUMNS = [
   { key: "label", text: true },
   { key: "projects" },
   { key: "incomes" },
   { key: "invoices", expense: true },
   { key: "vat", expense: true },
-  { key: "payrollCover" }
+  { key: "payrollCover" },
+  // Informe econòmic (issues/465)
+  { key: "hoursCost", expense: true }
 ];
 
 /** The direction of a first click on a column. */
