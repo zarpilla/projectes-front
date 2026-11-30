@@ -79,16 +79,39 @@
             <span v-for="p in parts" :key="p.key"><i :class="p.css"></i>{{ p.label }}</span>
           </div>
           <div class="year-chart" role="img" :aria-label="yearRows.map(y => yearLabel(y.year) + ': resultat ' + money(y.result)).join(', ')">
-            <div v-for="y in yearRows" :key="y.year" class="year-col">
+            <div
+              v-for="(y, k) in yearRows"
+              :key="y.year"
+              class="year-col has-tip"
+              :class="{ 'is-hover': hoverYear === y.year }"
+              tabindex="0"
+              @mouseenter="hoverYear = y.year"
+              @mouseleave="hoverYear = null"
+              @focus="hoverYear = y.year"
+              @blur="hoverYear = null"
+              @keydown.esc="hoverYear = null"
+            >
               <span class="year-result" :class="'has-text-' + sign(y.result)">{{ (y.result > 0 ? "+" : "") + formatNumber(y.result, 0) + " €" }}</span>
               <div class="year-bars">
-                <span class="bar"><i class="c-inc" :style="{ height: h(y.incomes) }" :title="yearLabel(y.year) + ': ingressos ' + money(y.incomes)"></i></span>
+                <span class="bar"><i class="c-inc" :style="{ height: h(y.incomes) }"></i></span>
                 <span class="bar">
-                  <i v-for="p in barParts" :key="p.key" :class="p.css" :style="{ height: h(-y[p.key]) }" :title="yearLabel(y.year) + ': ' + p.label + ' ' + money(y[p.key])"></i>
+                  <i v-for="p in barParts" :key="p.key" :class="p.css" :style="{ height: h(-y[p.key]) }"></i>
                 </span>
               </div>
               <b>{{ yearLabel(y.year) }}</b>
               <small class="has-text-muted">ingr. · desp.</small>
+              <div v-if="hoverYear === y.year" class="year-tip" :class="{ 'is-left': k >= yearRows.length / 2 }" role="tooltip">
+                <b>{{ yearLabel(y.year) }} <span class="has-text-muted">· {{ dataWord }}</span></b>
+                <dl>
+                  <dt><i class="dot c-inc"></i>Ingressos</dt><dd>{{ money(y.incomes) }}</dd><dd></dd>
+                  <template v-for="p in parts" :key="p.key">
+                    <dt><i class="dot" :class="p.css"></i>{{ p.label }}</dt><dd>{{ money(y[p.key]) }}</dd><dd class="has-text-muted">{{ share(y[p.key], y.expenses) }}</dd>
+                  </template>
+                  <dt class="tip-line">Despeses</dt><dd class="tip-line">{{ money(y.expenses) }}</dd><dd class="tip-line"></dd>
+                  <dt class="tip-total">Resultat</dt><dd class="tip-total" :class="'has-text-' + sign(y.result)">{{ money(y.result) }}</dd><dd class="has-text-muted">{{ share(y.result, y.incomes) }}</dd>
+                </dl>
+                <small class="has-text-muted">% de les despeses; al resultat, marge sobre ingressos</small>
+              </div>
             </div>
           </div>
         </section>
@@ -255,6 +278,8 @@ export default {
       ],
       activeTab: "global",
       byProjectYear: null,
+      // the year whose tooltip is shown
+      hoverYear: null,
       chartYear: null,
       startMonth: 1
     };
@@ -401,6 +426,9 @@ export default {
     yearLabel(y) {
       return y === UNDATED_YEAR ? "Sense data" : fiscalYearLabel(y, this.startMonth);
     },
+    share(amount, of) {
+      return of ? formatNumber((amount / of) * 100, 1) + " %" : "";
+    },
     h(amount) {
       return Math.max(0, ((Number(amount) || 0) / this.chartMax) * 100) + "%";
     },
@@ -412,3 +440,49 @@ export default {
 </script>
 
 <style scoped src="../components/previsio.css"></style>
+<style scoped>
+.year-col.has-tip {
+  position: relative;
+  border-radius: 8px;
+  outline: none;
+}
+.year-col.is-hover {
+  background: var(--a-line-soft);
+}
+.year-col.has-tip:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--a-accent);
+}
+.year-tip {
+  position: absolute;
+  top: 1.5rem;
+  left: 100%;
+  z-index: 5;
+  padding: .625rem .75rem;
+  background: var(--a-surface);
+  border: 1px solid var(--a-line);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(16, 32, 30, .14);
+  font-size: .8125rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.year-tip.is-left {
+  left: auto;
+  right: 100%;
+}
+.year-tip dl {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  gap: .25rem 1rem;
+  margin: .375rem 0;
+}
+.year-tip dd {
+  text-align: right;
+}
+.year-tip .tip-line {
+  font-weight: 700;
+}
+.year-tip .tip-total {
+  font-weight: 800;
+}
+</style>
