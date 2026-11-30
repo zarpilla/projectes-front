@@ -2218,6 +2218,13 @@
           >Es necessari tenir fases i guardar el projecte amb un pressupost
           tancat per accedir a la planificació</span
         >
+        <project-planning-summary
+          v-if="showTab('planificacio') && form"
+          :phases="ganttViewMode === 'original' ? form.project_original_phases : form.project_phases"
+          :users="leaders"
+          :original="ganttViewMode === 'original'"
+          :start-month="fiscalStartMonth"
+        />
         <hr v-if="!isDuplicating && !tabsEnabled && !isCreationMode" />
         <div class="is-flex" v-if="!isDuplicating && !tabsEnabled && !isCreationMode">
           <!-- Normal mode: regular save buttons (with tabs: the save bar) -->
@@ -2650,6 +2657,7 @@ import TitleBar from "@/components/TitleBar.vue";
 import WizardSteps from "@/components/WizardSteps.vue";
 import ProjectSummaryCards from "@/components/ProjectSummaryCards.vue";
 import ProjectHoursBudget from "@/components/ProjectHoursBudget.vue";
+import ProjectPlanningSummary from "@/components/ProjectPlanningSummary.vue";
 import { BILLING_MODES, billingModeOf, defaultBillingMode, priceHoursLines, plannedPricePerHour } from "@/domain/hoursBudget.js";
 import { indirectPercent } from "@/domain/projectSummary.js";
 import ModalBox from "@/components/ModalBox.vue";
@@ -2682,6 +2690,7 @@ export default {
     WizardSteps,
     ProjectSummaryCards,
     ProjectHoursBudget,
+    ProjectPlanningSummary,
     ModalBox,
     ModalBoxDuplicateProject,
     MoneyFormat,
