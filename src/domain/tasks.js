@@ -26,6 +26,22 @@ export function topicColumns (topics = []) {
   return [...sorted, NO_TOPIC]
 }
 
+/**
+ * The projects a task can be given (issues/468): only the active ones, i.e.
+ * whose state admits hours («Admet hores»), as in Hores dedicades. The task's
+ * own project is always offered, so an old task keeps showing it; a project
+ * that comes without its state's flag is left as it was.
+ */
+export function taskProjectOptions (projects = [], currentId = null) {
+  return projects.filter(p => {
+    if (currentId && p.id === currentId) return true
+    const state = p.project_state
+    if (!state) return false
+    if (typeof state !== 'object') return true
+    return state.can_assign_activities === true
+  })
+}
+
 export function isDone (task, states) {
   const done = doneStateId(states)
   return done !== null && stateId(task.task_state) === done
