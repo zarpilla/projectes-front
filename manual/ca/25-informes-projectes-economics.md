@@ -112,6 +112,16 @@ Agrupant per **Tipus de projecte**, clicant un tipus es despleguen els seus proj
 agrupant per **Àmbit**, un àmbit es desplega en els tipus de projecte que hi ha (no en els projectes). Tot surt
 plegat d'entrada.
 
+La pestanya **Resum periodificacions** mostra només els ingressos i les despeses periodificats de cada any, per
+projecte, estat, tipus o àmbit, segons si a **Periodificació** trieu «Prevista» o «Real» (amb «No» queda buida).
+
+### Informe econòmic (Beta)
+
+**Informes › Informe econòmic** és com la Previsió econòmica, amb tots els anys que tenen dades. **Previsió** pren
+els imports previstos dels projectes; **Execució** i **Totes**, els executats. Amb **Hores dedicades**, «Nòmines» és
+el cost de les hores dels projectes; amb **Cost real de nòmines**, les nòmines de Despeses. La pestanya **Gràfiques**
+només es pot veure amb «Hores dedicades».
+
 ## Previsió facturació
 
 Els ingressos previstos als projectes que encara no tenen factura. Filtres: l'horitzó (**Mes en curs**, **3

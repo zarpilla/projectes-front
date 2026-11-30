@@ -758,13 +758,13 @@
             >
               <!-- the box and the date kept together (issues/256) -->
               <!-- set from the partial payments when there are some (issues/412) -->
-              <b-checkbox :model-value="form.paid" class="checkbox-inline" :disabled="hasPartialPayments" @update:model-value="v => setPaid(form, v)">
+              <b-checkbox :model-value="form.paid" class="checkbox-inline" :disabled="hasPartialPayments" @update:model-value="v => paidChanged(setPaid, v)">
               </b-checkbox>
               <b-datepicker
                 v-if="type !== 'quotes'"
                 :model-value="form.paid_date"
                 :disabled="hasPartialPayments"
-                @update:model-value="v => setPaidDate(form, v)"
+                @update:model-value="v => paidChanged(setPaidDate, v)"
                 :show-week-number="false"
                 :locale="'ca-ES'"
                 :first-day-of-week="1"
@@ -1171,7 +1171,7 @@ import DocumentHistory from "@/components/DocumentHistory.vue";
 import service from "@/service/index";
 import { matchVendorContact, newVendorContact, linesFromParsedInvoice, parsedInvoiceWarnings } from "@/service/parsedInvoice.js";
 import getConfig from "@/config";
-import { payrollCode, payrollLabel, payrollTotal } from "@/domain/payrollForm";
+import { netDateFollowsPayment, payrollCode, payrollLabel, payrollTotal } from "@/domain/payrollForm";
 import { upperCase } from "lodash";
 
 export default {
@@ -2058,6 +2058,11 @@ export default {
             .filter(p => !p.is_mother);
     },
     input(v) {},
+    // a bestreta's net is dated by «Pagament», as the API does on save (issues/466)
+    paidChanged(set, value) {
+      set(this.form, value);
+      if (this.type === "payrolls") netDateFollowsPayment(this.form);
+    },
     addPartialPayment() {
       const list = this.form.partial_payments || [];
       this.form.partial_payments = [...list, newPartialPayment(this.partialPaymentsDoc)];

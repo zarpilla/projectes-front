@@ -4,7 +4,7 @@
   <div class="ed-charts">
     <div class="ed-head">
       <span class="ed-scenario">{{ scenarioLabel }}<span v-if="compare" class="has-text-muted"> · amb el previst al costat</span></span>
-      <span class="has-text-muted ed-count">{{ rows.length }} línies · {{ projectCount }} projectes</span>
+      <span v-if="!compact" class="has-text-muted ed-count">{{ rows.length }} línies · {{ projectCount }} projectes</span>
     </div>
 
     <div class="doc-kpis">
@@ -55,7 +55,7 @@
         </div>
       </section>
 
-      <section class="a-box">
+      <section v-if="!compact" class="a-box">
         <header class="box-head">
           <h2>On van les despeses</h2>
           <span class="box-hint">Per tipus de despesa, amb les hores</span>
@@ -85,7 +85,9 @@ export default {
     year: { type: [String, Number], default: null },
     dataType: { type: String, default: 'Totes' },
     // first month of the fiscal year (Configuració general), 1 = calendar year
-    startMonth: { type: Number, default: 1 }
+    startMonth: { type: Number, default: 1 },
+    // Informe econòmic (issues/465): the months and the projects, without the kinds of expense
+    compact: { type: Boolean, default: false }
   },
   data () {
     return {

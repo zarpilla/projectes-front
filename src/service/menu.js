@@ -176,6 +176,12 @@ const menu = [
       permission: "projects"
     },
     {
+      to: "/informe-economic",
+      icon: "file-chart",
+      label: "Informe econòmic (Beta)",
+      permission: "projects"
+    },
+    {
       to: "/previsio-facturacio",
       icon: "receipt",
       label: "Previsió facturació",

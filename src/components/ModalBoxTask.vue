@@ -311,7 +311,8 @@ import getConfig from "@/config";
 import { currentUserId } from "@/domain/currentUser";
 import { renderMarkdown } from "@/domain/markdown";
 import {
-  PRIORITIES, RECURRENCES, priorityOf, taskHours, formatHours, mentionQuery, insertMention, mentionedIds, updatedLabel
+  PRIORITIES, RECURRENCES, priorityOf, taskHours, formatHours, mentionQuery, insertMention, mentionedIds, updatedLabel,
+  taskProjectOptions
 } from "@/domain/tasks";
 
 const idOf = value => (value && typeof value === "object" ? value.id || null : value || null);
@@ -392,7 +393,11 @@ export default {
     },
     filteredProject() {
       const q = (this.projectSearch || "").toLowerCase();
-      return this.projects.filter(p => String(p.name).toLowerCase().includes(q));
+      return taskProjectOptions(this.projects, this.taskProjectId).filter(p => String(p.name).toLowerCase().includes(q));
+    },
+    // the project the task was opened with
+    taskProjectId() {
+      return idOf(this.taskObject && this.taskObject.project);
     },
     activityTypeOptions() {
       return this.projectGlobalTypes || [];

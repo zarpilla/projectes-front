@@ -129,7 +129,8 @@ import moment from "moment";
 import service from "@/service/index";
 import { missingPayrollsText, payrollTotal } from "@/domain/payrollSummary.js";
 import _ from "lodash";
-import { formatNumber } from "@/helpers/format-number.js";
+import { formatMoney, formatNumber } from "@/helpers/format-number.js";
+import { yearCostByHour } from "@/domain/workingDayCost.js";
 
 // main component
 export default {
@@ -328,6 +329,14 @@ export default {
         width: 130,
         template: task => this.payrollTag(task)
       };
+      // and the cost/hour of her working day (issues/469)
+      const costColumn = {
+        name: "costByHour",
+        label: "Cost/hora",
+        align: "right",
+        width: 100,
+        template: task => this.costTag(task)
+      };
       this.gantt.config.layout = {
         css: "gantt_container",
         rows: [
@@ -339,10 +348,10 @@ export default {
                 view: "grid",
                 id: "payrollGrid",
                 bind: "task",
-                width: 130,
+                width: 230,
                 scrollY: "scrollVer",
                 config: {
-                  columns: [this.payrollColumn]
+                  columns: [this.payrollColumn, costColumn]
                 }
               },
               { view: "scrollbar", id: "scrollVer" }
@@ -926,8 +935,8 @@ export default {
       this.gantt.config.end_date = start.clone().add(1, "year").toDate();
       const el = document.getElementById(this.ganttId);
       const width = el ? el.clientWidth : 1100;
-      // person grid + payroll grid + vertical scrollbar
-      const timeline = Math.max(width - 230 - 130 - 20, 480);
+      // person grid + payroll and cost/hour grid + vertical scrollbar
+      const timeline = Math.max(width - 230 - 230 - 20, 480);
       this.gantt.config.min_column_width = Math.floor(timeline / 12);
     },
     emptyRange() {
@@ -947,7 +956,7 @@ export default {
       }
       const current = this.currentDedication(task);
       if (current && Number(current.hours)) {
-        // No cost per hour here: the list is shown on screen, keep it discreet.
+        // No cost per hour here: it is in its own column (issues/469).
         return `${this.formatHours(current.hours)} h/dia`;
       }
       if (current) {
@@ -1008,6 +1017,15 @@ export default {
       const n = this.payrollsByUser[task.id] || 0;
       const css = n >= 12 ? "is-full" : n > 0 ? "is-partial" : "";
       return `<span class="payroll-tag ${css}" title="Bestretes de ${this.year}">${n} / 12</span>`;
+    },
+    costTag(task) {
+      if (!task._dedications) {
+        return "";
+      }
+      const { cost, periods } = yearCostByHour(task._dedications, this.year, moment().format("YYYY-MM-DD"));
+      const day = d => (d ? moment(d, "YYYY-MM-DD").format("DD/MM/YYYY") : "");
+      const title = periods.map(p => `${day(p.from)} – ${day(p.to)}: ${formatMoney(p.cost)}`).join("\n");
+      return `<span title="${this.escape(title)}">${cost === null ? "—" : formatMoney(cost)}</span>`;
     },
     recomputeTaskRange(task) {
       if (!task._dedications || !task._dedications.length) return;

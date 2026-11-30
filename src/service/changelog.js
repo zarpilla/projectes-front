@@ -65,6 +65,36 @@ export const CHANGELOG = [
       type: "Millores",
       modules: ["Informes"],
       text: [{ to: "/dedicacio-saldo", label: "Saldo d'hores" }, " avisa de les hores sense projecte que inclou el saldo i de quins dies són: no surten a Informes › Dedicació i poden ser repetides."]
+    },
+    {
+      type: "Novetats",
+      modules: ["Informes"],
+      text: ["Nou ", { to: "/informe-economic", label: "Informe econòmic" }, " (Beta): com Previsió econòmica, amb tots els anys, per previsió o execució, i amb el cost de les hores dels projectes o el cost real de les nòmines. Té «Resum global», «Resum per projectes» i «Gràfiques»."]
+    },
+    {
+      type: "Novetats",
+      modules: ["Informes"],
+      text: ["A ", { to: "/previsio", label: "Previsió econòmica" }, ", pestanya «Resum periodificacions»: els ingressos i les despeses periodificats de cada any, per projecte, estat, tipus o àmbit. A «Resum per projectes», en agrupar per «Estat», cada projecte surt al seu estat; ja no hi ha el grup «Periodificats»."]
+    },
+    {
+      type: "Novetats",
+      modules: ["Projectes"],
+      text: "A la «Planificació» d'un projecte, sota el diagrama, una taula amb les hores i el cost de la dedicació per persona i any, original o prevista, amb els canvis encara no desats."
+    },
+    {
+      type: "Millores",
+      modules: ["Projectes"],
+      text: ["A ", { to: "/jornada", label: "Persones" }, ", la columna «Cost/hora» de la jornada, al costat de «Bestretes»."]
+    },
+    {
+      type: "Millores",
+      modules: ["Projectes"],
+      text: ["A ", { to: "/tasques", label: "Tasques" }, ", el desplegable «Projecte» d'una tasca només ofereix els projectes actius (els que admeten hores)."]
+    },
+    {
+      type: "Millores",
+      modules: ["Diners"],
+      text: ["A ", { to: "/bestretes", label: "Bestretes" }, ", en marcar una bestreta com a pagada o canviar la data de «Pagament», la data del salari net passa a ser aquesta, i és la que surt a Tresoreria. «Paga» fa servir la data del salari net."]
     }
   ]
 },

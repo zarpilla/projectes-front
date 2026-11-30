@@ -1,0 +1,196 @@
+/* Previsió econòmica and Informe econòmic (scoped in each component) */
+.seg-label {
+  align-self: center;
+  padding: 0 .5rem;
+}
+.report-box {
+  background: var(--a-surface);
+  border: 1px solid var(--a-line);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 1rem;
+}
+.report-box-head {
+  padding: .875rem 1.25rem;
+  border-bottom: 1px solid var(--a-line);
+}
+.report-box-head h2 {
+  font-size: 1rem;
+  font-weight: 800;
+}
+.report-box-head span {
+  font-size: .8125rem;
+}
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .375rem 1.25rem;
+  padding: .875rem 1.25rem 0;
+  font-size: .8125rem;
+  color: var(--a-fg-2);
+}
+.chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+}
+.chart-legend i,
+.dot {
+  display: inline-block;
+  width: .75rem;
+  height: .75rem;
+  border-radius: 3px;
+}
+.dot {
+  margin-right: .5rem;
+  vertical-align: -1px;
+}
+.c-inc { background: #7CC4B5; }
+.c-pay { background: #8A3A12; }
+.c-exp { background: #DB7A3B; }
+.c-vat { background: #F2C7A3; }
+.year-chart {
+  display: flex;
+  gap: 1rem;
+  height: 18rem;
+  padding: 1rem 1.25rem 1rem;
+  overflow-x: auto;
+}
+.year-col {
+  flex: 1 0 6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .25rem;
+  font-variant-numeric: tabular-nums;
+}
+.year-result {
+  font-size: .75rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.year-bars {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: .375rem;
+  border-bottom: 1px solid var(--a-line);
+}
+.bar {
+  width: 2.75rem;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.bar i {
+  display: block;
+  width: 100%;
+}
+.bar i:first-child {
+  border-radius: 3px 3px 0 0;
+}
+.year-col small {
+  font-size: .6875rem;
+}
+.table-wrap {
+  overflow-x: auto;
+}
+.forecast-tabs {
+  margin-bottom: 1rem;
+}
+.forecast-tabs ul {
+  border-bottom: 1px solid var(--a-line);
+}
+.forecast-tabs a {
+  padding: .625rem .875rem;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+.forecast-tabs li.is-active a {
+  border-bottom-color: var(--a-accent);
+}
+.by-project-bar {
+  /* in line with the box's title */
+  margin: .75rem 1.25rem;
+}
+.by-project-table .col-sort {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+.by-project-table .col-sort:hover {
+  text-decoration: underline;
+}
+.by-project-table th.sorted {
+  color: var(--a-accent) !important;
+}
+/* issues/434: folding type / scope rows */
+.by-project-table .group-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.by-project-table .group-toggle:hover span {
+  text-decoration: underline;
+}
+.by-project-table tr.is-child > * {
+  font-size: .8125rem;
+  color: var(--a-fg-2);
+  background: var(--a-line-soft);
+}
+.by-project-table tr.is-child > th {
+  padding-left: 2.25rem;
+  font-weight: 500;
+}
+.by-project-table tfoot tr.is-uncovered > * {
+  font-weight: 700;
+}
+.forecast-table {
+  font-variant-numeric: tabular-nums;
+  font-size: .875rem;
+}
+.forecast-table th:first-child {
+  padding-left: 1.25rem;
+  min-width: 15rem;
+}
+.forecast-table td:last-child,
+.forecast-table th:last-child {
+  padding-right: 1.25rem;
+}
+.forecast-table td {
+  white-space: nowrap;
+}
+.forecast-table tr.is-group > * {
+  background: var(--a-thead);
+  font-weight: 800;
+}
+.forecast-table tr.is-sub th {
+  padding-left: 2rem;
+  font-weight: 600;
+}
+.forecast-table tr.is-quiet > * {
+  color: var(--a-muted);
+  font-weight: 600;
+}
+.report-note {
+  padding: .75rem 1.25rem .875rem;
+  font-size: .8125rem;
+  color: var(--a-muted);
+  border-top: 1px solid var(--a-line-soft);
+}

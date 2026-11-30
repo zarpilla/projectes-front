@@ -171,6 +171,41 @@
     </section>
     </template>
 
+    <!-- issues/467: only what the periodification gives to or takes from each year -->
+    <section v-else-if="activeTab === 'periodificacions'" class="report-box periodifications">
+      <header class="report-box-head">
+        <div>
+          <h2>Resum periodificacions</h2>
+          <span class="has-text-muted">Els ingressos i les despeses periodificats{{ periodificacio === "no" ? "" : periodificacio === "real" ? ", els reals" : ", els previstos" }}, projecte per projecte</span>
+        </div>
+      </header>
+      <p v-if="periodificacio === 'no'" class="report-note">Trieu «Prevista» o «Real» a «Periodificació» per veure els imports periodificats.</p>
+      <template v-else>
+        <div class="filter-bar by-project-bar">
+          <div class="segmented" role="group" aria-label="Agrupa per">
+            <span class="toggle-label seg-label">Agrupa per</span>
+            <button v-for="g in groupings" :key="g.id" type="button" :class="{ 'is-on': grouping === g.id }" @click="grouping = g.id">{{ g.label }}</button>
+          </div>
+          <div v-if="yearRows.length" class="segmented" role="group" aria-label="Any">
+            <span class="toggle-label seg-label">Any</span>
+            <button v-for="y in yearRows" :key="y.year" type="button" :class="{ 'is-on': byProjectYear === y.year }" @click="byProjectYear = y.year">{{ y.year }}</button>
+            <button v-if="yearRows.length > 1" type="button" :class="{ 'is-on': byProjectYear === 'all' }" @click="byProjectYear = 'all'">Total {{ yearSpan }}</button>
+          </div>
+        </div>
+        <forecast-group-table
+          :projects="forecastByProject"
+          :years="byProjectYears"
+          :grouping="grouping"
+          :figures="periodificationFigures"
+          :columns="periodificationColumns"
+          empty-text="Cap projecte amb imports periodificats."
+        />
+        <p class="report-note">
+          Només l'import periodificat de cada any, en positiu o en negatiu, no el total d'ingressos i despeses del projecte. Es defineix a la periodificació de cada projecte.
+        </p>
+      </template>
+    </section>
+
     <section v-else class="report-box by-project">
       <header class="report-box-head">
         <div>
@@ -211,7 +246,7 @@
               <td :colspan="grouping !== 'project' ? 6 : 5" class="has-text-muted">Cap projecte amb imports previstos {{ byProjectYear === 'all' ? '' : 'el ' + byProjectYear }}.</td>
             </tr>
             <template v-for="r in byProjectRows" :key="r.key">
-              <tr :class="{ 'is-expandable': grouping !== 'project', 'is-tail-group': r.tail }">
+              <tr :class="{ 'is-expandable': grouping !== 'project' }">
                 <th>
                   <!-- issues/434: a type or a state opens into its projects, a scope into its types; folded at first -->
                   <button
@@ -296,6 +331,8 @@ import TreasuryAnnotationInput from "@/components/TreasuryAnnotationInput.vue";
 import { loadKendo, waitForJQuery } from "@/helpers/addScript";
 import getTreasuryData from "@/service/treasury";
 import { formatNumber, sign } from "@/helpers/format-number";
+import ForecastGroupTable from "@/components/ForecastGroupTable.vue";
+import { periodificationFigures } from "@/domain/forecastByProject.js";
 import { GROUPINGS, forecastRows, forecastChildRows, forecastTotals, sortForecastRows, defaultSortDir, SORT_COLUMNS } from "@/domain/forecastByProject.js";
 
 const BY_PROJECT_GROUPING_KEY = "PrevisioTable.grouping";
@@ -323,6 +360,7 @@ function readSort() {
 export default {
   name: "Tresoreria",
   components: {
+    ForecastGroupTable,
     ModalBoxInvoicing,
     TreasuryAnnotationInput
   },
@@ -678,7 +716,8 @@ export default {
     tabs() {
       return [
         { id: "global", label: "Resum global" },
-        { id: "projectes", label: "Resum per projectes" }
+        { id: "projectes", label: "Resum per projectes" },
+        { id: "periodificacions", label: "Resum periodificacions" }
       ];
     },
     groupings() {
@@ -704,6 +743,15 @@ export default {
           label: "Despesa de nòmines que pot cobrir",
           title: "Ingressos menys factures, despeses i IVA no deduïble; 0 si el projecte té més despeses que ingressos"
         }
+      ];
+    },
+    periodificationFigures() {
+      return periodificationFigures(this.periodificacio);
+    },
+    periodificationColumns() {
+      return [
+        { key: "incomes", label: "Ingressos periodificats" },
+        { key: "invoices", label: "Factures i despeses periodificades" }
       ];
     },
     byProjectRows() {
@@ -999,204 +1047,4 @@ export default {
   min-width: 150px;
 }
 </style>
-<style scoped>
-.seg-label {
-  align-self: center;
-  padding: 0 .5rem;
-}
-.report-box {
-  background: var(--a-surface);
-  border: 1px solid var(--a-line);
-  border-radius: 12px;
-  overflow: hidden;
-  margin-bottom: 1rem;
-}
-.report-box-head {
-  padding: .875rem 1.25rem;
-  border-bottom: 1px solid var(--a-line);
-}
-.report-box-head h2 {
-  font-size: 1rem;
-  font-weight: 800;
-}
-.report-box-head span {
-  font-size: .8125rem;
-}
-.chart-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .375rem 1.25rem;
-  padding: .875rem 1.25rem 0;
-  font-size: .8125rem;
-  color: var(--a-fg-2);
-}
-.chart-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: .375rem;
-}
-.chart-legend i,
-.dot {
-  display: inline-block;
-  width: .75rem;
-  height: .75rem;
-  border-radius: 3px;
-}
-.dot {
-  margin-right: .5rem;
-  vertical-align: -1px;
-}
-.c-inc { background: #7CC4B5; }
-.c-pay { background: #8A3A12; }
-.c-exp { background: #DB7A3B; }
-.c-vat { background: #F2C7A3; }
-.year-chart {
-  display: flex;
-  gap: 1rem;
-  height: 18rem;
-  padding: 1rem 1.25rem 1rem;
-  overflow-x: auto;
-}
-.year-col {
-  flex: 1 0 6rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: .25rem;
-  font-variant-numeric: tabular-nums;
-}
-.year-result {
-  font-size: .75rem;
-  font-weight: 800;
-  white-space: nowrap;
-}
-.year-bars {
-  flex: 1;
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  gap: .375rem;
-  border-bottom: 1px solid var(--a-line);
-}
-.bar {
-  width: 2.75rem;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-}
-.bar i {
-  display: block;
-  width: 100%;
-}
-.bar i:first-child {
-  border-radius: 3px 3px 0 0;
-}
-.year-col small {
-  font-size: .6875rem;
-}
-.table-wrap {
-  overflow-x: auto;
-}
-.forecast-tabs {
-  margin-bottom: 1rem;
-}
-.forecast-tabs ul {
-  border-bottom: 1px solid var(--a-line);
-}
-.forecast-tabs a {
-  padding: .625rem .875rem;
-  border-bottom: 3px solid transparent;
-  margin-bottom: -1px;
-}
-.forecast-tabs li.is-active a {
-  border-bottom-color: var(--a-accent);
-}
-.by-project-bar {
-  /* in line with the box's title */
-  margin: .75rem 1.25rem;
-}
-.by-project-table .col-sort {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  font: inherit;
-  color: inherit;
-  text-transform: inherit;
-  letter-spacing: inherit;
-  text-align: inherit;
-  cursor: pointer;
-}
-.by-project-table .col-sort:hover {
-  text-decoration: underline;
-}
-.by-project-table th.sorted {
-  color: var(--a-accent) !important;
-}
-/* issues/434: folding type / scope rows */
-.by-project-table .group-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: .25rem;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.by-project-table .group-toggle:hover span {
-  text-decoration: underline;
-}
-.by-project-table tr.is-child > * {
-  font-size: .8125rem;
-  color: var(--a-fg-2);
-  background: var(--a-line-soft);
-}
-.by-project-table tr.is-child > th {
-  padding-left: 2.25rem;
-  font-weight: 500;
-}
-.by-project-table tbody tr.is-tail-group > * {
-  /* «Periodificats», a group apart from the states */
-  border-top: 2px solid var(--a-line);
-}
-.by-project-table tfoot tr.is-uncovered > * {
-  font-weight: 700;
-}
-.forecast-table {
-  font-variant-numeric: tabular-nums;
-  font-size: .875rem;
-}
-.forecast-table th:first-child {
-  padding-left: 1.25rem;
-  min-width: 15rem;
-}
-.forecast-table td:last-child,
-.forecast-table th:last-child {
-  padding-right: 1.25rem;
-}
-.forecast-table td {
-  white-space: nowrap;
-}
-.forecast-table tr.is-group > * {
-  background: var(--a-thead);
-  font-weight: 800;
-}
-.forecast-table tr.is-sub th {
-  padding-left: 2rem;
-  font-weight: 600;
-}
-.forecast-table tr.is-quiet > * {
-  color: var(--a-muted);
-  font-weight: 600;
-}
-.report-note {
-  padding: .75rem 1.25rem .875rem;
-  font-size: .8125rem;
-  color: var(--a-muted);
-  border-top: 1px solid var(--a-line-soft);
-}
-</style>
+<style scoped src="./previsio.css"></style>

@@ -387,6 +387,16 @@ const routes = [
   },
   {
     meta: {
+      title: "Informe econòmic",
+      requiresAuth: true
+    },
+    path: "/informe-economic",
+    name: "economic-report.view",
+    component: () =>
+      import("../views/EconomicReport.vue"),
+  },
+  {
+    meta: {
       title: "Previsió facturació",
       requiresAuth: true
     },
