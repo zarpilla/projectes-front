@@ -201,7 +201,7 @@
           empty-text="Cap projecte amb imports periodificats."
         />
         <p class="report-note">
-          Només l'import periodificat de cada any, en positiu o en negatiu, no el total d'ingressos i despeses del projecte. Es defineix a la periodificació de cada projecte.
+          Només els imports periodificats, no el total d'ingressos i despeses del projecte: el que cada any rep d'anys anteriors i el que deixa per a anys posteriors, sense restar-los entre ells. Surten de la periodificació de cada projecte, que té un sol ajust per any.
         </p>
       </template>
     </section>
@@ -332,7 +332,7 @@ import { loadKendo, waitForJQuery } from "@/helpers/addScript";
 import getTreasuryData from "@/service/treasury";
 import { formatNumber, sign } from "@/helpers/format-number";
 import ForecastGroupTable from "@/components/ForecastGroupTable.vue";
-import { periodificationFigures } from "@/domain/forecastByProject.js";
+import { CARRY_KINDS, carryKey, periodificationFigures } from "@/domain/forecastByProject.js";
 import { GROUPINGS, forecastRows, forecastChildRows, forecastTotals, sortForecastRows, defaultSortDir, SORT_COLUMNS } from "@/domain/forecastByProject.js";
 
 const BY_PROJECT_GROUPING_KEY = "PrevisioTable.grouping";
@@ -748,11 +748,20 @@ export default {
     periodificationFigures() {
       return periodificationFigures(this.periodificacio);
     },
+    // what comes from and goes to other years; «Altres» only if there is any
     periodificationColumns() {
-      return [
-        { key: "incomes", label: "Ingressos periodificats" },
-        { key: "invoices", label: "Factures i despeses periodificades" }
-      ];
+      const kinds = {
+        fromPrevious: { label: "que vénen de l'exercici anterior", title: "Els que anys anteriors havien deixat per a aquest any" },
+        toNext: { label: "que se'n van a l'exercici següent", title: "Els que es deixen per a anys posteriors" },
+        otherAdded: { label: "afegits, altres", title: "Avançats d'un any posterior, o d'imports sense data" },
+        otherTaken: { label: "trets, altres", title: "Els que ja s'havien avançat a un any anterior" }
+      };
+      const parts = { incomes: "Ingressos", invoices: "Factures i despeses" };
+      const rows = forecastRows(this.forecastByProject, this.byProjectYears, "project", this.periodificationFigures);
+      return Object.keys(parts).flatMap(part =>
+        CARRY_KINDS.map(kind => ({ key: carryKey(part, kind), kind, label: `${parts[part]} ${kinds[kind].label}`, title: kinds[kind].title }))
+          .filter(c => c.kind === "fromPrevious" || c.kind === "toNext" || rows.some(r => r[c.key]))
+      );
     },
     byProjectRows() {
       const rows = forecastRows(this.forecastByProject, this.byProjectYears, this.grouping);

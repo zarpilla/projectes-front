@@ -54,6 +54,16 @@ export const visibleChangelog = (permissions, changelog = CHANGELOG) =>
 
 export const CHANGELOG = [
 {
+  date: "2026.12.01",
+  items: [
+    {
+      type: "Millores",
+      modules: ["Informes"],
+      text: ["A ", { to: "/previsio?vista=periodificacions", label: "Resum periodificacions" }, ", els imports que vénen de l'exercici anterior i els que se'n van al següent surten en columnes separades i no es resten entre ells."]
+    }
+  ]
+},
+{
   date: "2026.11.30",
   items: [
     {
