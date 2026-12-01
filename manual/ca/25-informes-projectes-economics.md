@@ -114,6 +114,9 @@ plegat d'entrada.
 
 La pestanya **Resum periodificacions** mostra només els ingressos i les despeses periodificats de cada any, per
 projecte, estat, tipus o àmbit, segons si a **Periodificació** trieu «Prevista» o «Real» (amb «No» queda buida).
+Dues columnes d'ingressos i dues de factures i despeses separen els que **vénen de l'exercici anterior** dels que
+**se'n van a l'exercici següent**; no es resten entre ells, ni en agrupar ni al total d'anys. Si un any té imports
+avançats d'un any posterior, o que venen d'imports sense data, surten a part, com a «altres».
 
 ### Informe econòmic (Beta)
 
