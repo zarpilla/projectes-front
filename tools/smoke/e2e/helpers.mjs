@@ -247,14 +247,17 @@ export async function pickAutocomplete (label, text, option = text, scope = page
 // an editable Buefy datepicker: Tab parses the text and closes the calendar
 // (Escape would close an enclosing modal)
 export async function typeDate (input, text) {
+  const calendar = page.locator('.datepicker .dropdown-menu').filter({ visible: true })
   await input.click()
+  // Buefy opens the calendar in a setTimeout after the click: wait for it. On a
+  // slow machine it opened after the Tab, and stayed open over the next fields
+  // (the «Proveïdora» of a received invoice: nightly failures since 2026-11-04)
+  await expect(calendar.first()).toBeVisible()
   await input.fill(text)
   await input.press('Tab')
-  // its calendar sometimes stays open after the Tab and covers the next fields
-  // (the «Proveïdora» of a received invoice: nightly failures since 2026-11-04)
-  // A click outside closes it; not Escape, which also closes an enclosing
-  // modal (the «Jornada» one of Persones). The modal's head or the page title.
-  const calendar = page.locator('.datepicker .dropdown-menu').filter({ visible: true })
+  // If it is still open, a click outside closes it; not Escape, which also closes
+  // an enclosing modal (the «Jornada» one of Persones). The modal's head or the
+  // page title.
   if (await calendar.count()) {
     const head = page.locator('.modal.is-active .modal-card-head').filter({ visible: true })
     await ((await head.count()) ? head.last() : page.locator('.is-title-bar .title-text').first()).click()
