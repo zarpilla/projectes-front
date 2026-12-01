@@ -110,6 +110,19 @@ describe('the screen', () => {
     expect(people()).toEqual(['−5,00 €', '−600,00 €', '−605,00 €'])
   })
 
+  it('Resum global: hovering or focusing a year shows its figures', async () => {
+    const w = await open('')
+    expect(w.find('.year-tip').exists()).toBe(false)
+    const col = w.findAll('.year-col')[0]
+    await col.trigger('mouseenter')
+    const tip = w.find('.year-tip').text()
+    for (const text of [Y, '1.000,00 €', '−400,00 €', '−300,00 €', '−20,00 €', '−720,00 €', '280,00 €', '28 %']) expect(tip).toContain(text)
+    await col.trigger('mouseleave')
+    expect(w.find('.year-tip').exists()).toBe(false)
+    await col.trigger('focus')
+    expect(w.find('.year-tip').exists()).toBe(true)
+  })
+
   it('Resum per projectes: «Cost de la dedicació», or the payroll it covers', async () => {
     const w = await open('?vista=projectes')
     const heads = () => w.findAll('.by-project-table thead th').map(th => th.text())
