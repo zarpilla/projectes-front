@@ -19,8 +19,9 @@ describe.each([['StatsOrders', StatsOrders], ['StatsIncidences', StatsIncidences
     let answerMonths
     api.get.mockImplementation(url => url.startsWith('years')
       ? Promise.resolve({ data: [{ id: 1, year: 2026 }] })
+      : url.startsWith('users') ? Promise.resolve({ data: { id: 1, permissions: [] } })
       : new Promise(resolve => { answerMonths = resolve }))
-    const vm = { ...view.data(), isLoading: true }
+    const vm = { ...view.data(), ...view.methods, isLoading: true }
 
     view.methods.getData.call(vm)
     await flush()

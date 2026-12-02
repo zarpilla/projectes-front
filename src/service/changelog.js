@@ -54,6 +54,16 @@ export const visibleChangelog = (permissions, changelog = CHANGELOG) =>
 
 export const CHANGELOG = [
 {
+  date: "2026.12.02",
+  items: [
+    {
+      type: "Novetats",
+      modules: ["Logística"],
+      text: ["L'", { to: "/estadistiques-comandes", label: "Informe de comandes" }, " té un filtre «Sòcia» amb cerca, que es combina amb l'any i el mes. Les sòcies també el tenen al menú, amb les seves comandes només."]
+    }
+  ]
+},
+{
   date: "2026.12.01",
   items: [
     {
