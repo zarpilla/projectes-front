@@ -60,6 +60,7 @@ Clicant una barra s'obre el període per canviar-lo; arrossegant-ne les vores se
 | **Hores** | Hores de treball diàries (el total de la setmana dividit entre 5). |
 | **Distribució setmanal** | Només si les hores no són iguals de dilluns a divendres: les hores de cada dia de la setmana separades per comes, de dilluns a diumenge (per exemple, *8,8,0,8,8,0,0*). |
 | **Jornada completa** | Només si a **Configuració general** hi ha **Jornades diferents segons la persona**: les hores d'un dia al 100 % d'aquesta persona, d'entre les de **Taules auxiliars › Hores de jornada laboral**. Si no, la de Configuració general (8 h si no s'ha canviat). El període es queda les hores que tenia en crear-lo. |
+| **Pagues** | Només si a **Configuració general** hi ha **14 pagues** o **Segons la persona** (o si el període ja és de 14): **12 pagues** (les extres prorratejades a les bestretes) o **14 pagues** (dues pagues extres a part, vegeu [20](20-bestretes.md#pagues-extres-14-pagues)). Els períodes creats abans són de 12. |
 | **Salari base (€)** | Salari base mensual a jornada completa (com si es fessin les hores de la jornada completa, normalment 8 h). La bestreta és la part que toca de les hores setmanals: 35 h amb una jornada completa de 7 h és el 100 %. |
 | **Seguretat Social** | **Treballadora Autònoma** o **Règim General**. En triar-ho, la quota, l'IRPF i els altres s'omplen amb els valors de **Configuració general › Persones i dietes** (vegeu [34](34-configuracio-general.md)). |
 | **Quota (€ / %)** | La quota mensual de la Seguretat Social que paga la cooperativa: un import fix o un percentatge del salari base. |
@@ -72,7 +73,8 @@ Clicant una barra s'obre el període per canviar-lo; arrossegant-ne les vores se
 ### 3. Crear les bestretes de l'any
 
 Al bloc **Crear Bestretes**, triar l'**Any** i clicar **Crear**: es creen les bestretes de tots els mesos
-de l'any per a totes les persones que tenen jornada definida. Després es poden revisar a **Diners ›
+de l'any per a totes les persones que tenen jornada definida, i les pagues extres de les que en tenen 14 (a la
+columna **Total**, «+ 2 pagues extres»). Després es poden revisar a **Diners ›
 Bestretes** (vegeu [20. Bestretes](20-bestretes.md)).
 
 ![Crear les bestretes d'un any](img/15-persones-jornades/03-crear-bestretes.png)
@@ -80,6 +82,9 @@ Bestretes** (vegeu [20. Bestretes](20-bestretes.md)).
 ## Com es calcula
 
 **Cost per hora** = (salari base + quota fixa + quota % × salari base) × 12 ÷ hores anuals de l'any.
+
+Amb **14 pagues**, el salari i la quota en % compten 14 vegades i la quota fixa 12: ((salari base + quota % ×
+salari base) × 14 + quota fixa × 12) ÷ hores anuals.
 
 Per exemple, amb un salari base de 2.392,50 €, una quota del 32,12 % i 1.764 hores l'any: (2.392,50 + 768,47)
 × 12 ÷ 1.764 = 21,50 €/h.

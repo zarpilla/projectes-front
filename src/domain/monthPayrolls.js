@@ -19,6 +19,8 @@ export function monthPayrollRows(payrolls, year, month) {
     .map((p) => ({
       id: p.id,
       person: payrollUserName(p),
+      // the extra payment of a 14-payment period, next to the month's advance (issues/474)
+      extra: !!p.extra,
       net: num(p.net_base),
       irpf: num(p.irpf_base),
       ss: num(p.ss_base),
@@ -31,7 +33,7 @@ export function monthPayrollRows(payrolls, year, month) {
       paidInPart: isPaidInPart(p),
       emitted: p.emitted || null
     }))
-    .sort((a, b) => a.person.localeCompare(b.person, "ca"));
+    .sort((a, b) => a.person.localeCompare(b.person, "ca") || Number(a.extra) - Number(b.extra));
 }
 
 export function monthPayrollTotals(rows) {

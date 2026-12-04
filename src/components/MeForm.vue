@@ -262,8 +262,7 @@
                 <b-input v-model.number="form.quotes.diet_amount_without_irpf" type="number" step="0.0001" />
               </b-field>
             </div>
-            <!-- the hours of a full-time day (issues/475); the 14 payments
-                 (issues/474) will sit next to it -->
+            <!-- the hours of a full-time day (issues/475) -->
             <h3 class="cfg-sub">Jornada completa</h3>
             <div class="cfg-grid">
               <b-field label="Hores d'una jornada completa" message="Les hores al dia del 100 % de jornada. Els nous períodes de jornada de Persones les agafen; els ja creats conserven les seves (8 h). Les hores de conveni de Taules auxiliars › Anys són les d'aquesta jornada.">
@@ -276,6 +275,26 @@
                 <small>A cada període de jornada de Persones es tria la jornada completa d'entre les de <router-link to="/administracio/jornades-laborals">Taules auxiliars › Hores de jornada laboral</router-link>; si no se'n tria cap, és la de dalt.</small>
               </b-checkbox>
             </label>
+            <!-- 12 or 14 payments a year, and the months of the extra ones (issues/474) -->
+            <h3 class="cfg-sub">Pagues</h3>
+            <div class="payments-modes" role="radiogroup" aria-label="Pagues">
+              <b-radio v-model="paymentsMode" native-value="twelve">12 pagues <small>(extres prorratejades a les bestretes)</small></b-radio>
+              <b-radio v-model="paymentsMode" native-value="fourteen">14 pagues</b-radio>
+              <b-radio v-model="paymentsMode" native-value="mixed">Segons la persona <small>(es tria a cada període de jornada)</small></b-radio>
+            </div>
+            <p class="help">Amb 14 pagues, el salari base del període és cada una de les 14: les 12 bestretes mensuals no canvien i s'hi afegeixen dues pagues extres, meritades els 6 mesos anteriors. Els períodes ja creats conserven les seves pagues (12).</p>
+            <div v-if="paymentsMode !== 'twelve'" class="cfg-grid">
+              <b-field label="Mes de la 1a paga extra">
+                <b-select v-model.number="extraMonth1" expanded aria-label="Mes de la primera paga extra">
+                  <option v-for="(name, i) in monthNames" :key="i" :value="i + 1">{{ name }}</option>
+                </b-select>
+              </b-field>
+              <b-field label="Mes de la 2a paga extra">
+                <b-select v-model.number="extraMonth2" expanded aria-label="Mes de la segona paga extra">
+                  <option v-for="(name, i) in monthNames" :key="i" :value="i + 1">{{ name }}</option>
+                </b-select>
+              </b-field>
+            </div>
           </section>
 
           <section v-if="logistics" id="cfg-logistica" class="form-box">
@@ -391,6 +410,7 @@
 </template>
 
 <script>
+import { paymentsSettings, DEFAULT_MONTHS } from "@/domain/payments.js";
 import service from '@/service/index';
 import { yearsOverridingConfig, overridingYearsText } from '@/domain/deductibleVatYears';
 import getConfig from '@/config';
@@ -544,6 +564,34 @@ export default {
       set(days) {
         this.form.orders_options = { ...this.form.orders_options, working_days: workingDaysOf(days).filter(d => days.includes(d)) };
       }
+    },
+    // 12 or 14 payments; empty (saved before) is 12 (issues/474)
+    paymentsMode: {
+      get() {
+        return paymentsSettings(this.form).mode;
+      },
+      set(value) {
+        this.form.options = { ...(this.form.options || {}), payments_mode: value };
+      }
+    },
+    extraMonth1: {
+      get() {
+        return Number(this.form.options && this.form.options.extra_pay_month_1) || DEFAULT_MONTHS[0];
+      },
+      set(value) {
+        this.form.options = { ...(this.form.options || {}), extra_pay_month_1: value };
+      }
+    },
+    extraMonth2: {
+      get() {
+        return Number(this.form.options && this.form.options.extra_pay_month_2) || DEFAULT_MONTHS[1];
+      },
+      set(value) {
+        this.form.options = { ...(this.form.options || {}), extra_pay_month_2: value };
+      }
+    },
+    monthNames() {
+      return ["Gener", "Febrer", "Març", "Abril", "Maig", "Juny", "Juliol", "Agost", "Setembre", "Octubre", "Novembre", "Desembre"];
     },
     // empty (saved before the option existed) is January
     fiscalStartMonth: {
@@ -837,6 +885,12 @@ export default {
   color: var(--a-fg-2);
   font-size: .875rem;
   margin-bottom: 1rem;
+}
+.payments-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 0.5rem;
 }
 .cfg-sub {
   margin: 1rem 0 .5rem;

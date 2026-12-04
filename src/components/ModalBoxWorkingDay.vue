@@ -74,10 +74,24 @@
             </b-select>
           </b-field>
 
+          <!-- 12 payments (prorated) or 14 (two extra ones), issues/474: shown
+               when the entity pays 14 or lets each person choose -->
+          <b-field
+            v-if="showPayments"
+            label="Pagues"
+            horizontal
+            :message="form.payments === 14 ? 'El salari base és cada una de les 14 pagues: les bestretes mensuals més dues pagues extres (' + extraMonthsText + ').' : 'Les pagues extres prorratejades dins de les 12 bestretes.'"
+          >
+            <b-select v-model.number="form.payments" expanded aria-label="Pagues">
+              <option :value="12">12 pagues (extres prorratejades)</option>
+              <option :value="14">14 pagues</option>
+            </b-select>
+          </b-field>
+
           <b-field
             label="Salari base (€)"
             horizontal
-            :message="'Salari base mensual a jornada completa (si es fessin ' + hoursText(formFullTime) + ' h al dia)'"
+            :message="'Salari base mensual a jornada completa (si es fessin ' + hoursText(formFullTime) + ' h al dia)' + (form.payments === 14 ? ', cada una de les 14 pagues' : '')"
           >
             <b-input
               :model-value="decimalText(form.monthly_salary)"
@@ -219,6 +233,7 @@ import WeeklyHoursInput from "@/components/WeeklyHoursInput.vue";
 import moment from "moment";
 import { formatMoney } from "@/helpers/format-number";
 import { FALLBACK, yearHoursFor } from "@/domain/fullTimeHours.js";
+import { periodPayments, newPeriodPayments } from "@/domain/payments.js";
 
 // the Seguretat Social scheme of a new period, until another radio is picked
 const DEFAULT_SCHEME = "autonoma";
@@ -254,6 +269,12 @@ export default {
       type: Object,
       default: () => ({ defaultHours: FALLBACK, mixed: false, schedules: [] }),
     },
+    // { mode: twelve | fourteen | mixed, months }: Configuració general ›
+    // «Pagues» (issues/474)
+    payments: {
+      type: Object,
+      default: () => ({ mode: "twelve", months: [6, 12] }),
+    },
   },
   data() {
     return {
@@ -276,6 +297,7 @@ export default {
         hoursperday: "",
         full_time_hours: null,
         work_schedule: null,
+        payments: 12,
       },
       trashObject: null,
       isDeleteModalActive: false,
@@ -323,6 +345,14 @@ export default {
         this.form.costByHour = this.calcCostByHour();
       },
     },
+    // a 14-payment period stays editable when the entity went back to 12
+    showPayments() {
+      return (this.payments && this.payments.mode !== "twelve") || this.form.payments === 14;
+    },
+    extraMonthsText() {
+      const names = ["gener", "febrer", "març", "abril", "maig", "juny", "juliol", "agost", "setembre", "octubre", "novembre", "desembre"];
+      return ((this.payments && this.payments.months) || [6, 12]).map(m => names[m - 1]).join(" i ");
+    },
     costByHourDisplay() {
       return this.form.costByHour.toFixed(2);
     },
@@ -340,6 +370,10 @@ export default {
       }
     },
     dedicationObject(newValue) {},
+    // 12 or 14 payments change the cost per hour (issues/474)
+    "form.payments"() {
+      if (!this.initializing) this.form.costByHour = this.calcCostByHour();
+    },
     form: {
       handler(newVal, oldVal) {        
         this.dirty = true;
@@ -359,8 +393,11 @@ export default {
       const pct_quota = this.form.pct_quota
         ? (this.form.pct_quota * this.form.monthly_salary) / 100
         : 0;
-      const monthly = parseFloat(this.form.monthly_salary) + parseFloat(quota) + parseFloat(pct_quota);
-      const costByHour = (monthly * 12) / hours;
+      // the salary and its percentage quota 12 or 14 times, the fixed quota
+      // monthly: 12 (issues/474, as the API's dedication-cost)
+      const n = periodPayments(this.form);
+      const yearly = (parseFloat(this.form.monthly_salary) + parseFloat(pct_quota)) * n + parseFloat(quota) * 12;
+      const costByHour = yearly / hours;
       this.form.costByHour = costByHour;
       return costByHour
     },
@@ -401,10 +438,17 @@ export default {
         this.form.pct_irpf = this.dedicationObject._dedication.pct_irpf;
         this.form.pct_other = this.dedicationObject._dedication.pct_other;
         this.form.hoursperday = this.dedicationObject._dedication.hoursperday;
+        // a new period from the person's row or dragged on the chart comes
+        // here without an id: the entity's full-time day and payments
+        const isNew = !this.dedicationObject._dedication.id;
         // saved before issues/475: none, 8 h
-        this.form.full_time_hours = this.dedicationObject._dedication.full_time_hours || FALLBACK;
+        this.form.full_time_hours = isNew
+          ? this.fullTime.defaultHours
+          : this.dedicationObject._dedication.full_time_hours || FALLBACK;
         const schedule = this.dedicationObject._dedication.work_schedule;
         this.form.work_schedule = schedule ? (schedule.id || schedule) : null;
+        // saved before issues/474: none, 12
+        this.form.payments = isNew ? newPeriodPayments(this.payments) : periodPayments(this.dedicationObject._dedication);
       } else {
         this.form.from = null;
         this.form.to = null;
@@ -422,6 +466,7 @@ export default {
         // a new period: the entity's full-time day (issues/475)
         this.form.full_time_hours = this.fullTime.defaultHours;
         this.form.work_schedule = null;
+        this.form.payments = newPeriodPayments(this.payments);
       }
 
       this.initializing = false;

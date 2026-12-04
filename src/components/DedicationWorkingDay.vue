@@ -10,6 +10,7 @@
       :quotes="quotes"
       :years="years"
       :full-time="fullTime"
+      :payments="paymentsSettings"
     />
     <b-loading
       :is-full-page="true"
@@ -111,6 +112,7 @@
                   />
                 </b-tooltip>
                 <b>{{ payrollTotal(info) }}</b>
+                <small v-if="extraPaysText(info)" class="advances-extra">{{ extraPaysText(info) }}</small>
               </td>
             </tr>
           </tbody>
@@ -128,11 +130,12 @@ import { useMainStore } from "@/stores/main.js";
 import { Gantt } from "dhtmlx-gantt";
 import moment from "moment";
 import service from "@/service/index";
-import { missingPayrollsText, payrollTotal } from "@/domain/payrollSummary.js";
+import { missingPayrollsText, payrollTotal, extraPaysText } from "@/domain/payrollSummary.js";
 import _ from "lodash";
 import { formatMoney, formatNumber } from "@/helpers/format-number.js";
 import { yearCostByHour } from "@/domain/workingDayCost.js";
 import { fullTimeSettings } from "@/domain/fullTimeHours.js";
+import { paymentsSettings } from "@/domain/payments.js";
 
 // main component
 export default {
@@ -165,6 +168,7 @@ export default {
       quotes: null,
       // issues/475
       fullTime: { defaultHours: 8, mixed: false, schedules: [] },
+      paymentsSettings: { mode: "twelve", months: [6, 12] },
       years: [],
       filters: {
         year: null,
@@ -210,6 +214,7 @@ export default {
   },
   methods: {
     missingPayrollsText,
+    extraPaysText,
     payrollTotal,
     initializeAll() {
       this.showGantt = true;
@@ -234,6 +239,8 @@ export default {
         ? (await service({ requiresAuth: true, cached: true }).get("work-schedules?_limit=-1&_sort=hours:DESC").catch(() => ({ data: [] }))).data
         : [];
       this.fullTime = { ...settings, schedules };
+      // 12 or 14 payments (issues/474)
+      this.paymentsSettings = paymentsSettings(me);
     },
     async initializeGannt() {
       this.tasks = { data: [] };
@@ -1196,6 +1203,11 @@ export default {
 }
 .advances-person {
   font-weight: 600;
+}
+.advances-extra {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--a-text-muted, #6b7280);
 }
 .advances-num {
   font-variant-numeric: tabular-nums;

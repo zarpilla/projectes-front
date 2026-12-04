@@ -49,56 +49,64 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(value, key) in shownMonths" :key="key">
-              <th scope="row" class="month-name">{{ monthName(key) }}</th>
-              <td class="has-text-right">{{ hours(value.worked) }}</td>
-              <td class="has-text-right">{{ hours(value.theoricHours) }}</td>
-              <td class="has-text-right" :class="'has-text-' + sign(value.balance)">{{ hours(value.balance, true) }}</td>
-              <td class="has-text-right" :class="'has-text-' + sign(value.balanceTotal)">{{ hours(value.balanceTotal, true) }}</td>
+            <!-- a month's advance, and after June and December the extra
+                 payment of a 14-payment period (issues/474) -->
+            <tr v-for="row in salaryRows" :key="row.key + (row.extra ? '-extra' : '')" :class="{ 'is-extra': row.extra }">
+              <th scope="row" class="month-name">
+                {{ monthName(row.key) }}
+                <small v-if="row.extra" class="extra-label">Paga extra</small>
+              </th>
+              <template v-if="!row.extra">
+                <td class="has-text-right">{{ hours(row.value.worked) }}</td>
+                <td class="has-text-right">{{ hours(row.value.theoricHours) }}</td>
+                <td class="has-text-right" :class="'has-text-' + sign(row.value.balance)">{{ hours(row.value.balance, true) }}</td>
+                <td class="has-text-right" :class="'has-text-' + sign(row.value.balanceTotal)">{{ hours(row.value.balanceTotal, true) }}</td>
+              </template>
+              <td v-else colspan="4" class="has-text-muted extra-hint">Meritada de {{ accrualText(row.key) }}</td>
               <td class="has-text-right">
-                {{ salary(value.dailySalary / value.theoricDays) }}
-                <template v-if="payrollDiffers(key, value)">
+                {{ salary(row.amount) }}
+                <template v-if="payrollDiffers(row)">
                   <small class="has-text-muted"> teòric</small>
                   <br />
-                  <span class="has-text-danger">{{ salary(hasPayroll(key).total_base) }} <small>a la nòmina</small></span>
+                  <span class="has-text-danger">{{ salary(payrollOf(row.key, row.extra).total_base) }} <small>a la nòmina</small></span>
                 </template>
               </td>
               <td>
-                <span v-if="!hasPayroll(key)" class="tag">Sense nòmina</span>
-                <span v-else-if="payrollDetail(key).paid" class="tag is-success is-light">Pagada</span>
-                <span v-else-if="isPaidInPart(payrollDetail(key))" class="tag is-info is-light" title="Té pagaments parcials: «Paga» hi afegeix el que falta">Pagada en part</span>
+                <span v-if="!payrollOf(row.key, row.extra)" class="tag">Sense nòmina</span>
+                <span v-else-if="payrollOf(row.key, row.extra).paid" class="tag is-success is-light">Pagada</span>
+                <span v-else-if="isPaidInPart(payrollOf(row.key, row.extra))" class="tag is-info is-light" title="Té pagaments parcials: «Paga» hi afegeix el que falta">Pagada en part</span>
                 <span v-else class="tag is-warning is-light">Per pagar</span>
               </td>
               <td>
                 <div class="row-actions">
                   <b-button
-                    v-if="!hasPayroll(key)"
+                    v-if="!payrollOf(row.key, row.extra)"
                     size="is-small"
                     type="is-primary"
                     icon-left="plus"
-                    @click="createPayroll(key, (value.dailySalary / value.theoricDays).toFixed(2))"
+                    @click="createPayroll(row.key, row.amount.toFixed(2), row.extra)"
                   >Crea</b-button>
                   <b-button
-                    v-if="hasPayroll(key) && !payrollDetail(key).paid"
+                    v-if="payrollOf(row.key, row.extra) && !payrollOf(row.key, row.extra).paid"
                     size="is-small"
                     type="is-primary"
-                    @click="payPayroll(key, (value.dailySalary / value.theoricDays).toFixed(2))"
+                    @click="payPayroll(row.key, row.extra)"
                   >Paga</b-button>
                   <b-button
-                    v-if="hasPayroll(key)"
+                    v-if="payrollOf(row.key, row.extra)"
                     size="is-small"
                     icon-left="eye"
                     title="Mostra la nòmina"
                     aria-label="Mostra la nòmina"
-                    @click="viewPayroll(key)"
+                    @click="viewPayroll(row.key, row.extra)"
                   />
                   <b-button
-                    v-if="hasPayroll(key)"
+                    v-if="payrollOf(row.key, row.extra)"
                     size="is-small"
                     icon-left="trash-can"
                     title="Esborra la nòmina"
                     aria-label="Esborra la nòmina"
-                    @click="deletePayroll(key, payrollDiffers(key, value))"
+                    @click="deletePayroll(row.key, payrollDiffers(row), row.extra)"
                   />
                 </div>
               </td>
@@ -117,7 +125,8 @@ import service from "@/service/index";
 import sumBy from "lodash/sumBy";
 import moment from "moment";
 import { countedFestiveOn, festivesBetween, periodHours } from "@/domain/workdayLog.js";
-import { isSalaryDay, periodMonthlySalary } from "@/domain/payrollSalary.js";
+import { isSalaryDay, periodMonthlySalary, extraPay } from "@/domain/payrollSalary.js";
+import { paymentsSettings, periodPayments } from "@/domain/payments.js";
 import { periodFullTime } from "@/domain/fullTimeHours.js";
 
 const WORKED_LABEL = "Total hores treballades + vacances";
@@ -162,10 +171,24 @@ export default {
       monthsDb: [],
       yearsDb: [],
       payrolls: [],
+      // the extra payments of the year by month, { 6: 2000 } (issues/474)
+      extras: {},
+      paymentsSettings: { mode: "twelve", months: [6, 12] },
       warn: false
     };
   },
   computed: {
+    // each month's advance, then the extra payment of an extra month (issues/474)
+    salaryRows() {
+      const rows = [];
+      const keys = Object.keys(this.shownMonths).sort((a, b) => Number(a) - Number(b));
+      for (const key of keys) {
+        const value = this.shownMonths[key];
+        rows.push({ key, value, extra: false, amount: value.theoricDays ? value.dailySalary / value.theoricDays : 0 });
+        if (this.extras[key]) rows.push({ key, extra: true, amount: this.extras[key] });
+      }
+      return rows;
+    },
     shownMonths() {
       if (!this.month) return this.months;
       const key = String(this.month);
@@ -184,7 +207,8 @@ export default {
         const m = this.months[i];
         sal.push(m);
       }
-      return sumBy(sal, s => s.dailySalary / s.theoricDays);
+      const extras = Object.values(this.extras).reduce((a, v) => a + v, 0);
+      return sumBy(sal, s => (s.theoricDays ? s.dailySalary / s.theoricDays : 0)) + extras;
     }
   },
   watch: {
@@ -201,9 +225,15 @@ export default {
   methods: {
     isPaidInPart,
     // the payroll saved for the month has another base than the theoretical salary
-    payrollDiffers(key, value) {
-      const payroll = this.hasPayroll(key);
-      return !!payroll && (value.dailySalary / value.theoricDays).toFixed(2) !== payroll.total_base.toFixed(2);
+    payrollDiffers(row) {
+      const payroll = this.payrollOf(row.key, row.extra);
+      return !!payroll && Number(row.amount).toFixed(2) !== Number(payroll.total_base).toFixed(2);
+    },
+    // the 6 months an extra payment accrues: «gener a juny»
+    accrualText(key) {
+      const end = Number(key);
+      const from = ((end - 6 + 12) % 12) + 1;
+      return `${this.monthName(from).toLowerCase()} a ${this.monthName(end).toLowerCase()}`;
     },
     sign,
     monthName(key) {
@@ -279,6 +309,8 @@ export default {
           `daily-dedications?_limit=-1&_where[users_permissions_user.id]=${this.user}`
         )
       ).data;
+      // the months of the extra payments (issues/474)
+      const me = (await service({ requiresAuth: true, cached: true }).get("me").catch(() => ({ data: null }))).data;
       if (isStale()) {
         return;
       }
@@ -422,6 +454,17 @@ export default {
       this.warn = warn;
       this.dates = dates;
       this.months = months;
+      // the extra payments: only with a period of 14 payments, each accrued
+      // over the 6 months up to its month (issues/474)
+      this.paymentsSettings = paymentsSettings(me);
+      const extras = {};
+      if (dailyDedications.some(dd => periodPayments(dd) === 14)) {
+        for (const m of this.paymentsSettings.months) {
+          const amount = Math.round(extraPay(this.year, m, dailyDedications) * 100) / 100;
+          if (amount > 0) extras[String(m)] = amount;
+        }
+      }
+      this.extras = extras;
       this.summary = summary;
       this.isLoading = false;
     },
@@ -440,31 +483,28 @@ export default {
       }
       return dates;
     },
-    hasPayroll(month) {
+    // the month's advance, or its extra payment (issues/474); rows saved before
+    // have no flag: monthly
+    payrollOf(month, extra = false) {
       const m = this.monthsDb.find(m => m.month === parseInt(month));
       const y = this.yearsDb.find(y => y.year === parseInt(this.year));
-      const payroll = this.payrolls.find(
+      if (!m || !y) return undefined;
+      return this.payrolls.find(
         p =>
-          p.year.id === y.id &&
-          p.month.id === m.id &&
+          p.year && p.year.id === y.id &&
+          p.month && p.month.id === m.id &&
+          !!p.extra === !!extra &&
           p.users_permissions_user &&
           p.users_permissions_user.id === this.user
       );
-      return payroll;
+    },
+    hasPayroll(month) {
+      return this.payrollOf(month);
     },
     payrollDetail(month) {
-      const m = this.monthsDb.find(m => m.month === parseInt(month));
-      const y = this.yearsDb.find(y => y.year === parseInt(this.year));
-      const payroll = this.payrolls.find(
-        p =>
-          p.year.id === y.id &&
-          p.month.id === m.id &&
-          p.users_permissions_user &&
-          p.users_permissions_user.id === this.user
-      );
-      return payroll;
+      return this.payrollOf(month);
     },
-    async createPayroll(month, total) {
+    async createPayroll(month, total, extra = false) {
       const m = this.monthsDb.find(m => m.month === parseInt(month));
       const y = this.yearsDb.find(y => y.year === parseInt(this.year));
 
@@ -472,12 +512,14 @@ export default {
         .endOf("month")
         .format("YYYY-MM-DD");
 
+      // an extra payment after its 14-payment period ended takes that period's rates
       const dailyDedication = this.dailyDedications.find(
         dd => emitted >= dd.from && emitted <= dd.to
-      );
+      ) || (extra ? [...this.dailyDedications].filter(dd => periodPayments(dd) === 14).sort((a, b) => (a.to < b.to ? 1 : -1))[0] : null);
 
       const payroll = {
         month: m.id,
+        extra: !!extra,
         year: y.id,
         users_permissions_user: this.user,
         total_base: total,
@@ -488,9 +530,10 @@ export default {
         emitted: emitted,
         net_base: 0,
         net_date: emitted,
+        // an extra payment carries no fixed quota: it's monthly (issues/474)
         ss_base: dailyDedication.pct_quota
           ? (total * dailyDedication.pct_quota) / 100
-          : dailyDedication.quota,
+          : extra ? 0 : dailyDedication.quota,
         ss_date: moment(`${y.year}-${m.month}-01`, "YYYY-MM-DD")
           .add(1, "month")
           .endOf("month")
@@ -522,17 +565,9 @@ export default {
 
       await this.updatePayrolls();
     },
-    async viewPayroll(month) {
-      if (month) {
-        const m = this.monthsDb.find(m => m.month === parseInt(month));
-        const y = this.yearsDb.find(y => y.year === parseInt(this.year));
-        const payroll = this.payrolls.find(
-          p =>
-            p.year.id === y.id &&
-            p.month.id === m.id &&
-            p.users_permissions_user &&
-            p.users_permissions_user.id === this.user
-        );
+    async viewPayroll(month, extra = false) {
+      const payroll = month ? this.payrollOf(month, extra) : null;
+      if (payroll) {
         let routeData = this.$router.resolve({
           name: "document.edit",
           params: { id: payroll.id, type: "payrolls" }
@@ -540,48 +575,31 @@ export default {
         window.open(routeData.href, "_blank");
       }
     },
-    async payPayroll(month, total) {
-      const m = this.monthsDb.find(m => m.month === parseInt(month));
-      const y = this.yearsDb.find(y => y.year === parseInt(this.year));
-      const payroll = this.payrolls.find(
-        p =>
-          p.year.id === y.id &&
-          p.month.id === m.id &&
-          p.users_permissions_user &&
-          p.users_permissions_user.id === this.user
-      );
+    async payPayroll(month, extra = false) {
+      const payroll = this.payrollOf(month, extra);
       await service({ requiresAuth: true }).put(`payrolls/${payroll.id}`, {
         paid: true,
         paid_date: payroll.net_date || payroll.emitted
       });
       await this.updatePayrolls();
     },
-    async deletePayroll(month, warn) {
+    async deletePayroll(month, warn, extra = false) {
       if (warn) {
         this.$buefy.dialog.confirm({
           message:
             "La nòmina es va modificar manualment. Estàs segura d'esborrar-la?",
-          onConfirm: () => this.proceedDeletePayroll(month),
+          onConfirm: () => this.proceedDeletePayroll(month, extra),
           onCancel: () => {
             return false;
           }
         });
       } else {
-        this.proceedDeletePayroll(month);
+        this.proceedDeletePayroll(month, extra);
       }
     },
 
-    async proceedDeletePayroll(month) {
-      const m = this.monthsDb.find(m => m.month === parseInt(month));
-      const y = this.yearsDb.find(y => y.year === parseInt(this.year));
-      const payroll = this.payrolls.find(
-        p =>
-          p.year.id === y.id &&
-          p.month.id === m.id &&
-          p.users_permissions_user &&
-          p.users_permissions_user.id === this.user
-      );
-
+    async proceedDeletePayroll(month, extra = false) {
+      const payroll = this.payrollOf(month, extra);
       await service({ requiresAuth: true }).delete(`payrolls/${payroll.id}`);
       await this.updatePayrolls();
     },
@@ -599,6 +617,19 @@ export default {
 <style scoped>
 .salary-view .doc-kpis {
   margin-bottom: 1rem;
+}
+/* the extra payment row (issues/474) */
+.salary-view tr.is-extra {
+  background: var(--a-bg-soft, rgba(0, 0, 0, 0.02));
+}
+.salary-view .extra-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--a-text-muted, #6b7280);
+}
+.salary-view .extra-hint {
+  font-size: 0.85rem;
 }
 .salary-table {
   margin: 0;
