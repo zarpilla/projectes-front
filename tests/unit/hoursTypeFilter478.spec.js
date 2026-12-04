@@ -76,3 +76,22 @@ describe('«Tipus» filter of Hores dedicades (issues/478)', () => {
     setItem.mockRestore()
   })
 })
+
+// review of issues/478: with the browser blocking storage, reading
+// `localStorage` itself throws; the filter then shows everything and isn't kept
+describe('«Tipus» with the storage blocked (review of issues/478)', () => {
+  it('shows everything and saves nothing, without failing', () => {
+    const blocked = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get () { throw new DOMException('The operation is insecure.', 'SecurityError') }
+    })
+    try {
+      expect(loadTypeFilter()).toEqual(ALL_TYPES())
+      expect(() => saveTypeFilter({ festive: false, absence: true, projects: true })).not.toThrow()
+    } finally {
+      if (blocked) Object.defineProperty(globalThis, 'localStorage', blocked)
+      else delete globalThis.localStorage
+    }
+  })
+})
