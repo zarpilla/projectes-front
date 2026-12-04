@@ -522,6 +522,7 @@
 </template>
 
 <script>
+import { monthlyPayrolls } from "@/domain/monthPayrolls.js";
 import service from "@/service/index";
 // import uniq from 'lodash/uniq'
 // import map from 'lodash/map'
@@ -1508,9 +1509,12 @@ export default {
       }
       query2 += `&_limit=-1`;
 
-      this.payrolls = (
-        await Promise.all(payrollQueries.map(q => service({ requiresAuth: true }).get(q)))
-      ).flatMap(r => r.data);
+      // the month's advance only: an extra payment of 14 (issues/474) is a
+      // second payroll of the same person and month, and every lookup here
+      // takes the first one by person, year and month (review of issues/474)
+      this.payrolls = monthlyPayrolls(
+        (await Promise.all(payrollQueries.map(q => service({ requiresAuth: true }).get(q)))).flatMap(r => r.data)
+      );
 
       // Get projects with grantable_years populated
       this.projects = (await service({ requiresAuth: true }).get(query2)).data;

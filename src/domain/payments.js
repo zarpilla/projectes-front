@@ -20,7 +20,21 @@ export const paymentsSettings = me => {
     monthOrNull(options.extra_pay_month_1) || DEFAULT_MONTHS[0],
     monthOrNull(options.extra_pay_month_2) || DEFAULT_MONTHS[1]
   ]
-  return { mode, months: [...new Set(months)].sort((a, b) => a - b) }
+  // the same month twice would be one extra a year while the cost per hour
+  // counts 14 salaries: June and December (review of issues/474)
+  if (months[0] === months[1]) return { mode, months: [...DEFAULT_MONTHS] }
+  return { mode, months: months.sort((a, b) => a - b) }
+}
+
+// The months an extra payment accrues over: from the month after the other
+// extra one up to its own (June and December: 6 and 6; July and December:
+// Jan–Jul for July, Aug–Dec for December). As the backend's accrualMonths.
+export const accrualMonths = (month, months = DEFAULT_MONTHS) => {
+  const list = [...new Set((months || []).map(Number))].sort((a, b) => a - b)
+  const i = list.indexOf(Number(month))
+  if (list.length < 2 || i < 0) return 6
+  const previous = list[(i - 1 + list.length) % list.length]
+  return (Number(month) - previous + 12) % 12 || 12
 }
 
 export const periodPayments = period => (Number(period && period.payments) === 14 ? 14 : 12)

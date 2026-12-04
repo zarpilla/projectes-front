@@ -126,7 +126,7 @@ import sumBy from "lodash/sumBy";
 import moment from "moment";
 import { countedFestiveOn, festivesBetween, periodHours } from "@/domain/workdayLog.js";
 import { isSalaryDay, periodMonthlySalary, extraPay } from "@/domain/payrollSalary.js";
-import { paymentsSettings, periodPayments } from "@/domain/payments.js";
+import { paymentsSettings, periodPayments, accrualMonths } from "@/domain/payments.js";
 import { periodFullTime } from "@/domain/fullTimeHours.js";
 
 const WORKED_LABEL = "Total hores treballades + vacances";
@@ -229,10 +229,10 @@ export default {
       const payroll = this.payrollOf(row.key, row.extra);
       return !!payroll && Number(row.amount).toFixed(2) !== Number(payroll.total_base).toFixed(2);
     },
-    // the 6 months an extra payment accrues: «gener a juny»
+    // the months an extra payment accrues: «gener a juny» (since the other extra one)
     accrualText(key) {
       const end = Number(key);
-      const from = ((end - 6 + 12) % 12) + 1;
+      const from = ((end - accrualMonths(end, this.paymentsSettings.months) + 12) % 12) + 1;
       return `${this.monthName(from).toLowerCase()} a ${this.monthName(end).toLowerCase()}`;
     },
     sign,
@@ -460,7 +460,7 @@ export default {
       const extras = {};
       if (dailyDedications.some(dd => periodPayments(dd) === 14)) {
         for (const m of this.paymentsSettings.months) {
-          const amount = Math.round(extraPay(this.year, m, dailyDedications) * 100) / 100;
+          const amount = Math.round(extraPay(this.year, m, dailyDedications, this.paymentsSettings.months) * 100) / 100;
           if (amount > 0) extras[String(m)] = amount;
         }
       }

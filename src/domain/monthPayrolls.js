@@ -8,6 +8,11 @@ import { isPaidInPart } from "./partialPayments.js";
 const num = (value) => Number(value) || 0;
 const round2 = (value) => Math.round(value * 100) / 100;
 
+// The monthly advances, without the extra payments of 14 (issues/474), for the
+// screens that take one payroll per person and month (Justificacions). Rows
+// saved before have no flag: monthly.
+export const monthlyPayrolls = (payrolls) => (payrolls || []).filter((p) => p && !p.extra);
+
 // the payrolls of that year and month, by person name
 export function monthPayrollRows(payrolls, year, month) {
   return (payrolls || [])

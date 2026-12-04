@@ -61,9 +61,11 @@ Si el període de jornada de la persona és de **14 pagues** (vegeu [15](15-pers
 [34](34-configuracio-general.md)), després del mes de cada paga extra (juny i desembre si no s'han canviat) hi
 ha una fila **Paga extra**, amb els mateixos botons. És una bestreta a part de la del mes: les dues conviuen.
 
-- La paga extra es merita els **6 mesos** que acaben al seu mes (la de juny, de gener a juny; la de desembre,
-  de juliol a desembre). Si la persona ha estat tot el semestre a 14 pagues, és un salari base sencer; si
-  només una part, la part proporcional dels dies (i amb mitja jornada, la meitat).
+- La paga extra es merita els mesos des de l'altra paga extra fins al seu mes: amb juny i desembre, la de juny
+  de gener a juny i la de desembre de juliol a desembre; amb juliol i desembre, la de juliol de gener a juliol i
+  la de desembre d'agost a desembre. Les dues cobreixen l'any una sola vegada. Si la persona ha estat tot aquest
+  temps a 14 pagues, és un salari base sencer; si només una part, la part proporcional dels dies (i amb mitja
+  jornada, la meitat).
 - No porta la **quota fixa** de la Seguretat Social, que és mensual; la quota en % sí.
 - També s'inclou al **Salari total** i es crea amb **Persones › Crear Bestretes**.
 
@@ -102,7 +104,7 @@ la jornada (s'ha canviat la jornada després de crear-la, o s'ha retocat a mà).
 torneu-la a crear.
 
 **Una persona de 14 pagues no té fila de paga extra.** Cap dels seus períodes de l'any és de 14 pagues, o no
-hi tenia jornada els 6 mesos d'aquella paga. El període es canvia a **Persones**.
+hi tenia jornada els mesos que merita aquella paga. El període es canvia a **Persones**.
 
 **Falten mesos «Sense nòmina».** Feu **Crea** a cada mes, o creeu-les totes des de **Persones**.
 

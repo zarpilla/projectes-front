@@ -24,7 +24,8 @@ vi.mock('@/service/index', () => ({ default: () => ({ get, post, put: vi.fn(), d
 
 import DedicationSalary from '@/components/DedicationSalary.vue'
 import ModalBoxWorkingDay from '@/components/ModalBoxWorkingDay.vue'
-import { paymentsSettings, periodPayments, newPeriodPayments } from '@/domain/payments.js'
+import { paymentsSettings, periodPayments, newPeriodPayments, accrualMonths } from '@/domain/payments.js'
+import MeForm from '@/components/MeForm.vue'
 import { extraPay } from '@/domain/payrollSalary.js'
 import { extraPaysText, missingPayrollsText } from '@/domain/payrollSummary.js'
 import { monthPayrollRows } from '@/domain/monthPayrolls.js'
@@ -78,6 +79,40 @@ const mountSalary = async () => {
   return w
 }
 
+// review of issues/474: each extra always took the 6 months before it, so with
+// July and December July counted twice and January never; the same month twice
+// was one extra a year for 14 salaries in the cost per hour
+describe('the months an extra accrues over (review of issues/474)', () => {
+  const year = (from = '2026-01-01', to = '2026-12-31') => period(from, to, 14)
+
+  it('from the month after the other extra up to its own, as the backend', () => {
+    expect(accrualMonths(6, [6, 12])).toBe(6)
+    expect(accrualMonths(12, [6, 12])).toBe(6)
+    expect(accrualMonths(7, [7, 12])).toBe(7)
+    expect(accrualMonths(12, [7, 12])).toBe(5)
+  })
+
+  it('July and December cover the year once', () => {
+    expect(extraPay(2026, 7, [year('2026-01-01', '2026-01-31')], [7, 12])).toBeCloseTo((2000 * 31) / 212, 6)
+    expect(extraPay(2026, 12, [year('2026-07-01')], [7, 12])).toBeCloseTo(2000, 6)
+    expect(extraPay(2026, 7, [year()], [7, 12]) + extraPay(2026, 12, [year()], [7, 12])).toBeCloseTo(4000, 6)
+  })
+
+  it('the same month twice is June and December, and Configuració refuses it', () => {
+    expect(paymentsSettings({ options: { payments_mode: 'fourteen', extra_pay_month_1: 6, extra_pay_month_2: 6 } }).months).toEqual([6, 12])
+    const same = MeForm.computed.sameExtraMonths
+    expect(same.call({ paymentsMode: 'fourteen', extraMonth1: 6, extraMonth2: 6 })).toBe(true)
+    expect(same.call({ paymentsMode: 'mixed', extraMonth1: 7, extraMonth2: 12 })).toBe(false)
+    expect(same.call({ paymentsMode: 'twelve', extraMonth1: 6, extraMonth2: 6 })).toBe(false)
+  })
+
+  it('Configuració doesn\'t save the same month twice', async () => {
+    const c = { form: { name: 'Coop' }, sameExtraMonths: true, $buefy: { toast: { open: vi.fn() } } }
+    await MeForm.methods.submit.call(c)
+    expect(c.$buefy.toast.open.mock.calls[0][0].message).toMatch(/mesos diferents/)
+  })
+})
+
 describe('Bestretes (issues/474)', () => {
   it('adds a «Paga extra» row after June and December, and to «Salari total»', async () => {
     PERIODS = [period('2026-03-01', '2026-12-31', 14)]
@@ -91,6 +126,15 @@ describe('Bestretes (issues/474)', () => {
     expect(w.vm.xsalary).toBeCloseTo(months + june + 2000, 6)
     expect(w.vm.accrualText(6)).toBe('gener a juny')
     expect(w.vm.accrualText(12)).toBe('juliol a desembre')
+  })
+
+  it('with July and December, each row accrues since the other extra (review of issues/474)', async () => {
+    ME = { options: { payments_mode: 'fourteen', extra_pay_month_1: 7, extra_pay_month_2: 12 } }
+    PERIODS = [period('2026-07-01', '2026-12-31', 14)]
+    const w = await mountSalary()
+    expect(w.vm.extras).toEqual({ 7: Math.round(((2000 * 31) / 212) * 100) / 100, 12: 2000 })
+    expect(w.vm.accrualText(7)).toBe('gener a juliol')
+    expect(w.vm.accrualText(12)).toBe('agost a desembre')
   })
 
   it('none for a 12-payment person', async () => {
