@@ -84,6 +84,13 @@ jornada: una persona amb una jornada completa d'unes altres hores en té la part
 1.760 h a l'any, una jornada de 7 h en té 1.540). Amb **Jornades diferents segons la persona**, a cada període es tria
 la jornada d'entre les de **Taules auxiliars › Hores de jornada laboral**.
 
+A **Pagues**: **12 pagues** (com fins ara, les extres prorratejades a les bestretes), **14 pagues** o **Segons la
+persona** (es tria a cada període de jornada de Persones). Amb 14, el salari base del període és cada una de les 14
+pagues: les 12 bestretes mensuals no canvien i s'hi afegeixen dues pagues extres, als mesos que es triïn (**juny** i
+**desembre** si no es canvien), meritades els 6 mesos anteriors (vegeu [20](20-bestretes.md#pagues-extres-14-pagues)).
+Els períodes nous de Persones agafen 14 pagues només amb **14 pagues**; els ja creats es queden amb 12 fins que es
+canviïn.
+
 ![Les quotes i les dietes](img/34-configuracio-general/05-persones-dietes.png)
 
 **Logística** — només per a les entitats amb el mòdul de comandes: el **Descompte multientrega (%)** (quan una sòcia

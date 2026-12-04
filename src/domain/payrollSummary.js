@@ -51,3 +51,11 @@ export function missingPayrollsText(info) {
   const lines = groups(skipped).map(g => `${monthRange(g)}: ${REASONS[g.reason] || g.reason}`);
   return `${head} Sense bestreta: ${lines.join("; ")}.`;
 }
+
+// the extra payments of 14-payment periods, apart from the 12 advances
+// (issues/474): «+ 2 pagues extres», "" without any
+export function extraPaysText(info) {
+  const n = ((info && info.extraCreated) || 0) + ((info && info.extraExisting) || 0);
+  if (!n) return "";
+  return n === 1 ? "+ 1 paga extra" : `+ ${n} pagues extres`;
+}

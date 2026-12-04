@@ -27,7 +27,7 @@
         </thead>
         <tbody>
           <tr v-for="row in rows" :key="row.id">
-            <th scope="row">{{ row.person }}</th>
+            <th scope="row">{{ row.person }}<span v-if="row.extra" class="tag is-light extra-tag">Paga extra</span></th>
             <td class="has-text-right">{{ money(row.net) }}</td>
             <td class="has-text-right">{{ money(row.irpf) }}</td>
             <td class="has-text-right">{{ money(row.ss) }}</td>
@@ -158,6 +158,10 @@ export default {
 };
 </script>
 <style scoped>
+.extra-tag {
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
 .list-box {
   position: relative;
 }

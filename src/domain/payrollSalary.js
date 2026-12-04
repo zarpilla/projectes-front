@@ -16,6 +16,7 @@
 import moment from 'moment'
 import { countedFestiveOn, periodHours } from '@/domain/workdayLog.js'
 import { periodFullTime } from '@/domain/fullTimeHours.js'
+import { periodPayments } from '@/domain/payments.js'
 
 export const weeklyHours = period => {
   if (!period) {
@@ -67,6 +68,24 @@ export const monthSalary = (year, month, periods, festives) => {
       sum += periodMonthlySalary(period)
       days++
     }
+  }
+  return days ? sum / days : 0
+}
+
+// An extra payment of a 14-payment period (issues/474), in the advances of
+// `month`: it accrues over the 6 months that end in that month (Jan–Jun for
+// June, Jul–Dec for December), day by day, at the monthly salary of each day's
+// period when that period has 14 payments. A whole semester on 14 payments
+// gives one monthly salary; half of it, half; none, 0.
+export const extraPay = (year, month, periods) => {
+  const end = moment(`${year}-${month}-01`, 'YYYY-M-DD').endOf('month')
+  const day = end.clone().subtract(5, 'months').startOf('month')
+  let sum = 0
+  let days = 0
+  for (; day.isSameOrBefore(end, 'day'); day.add(1, 'day')) {
+    const period = salaryPeriodOn(day.format('YYYY-MM-DD'), periods)
+    if (period && periodPayments(period) === 14) sum += periodMonthlySalary(period)
+    days++
   }
   return days ? sum / days : 0
 }
