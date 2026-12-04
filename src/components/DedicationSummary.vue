@@ -171,6 +171,7 @@ import moment from "moment";
 import CardComponent from "@/components/CardComponent.vue";
 import { startLoad } from "@/domain/latestLoad.js";
 import { agreementYear } from "@/domain/agreementHours.js";
+import { fullTimeSettings } from "@/domain/fullTimeHours.js";
 import { formatNumber, sign } from "@/helpers/format-number";
 
 moment.locale("ca");
@@ -321,6 +322,8 @@ export default {
       };
       const yearsRequest = ask(`years?_where[year_eq]=${this.year}`, { cached: true });
       const festiveTypesRequest = ask("festive-types?_limit=-1", { cached: true });
+      // the default full-time day, the one «Anys» hours are for (issues/475)
+      const meRequest = ask("me", { cached: true });
       const festivesRequest = ask(`festives?_where[date_gte]=${from}&[date_lte]=${to}&_limit=-1`);
       const dedicationsRequest = ask(
         `daily-dedications?_limit=-1&_where[users_permissions_user.id]=${this.user}`
@@ -350,6 +353,7 @@ export default {
           const yearFestives = (await yearFestivesRequest).data;
           const userFestives = (await userFestivesRequest).data;
           const userYearFestives = (await userYearFestivesRequest).data;
+          const { defaultHours } = fullTimeSettings(await meRequest.then(r => r.data, () => null));
           if (isStale()) {
             return;
           }
@@ -362,7 +366,8 @@ export default {
             festiveTypes,
             maxes: [...yearFestives, ...userFestives, ...userYearFestives],
             workingHours: yearDetails.working_hours,
-            today: moment().format("YYYY-MM-DD")
+            today: moment().format("YYYY-MM-DD"),
+            defaultFullTime: defaultHours
           });
           const summary = figures.summary;
           const { calc } = figures;

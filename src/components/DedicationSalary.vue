@@ -118,6 +118,7 @@ import sumBy from "lodash/sumBy";
 import moment from "moment";
 import { countedFestiveOn, festivesBetween, periodHours } from "@/domain/workdayLog.js";
 import { isSalaryDay, periodMonthlySalary } from "@/domain/payrollSalary.js";
+import { periodFullTime } from "@/domain/fullTimeHours.js";
 
 const WORKED_LABEL = "Total hores treballades + vacances";
 import { startLoad } from "@/domain/latestLoad.js";
@@ -345,6 +346,7 @@ export default {
             balance: 0,
             balanceTotal: 0,
             theoricRatio: 0,
+            fullTimeHours: 0,
             dailySalary: 0
           };
         }
@@ -360,10 +362,13 @@ export default {
           // distribution overpaid, issues/290). Rule in payrollSalary.js,
           // the same as the backend's «Crear bestretes».
           months[month].dailySalary += periodMonthlySalary(dailyDedication);
+          // the full-time hours of that day, its period's (issues/475)
+          months[month].fullTimeHours += periodFullTime(dailyDedication);
         }
 
+        // the share of a full-time day: 7 h on a 7 h day is 100 % (it was / 8, issues/475)
         months[month].theoricRatio =
-          months[month].theoricHours / months[month].theoricDays / 8;
+          months[month].theoricHours / months[month].fullTimeHours;
 
         months[month].worked += workedHours;
         months[month].balance =

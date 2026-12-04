@@ -64,7 +64,9 @@ Estatal, Festiu Catalunya, Festiu Local…: el botó **Festiu** d'Hores dedicade
 Lliure Elecció, Permís retribuït, Baixa per incapacitat temporal…: el botó **Absència**). Cada tipus de festiu diu
 si és **Personal** (s'apunta a una persona; si no, és un festiu de tothom, que només afegeix una persona
 administradora); les absències són sempre d'una persona. Tots dos tenen el **Màxim de dies** a l'any (buit: sense
-màxim) i es resten igual a **Hores anuals** i al **Saldo d'hores**.
+màxim) i es resten igual a **Hores anuals** i al **Saldo d'hores**. **Hores de jornada laboral**: les jornades
+completes que es poden triar a cada període de Persones (per exemple, *Jornada de 7 h*). Un cop creada, se'n pot
+canviar el nom però no les hores, i no es pot esborrar si algun període la fa servir.
 
 ![Els tipus de festiu](img/35-taules-auxiliars/06-tipus-festiu.png)
 

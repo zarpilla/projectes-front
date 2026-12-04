@@ -96,10 +96,10 @@ const mountTable = (props = {}) => mount(DedicationAgreement, {
 describe('Dedicació › Jornada i conveni per persona (issues/446)', () => {
   beforeEach(() => { get.mockClear() })
 
-  it('loads everyone with five requests and lists each person', async () => {
+  it('loads everyone with six requests (the 6th, me: the default full-time day, issues/475) and lists each person', async () => {
     const w = mountTable()
     await flushPromises()
-    expect(get).toHaveBeenCalledTimes(5)
+    expect(get).toHaveBeenCalledTimes(6)
     const list = w.vm.sorted
     expect(list.map(p => p.name)).toEqual(['anna', 'biel', 'carla'])
     expect(list[0]).toMatchObject({ laborable: 1904, agreement: 1720, worked: 100, planned: 300 })

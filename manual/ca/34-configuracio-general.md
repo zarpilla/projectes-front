@@ -78,6 +78,12 @@ es poden canviar), per a **Treballadora autònoma** i per a **Règim general**: 
 IRPF** i **% Altres** (vegeu [20. Bestretes](20-bestretes.md#com-es-calcula)). A sota, les tarifes de les dietes per
 quilòmetre: **Dieta: import per km** i **Dieta: part sense IRPF per km**.
 
+A **Jornada completa**, les **Hores d'una jornada completa** (el 100 % d'un dia; 8 h si no es canvia), que agafen
+els períodes de jornada nous de Persones. Les hores de conveni de **Taules auxiliars › Anys** són les d'aquesta
+jornada: una persona amb una jornada completa d'unes altres hores en té la part proporcional (amb 8 h per defecte i
+1.760 h a l'any, una jornada de 7 h en té 1.540). Amb **Jornades diferents segons la persona**, a cada període es tria
+la jornada d'entre les de **Taules auxiliars › Hores de jornada laboral**.
+
 ![Les quotes i les dietes](img/34-configuracio-general/05-persones-dietes.png)
 
 **Logística** — només per a les entitats amb el mòdul de comandes: el **Descompte multientrega (%)** (quan una sòcia

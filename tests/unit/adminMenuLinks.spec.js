@@ -28,7 +28,9 @@ const BACKEND_ENTITIES = [
   // issues/431
   'incidence-category',
   // issues/477: the holiday types of kind absence
-  'absence-type'
+  'absence-type',
+  // issues/475
+  'work-schedule'
 ]
 
 // the menu's admin links plus the auxiliary tables listed on "Taules auxiliars"

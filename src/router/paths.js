@@ -97,6 +97,7 @@ export const ENTITY_SLUGS = {
   'festive-type': 'tipus-festiu',
   'absence-type': 'tipus-absencia',
   'user-festive': 'festius-usuari',
+  'work-schedule': 'jornades-laborals',
   'contact-type': 'tipus-contacte',
   'legal-form': 'formes-juridiques',
   region: 'regions',
