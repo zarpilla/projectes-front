@@ -41,6 +41,8 @@ export const ADMIN_TABLE_GROUPS = [
       // the holidays for everyone, also set from Hores dedicades (issues/310)
       { entity: 'festive', label: 'Festius de totes' },
       { entity: 'festive-type', label: 'Tipus de festiu' },
+      // the «Absència» button of Hores dedicades (issues/477)
+      { entity: 'absence-type', label: "Tipus d'absència" },
       { entity: 'user-festive', label: "Festius d'usuari" }
     ]
   },

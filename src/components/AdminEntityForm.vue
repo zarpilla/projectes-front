@@ -376,6 +376,9 @@ export default {
             delete data[key];
           }
         }
+        // what the table always saves, e.g. a «Tipus d'absència» is a holiday
+        // type of kind absence (issues/477)
+        Object.assign(data, this.metadata.fixed || {});
         
         const apiPath = this.metadata.apiPath || this.entityName;
         

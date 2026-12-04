@@ -2,7 +2,7 @@
   <b-modal v-model="isModalActive" has-modal-card @cancel="cancel">
     <div class="modal-card modal-card-dedication">
       <header class="modal-card-head">
-        <p class="modal-card-title">Entrada festiu</p>
+        <p class="modal-card-title">{{ texts.title }}</p>
       </header>
       <form @submit.prevent="submit">
         <section class="modal-card-body modal-card-body-festive">
@@ -51,7 +51,7 @@
             <b-field v-else label="Persona" horizontal>
               <span class="festive-everyone">Tothom</span>
             </b-field>
-            <b-field label="Tipus de festiu" class="has-check" horizontal v-if="hasTypes">
+            <b-field :label="texts.typeLabel" class="has-check" horizontal v-if="hasTypes">
               <radio-picker
                 v-model="form.festive_type"
                 :options="festiveTypesObj"
@@ -87,6 +87,7 @@ import { festiveRangeDates } from '@/domain/workdayLog.js'
 import { mapState } from 'pinia'
 import { useMainStore } from '@/stores/main.js'
 import ModalBox from '@/components/ModalBox.vue'
+import { FESTIVE, KIND_TEXTS, offeredTypes } from '@/domain/festiveKinds'
 
 export default {
   name: 'ModalBoxDedication',
@@ -109,6 +110,11 @@ export default {
     festiveTypes: {
       type: Array,
       default: []
+    },
+    // «festive» (button «Festiu») or «absence» (button «Absència»), issues/477
+    kind: {
+      type: String,
+      default: FESTIVE
     },
     users: {
       type: Array,
@@ -135,6 +141,9 @@ export default {
   },
   computed: {
     ...mapState(useMainStore, ['userName']),
+    texts () {
+      return KIND_TEXTS[this.kind] || KIND_TEXTS[FESTIVE]
+    },
     enabled () {
       return this.form.date // && this.form.festive_type
     },
@@ -185,13 +194,11 @@ export default {
   },
   methods: {    
     show () {
-      // personal types first; the ones for everyone only for admins, or to show
-      // the holiday for everyone being looked at (issues/140)
+      // the types of the button's kind (issues/477): personal types first; the
+      // ones for everyone only for admins, or to show the holiday for everyone
+      // being looked at (issues/140)
       const editingType = this.festiveObject && this.festiveObject.festive_type ? this.festiveObject.festive_type.id : null
-      const offered = [
-        ...this.festiveTypes.filter(f => f.personal !== false),
-        ...this.festiveTypes.filter(f => f.personal === false && (this.canEditCommon || f.id === editingType))
-      ]
+      const offered = offeredTypes({ types: this.festiveTypes, kind: this.kind, canEditCommon: this.canEditCommon, editingType })
       this.festiveTypesObj = {}
       for (const f of offered) {
         this.festiveTypesObj[f.id] = f.personal === false ? `${f.name} (totes)` : f.name
@@ -253,8 +260,9 @@ export default {
       else if (this.form.endDate) {
         // the days that will be saved: weekends are skipped (issues/274)
         const diff = festiveRangeDates(this.form.date, this.form.endDate).length
+        const texts = KIND_TEXTS[this.kind] || KIND_TEXTS[FESTIVE]
         this.$buefy.dialog.confirm({
-            message: `Atenció, estàs a punt de crear ${diff} ${diff === 1 ? 'festiu' : 'festius'} (sense els caps de setmana). Vols continuar?`,
+            message: `Atenció, estàs a punt de crear ${diff} ${diff === 1 ? texts.one : texts.many} (sense els caps de setmana). Vols continuar?`,
             onConfirm: async () => {
               this.$emit('submit', this.form)
             },

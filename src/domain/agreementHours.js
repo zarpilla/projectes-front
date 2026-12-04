@@ -27,6 +27,9 @@ export const personOf = item => {
   return u ? (u.id !== undefined ? u.id : u) : null
 }
 
+// the types of the «Dies de vacances i lliure elecció» table
+const PERSONAL_DAY_TYPES = ['Vacances', 'Lliure Elecció']
+
 const yearOf = item => {
   const y = item && item.year
   return y ? Number(y.year !== undefined ? y.year : y) : null
@@ -92,7 +95,9 @@ export function agreementYear ({ year, periods = [], festives = [], festiveTypes
         row.days++
         if (date <= today) row.daysCurrent++
       }
-      if (['Vacances', 'Lliure Elecció'].includes(name)) personalDaysList.push({ date, type: name })
+      // by name, whatever the case: «Lliure elecció» too (issues/477)
+      const personal = PERSONAL_DAY_TYPES.find(t => t.toLowerCase() === String(name || '').trim().toLowerCase())
+      if (personal) personalDaysList.push({ date, type: personal })
     }
     // the days with jornada are those the period gives hours, the weekends of a
     // weekly distribution included, as in Saldo d'hores (issues/238)

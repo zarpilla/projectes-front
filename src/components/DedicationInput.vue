@@ -23,6 +23,7 @@
       :festive-object="festiveObject"
       :users="users"
       :festive-types="festiveTypes"
+      :kind="festiveKind"
       :can-edit-common="isAdmin"
       @submit="modalFestiveSubmit"
       @cancel="modalFestiveCancel"
@@ -88,6 +89,8 @@
           @click="showModalMoveToProject"
         >Mou hores</b-button>
         <b-button size="is-small" title="Afegir festiu" icon-left="calendar-star" @click="showModalFestive(null)">Festiu</b-button>
+        <!-- vacances, permisos, baixes… (issues/477) -->
+        <b-button size="is-small" title="Afegir absència" icon-left="calendar-remove" @click="showModalFestive(null, 'absence')">Absència</b-button>
         <b-button id="time-counter-button" size="is-small" title="Començar dedicació" icon-left="clock-outline" @click="showModalCounter">Comptador</b-button>
         <b-button type="is-primary" title="Afegir dedicació" icon-left="plus" @click="showModal(null)">Afegeix hores</b-button>
       </div>
@@ -345,6 +348,7 @@ import TimeCounter from "@/components/TimeCounter.vue";
 import * as chartConfig from "@/components/Charts/chart.config";
 import ModalBoxDedication from "@/components/ModalBoxDedication.vue";
 import ModalBoxFestive from "@/components/ModalBoxFestive.vue";
+import { kindOfFestive } from "@/domain/festiveKinds";
 import ModalBoxMoveProject from "@/components/ModalBoxMoveProject.vue";
 import { mapState } from "pinia"
 import { useMainStore } from "@/stores/main.js";
@@ -412,6 +416,7 @@ export default {
       saving: false,
       dedicationObject: null,
       festiveObject: null,
+      festiveKind: "festive",
       isModalFestiveActive: false,
       savingFestive: false,
       isModalMoveToProject: false,
@@ -904,8 +909,10 @@ export default {
     },
     // A holiday for everyone opens too: the dialog shows it read-only to anyone
     // but an admin (issues/140).
-    showModalFestive(festive) {
+    // An absence entered before opens as an absence (issues/477).
+    showModalFestive(festive, kind) {
       this.festiveObject = festive;
+      this.festiveKind = festive ? kindOfFestive(festive, this.festiveTypes) : kind || "festive";
       this.isModalFestiveActive = true;
     },
     showModalMoveToProject() {

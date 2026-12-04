@@ -26,7 +26,9 @@ const BACKEND_ENTITIES = [
   // «Sèries de projecte» (2026-11-06)
   'project-serie',
   // issues/431
-  'incidence-category'
+  'incidence-category',
+  // issues/477: the holiday types of kind absence
+  'absence-type'
 ]
 
 // the menu's admin links plus the auxiliary tables listed on "Taules auxiliars"

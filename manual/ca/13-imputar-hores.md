@@ -40,7 +40,7 @@ tothom), **Projecte**, les dates d'inici i final i **Últimes modificades** (les
 - **Total**: les hores del període filtrat.
 - **Calendari** / **Taula** / **Tot**: la forma de veure les hores (vegeu més avall).
 - **Per persona** / **Per projecte**: de quin color surt cada entrada al calendari.
-- **Exporta**: les hores en un full de càlcul. **Importa .ics**, **Mou hores**, **Festiu** i
+- **Exporta**: les hores en un full de càlcul. **Importa .ics**, **Mou hores**, **Festiu**, **Absència** i
   **Comptador**: vegeu més avall. **Afegeix hores**: una entrada nova.
 
 Al calendari, cada dia mostra les seves entrades (*projecte - persona - hores*) i, a dalt a la dreta, la
@@ -116,8 +116,10 @@ Quan s'han imputat hores al projecte equivocat:
 ### 6. Festius i vacances
 
 **Festiu** obre **Entrada festiu**: la **Data** (i la **Data Final** si són dies seguits), la **Persona** i el
-**Tipus de festiu**: **Festiu Local**, **Vacances**, **Lliure Elecció** o **Vacances any anterior**. Aquests
-dies no compten com a jornada a treballar al saldo d'hores (vegeu
+**Tipus de festiu**, per exemple **Festiu Local**. **Absència** obre **Entrada absència**, igual però amb els
+**Tipus d'absència**: **Vacances**, **Lliure Elecció**, **Permís retribuït**, **Baixa per incapacitat
+temporal**… Tots dos tipus es configuren a **Taules auxiliars** (vegeu
+[35](35-taules-auxiliars.md)). Aquests dies no compten com a jornada a treballar al saldo d'hores (vegeu
 [16. Saldo d'hores](16-saldo-hores.md)). Els festius de tothom (com els oficials) surten amb *TOTES*.
 
 Els festius de tothom (**Festiu Estatal**, **Festiu Catalunya**) només els afegeix, canvia o esborra una persona

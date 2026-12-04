@@ -59,9 +59,12 @@ cal, es pot canviar de nom o deixar de fer-lo servir.
 | **Tipus d'ingrés** | Amb el seu IVA per defecte (línies d'ingrés dels projectes, altres ingressos). |
 
 **Calendari**: **Anys** (vegeu [36](36-inici-any-manteniment.md)), **Festius d'usuari** (el màxim de dies de
-vacances i de lliure elecció d'una persona en un any, quan és diferent del general) i **Tipus de festiu**: Festiu
-Estatal, Vacances, Lliure Elecció… Cada tipus diu si és **Personal** (s'apunta a una persona; si no, és un festiu de
-tothom, que només afegeix una persona administradora) i el **Màxim de dies** a l'any (buit: sense màxim).
+vacances i de lliure elecció d'una persona en un any, quan és diferent del general), **Tipus de festiu** (Festiu
+Estatal, Festiu Catalunya, Festiu Local…: el botó **Festiu** d'Hores dedicades) i **Tipus d'absència** (Vacances,
+Lliure Elecció, Permís retribuït, Baixa per incapacitat temporal…: el botó **Absència**). Cada tipus de festiu diu
+si és **Personal** (s'apunta a una persona; si no, és un festiu de tothom, que només afegeix una persona
+administradora); les absències són sempre d'una persona. Tots dos tenen el **Màxim de dies** a l'any (buit: sense
+màxim) i es resten igual a **Hores anuals** i al **Saldo d'hores**.
 
 ![Els tipus de festiu](img/35-taules-auxiliars/06-tipus-festiu.png)
 
