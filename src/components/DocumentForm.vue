@@ -19,6 +19,7 @@
       :projects="projects"
       :quotes="quotes"
       :current-user="user"
+      :only-me="dietWorker"
       @submit="handleDietSubmit"
       @cancel="handleDietModalCancel"
     ></modal-box-diet>
@@ -177,7 +178,8 @@
       </template>
       <template v-if="form.id">
         <!-- payrolls: the PDF prints like an invoice, hidden for now -->
-        <b-button v-if="type !== 'payrolls'" icon-left="file-pdf-box" :loading="pdfLoading" @click="getPDF">PDF</b-button>
+        <!-- the PDF is the office's: a worker's diet has none (issues/476) -->
+        <b-button v-if="type !== 'payrolls' && !dietWorker" icon-left="file-pdf-box" :loading="pdfLoading" @click="getPDF">PDF</b-button>
         <b-button
           v-if="entity === 'emitted-invoice' && form.state === 'real'"
           icon-left="content-copy"
@@ -267,6 +269,7 @@
             <b-field
               v-if="
                 (type === 'received-invoices' || type === 'received-expenses') &&
+                  !dietWorker &&
                   !form.id &&
                   me &&
                   me.pdf_invoice_parser !== false
@@ -353,7 +356,7 @@
                 @icon-right-click="editNumber"
               />
               <b-button
-                v-if="form.id && type !== 'payrolls'"
+                v-if="form.id && type !== 'payrolls' && !dietWorker"
                 class="view-button is-primary ml-3"
                 :loading="pdfLoading"
                 @click="getPDF"
@@ -418,6 +421,7 @@
                 v-model="form.document_type"
                 placeholder=""
                 required
+                :disabled="dietWorker"
                 @change="$event => calculateIRPF($event)"
               >
                 <option
@@ -471,8 +475,9 @@
             </b-field>
             
 
+            <!-- the payment method of a worker's diet is the office's (issues/476) -->
             <b-field
-              v-if="type !== 'quotes' && type !== 'payrolls' && !readOnly"
+              v-if="type !== 'quotes' && type !== 'payrolls' && !readOnly && !dietWorker"
               :label="
                 type !== 'received-incomes' && type !== 'emitted-invoices'
                   ? 'Mètode de pagament'
@@ -585,8 +590,12 @@
                 </b-button>
               </div>
             </b-field>
+            <!-- a worker's diet is hers: the API sets her contact (issues/476) -->
+            <b-field v-if="dietWorker" label="Persona" horizontal>
+              <b-input :model-value="user && user.username" disabled icon="lock-outline" aria-label="Persona" />
+            </b-field>
             <b-field
-              v-if="type == 'received-incomes' || type == 'received-expenses'"
+              v-else-if="type == 'received-incomes' || type == 'received-expenses'"
               label="Contacte *"
               horizontal
               :message="personIrpf ? `IRPF ${personIrpf} %` : ''"
@@ -700,7 +709,8 @@
           <hr />
           </div>
           <aside class="doc-side">
-            <card-component class="tile is-child" :title="type === 'quotes' ? 'Enviament i acceptació' : isIncome ? 'Cobrament i enviament' : 'Pagament'">
+            <!-- the payment of a worker's diet is the office's (issues/476) -->
+            <card-component v-if="!dietWorker" class="tile is-child" :title="type === 'quotes' ? 'Enviament i acceptació' : isIncome ? 'Cobrament i enviament' : 'Pagament'">
               <div class="a-form side-fields">
 <b-field
               label="Previsió cobrament"
@@ -925,7 +935,7 @@
             >
             </file-upload>
             </card-component>
-            <card-component v-if="type !== 'payrolls'" class="tile is-child" title="Notes internes">
+            <card-component v-if="type !== 'payrolls' && !dietWorker" class="tile is-child" title="Notes internes">
               <div class="a-form side-fields no-labels">
 <b-field
               label="Notes internes"
@@ -1082,7 +1092,8 @@
 
           <hr />
 
-          <div v-if="type !== 'quotes' && !isLoadingProject">
+          <!-- the budget lines of a worker's diet are assigned by the office (issues/476) -->
+          <div v-if="type !== 'quotes' && !isLoadingProject && !dietWorker">
             <card-component
               v-for="(project, i) in form.projects"
               :key="i"
@@ -1169,6 +1180,7 @@ import DocumentHistory from "@/components/DocumentHistory.vue";
 
 // Services
 import service from "@/service/index";
+import { isHoursWorker, storedPermissions } from "@/domain/routeAccess";
 import { matchVendorContact, newVendorContact, linesFromParsedInvoice, parsedInvoiceWarnings } from "@/service/parsedInvoice.js";
 import getConfig from "@/config";
 import { netDateFollowsPayment, payrollCode, payrollLabel, payrollTotal } from "@/domain/payrollForm";
@@ -1241,6 +1253,8 @@ export default {
       contact: null,
       isModalActive: false,
       isDietModalActive: false,
+      // a worker (hours only): her own diets, without the budget lines (issues/476)
+      worker: isHoursWorker(storedPermissions()),
       // PDF invoice parser (Z.ai)
       isParsingInvoice: false,
       isInvoiceModalActive: false,
@@ -1267,6 +1281,9 @@ export default {
     };
   },
   computed: {
+    dietWorker() {
+      return this.worker && this.type === "received-expenses";
+    },
     invoiceWarnings() {
       return parsedInvoiceWarnings(this.parsedInvoice);
     },
@@ -1843,7 +1860,7 @@ export default {
                 this.form.project = this.form.project.id;
               }
 
-              if (this.form.projects) {
+              if (this.form.projects && !this.dietWorker) {
                 // every project's phases at once (issues/317)
                 await Promise.all(
                   this.form.projects.filter(project => project.id).map(async project => {
@@ -1908,9 +1925,12 @@ export default {
 
         await this.calculateMinEmittedDate();
 
-        const verifactu = await service({ requiresAuth: true }).get(
-          "verifactu"
-        );
+        // only emitted invoices go to VeriFactu; a worker's diet form got a 403
+        // here and never showed (issues/476)
+        const verifactu =
+          this.type === "emitted-invoices"
+            ? await service({ requiresAuth: true }).get("verifactu")
+            : null;
 
         if (
           verifactu &&
@@ -2131,7 +2151,7 @@ export default {
 
           const assignedToProjectPhase =
             this.type !== "payrolls" &&
-            this.validateIfProjectPhasesHasDocument();
+            (this.dietWorker || this.validateIfProjectPhasesHasDocument());
 
           if (this.type !== "payrolls" && !assignedToProjectPhase) {
             this.$buefy.snackbar.open({
@@ -2150,7 +2170,7 @@ export default {
             documentPayload(documentDatesForApi(this.form))
           );
 
-          if (this.shouldSaveProject && this.type !== "payrolls") {
+          if (this.shouldSaveProject && this.type !== "payrolls" && !this.dietWorker) {
             const projects = JSON.parse(JSON.stringify(this.form.projects));
             await this.updateProjectPhases(this.form.id, projects);
           }
@@ -2179,8 +2199,8 @@ export default {
         } else {
           if (
             !this.form.emitted ||
-            !this.form.contact ||
-            (this.form.contact && this.form.contact.id === 0) ||
+            (!this.dietWorker && !this.form.contact) ||
+            (!this.dietWorker && this.form.contact && this.form.contact.id === 0) ||
             !this.form.serial ||
             !this.form.projects ||
             !this.form.projects.length
@@ -2206,9 +2226,10 @@ export default {
           }
 
           if (
-            !this.form.contact ||
-            (this.form.contact && this.form.contact.id === 0) ||
-            (this.form.contact && !this.form.contact.nif)
+            !this.dietWorker &&
+            (!this.form.contact ||
+              (this.form.contact && this.form.contact.id === 0) ||
+              (this.form.contact && !this.form.contact.nif))
           ) {
             this.$buefy.snackbar.open({
               message: "Error. La clienta ha de tenir NIF o CIF",
@@ -2218,7 +2239,7 @@ export default {
             return;
           }
 
-          const assignedToProjectPhase = this.validateIfProjectPhasesHasDocument();
+          const assignedToProjectPhase = this.dietWorker || this.validateIfProjectPhasesHasDocument();
 
           if (!assignedToProjectPhase) {
             this.$buefy.snackbar.open({
@@ -2245,7 +2266,7 @@ export default {
             documentPayload(documentDatesForApi(this.form))
           );
 
-          if (this.shouldSaveProject) {
+          if (this.shouldSaveProject && !this.dietWorker) {
             await this.updateProjectPhases(newProject.data.id, projects);
           }
 
@@ -2281,8 +2302,10 @@ export default {
         }
       } catch (err) {
         console.error(err);
+        const apiError = err && err.response && err.response.data && err.response.data.error;
         this.$buefy.snackbar.open({
-          message: "Error",
+          // e.g. a worker whose user has no contact to put her diet on (issues/476)
+          message: (this.dietWorker && apiError && apiError.message) || "Error",
           queue: false
         });
         this.isLoading = false;
@@ -2338,6 +2361,17 @@ export default {
       }
 
       this.form.projects = this.form.projects || [];
+
+      if (this.dietWorker) {
+        // her diet names the project; its budget lines are the office's (issues/476)
+        if (!this.form.projects.find(c => c.id === option.id)) {
+          this.form.projects.push({ id: option.id, name: option.name });
+        }
+        setTimeout(() => {
+          this.projectSearch = "";
+        }, 100);
+        return;
+      }
 
       if (!this.form.projects.find(c => c.id === option.id)) {
         this.isLoadingProject = true;

@@ -54,6 +54,16 @@ export const visibleChangelog = (permissions, changelog = CHANGELOG) =>
 
 export const CHANGELOG = [
 {
+  date: "2026.12.04",
+  items: [
+    {
+      type: "Novetats",
+      modules: ["Hores", "Informes", "Diners"],
+      text: ["Amb el permís d'Hores ara també pots veure ", { to: "/panell-dedicacio-real", label: "% Dedicació real" }, ", ", { to: "/panell-previsio-dedicacio", label: "Previsió dedicació" }, ", ", { to: "/dedicacio-saldo", label: "Saldo hores" }, " i ", { to: "/resum-hores", label: "Hores anuals" }, ", sempre amb les teves dades: el filtre «Persona» queda fixat en tu. A ", { to: "/factures-rebudes", label: "Despeses" }, " pots crear i consultar les teves dietes; el pagament i l'assignació a les línies del projecte els fa l'oficina."]
+    }
+  ]
+},
+{
   date: "2026.12.01",
   items: [
     {

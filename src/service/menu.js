@@ -55,7 +55,7 @@ const menu = [
       to: "/factures-rebudes",
       icon: "upload-outline",
       label: "Despeses",
-      permission: "projects"
+      permission: ["projects", "hours"]
     },
     {
       to: "/bestretes",
@@ -149,13 +149,13 @@ const menu = [
       to: "/panell-dedicacio-real",
       icon: "chart-gantt",
       label: "% Dedicació real",
-      permission: "projects"
+      permission: ["hours", "projects"]
     },
     {
       to: "/panell-previsio-dedicacio",
       icon: "chart-timeline-variant",
       label: "Previsió dedicació",
-      permission: "projects"
+      permission: ["hours", "projects"]
     },
     {
       to: "/panell-detall-economic",
@@ -203,13 +203,13 @@ const menu = [
       to: "/dedicacio-saldo",
       icon: "timer-sand",
       label: "Saldo hores",
-      permission: "projects"
+      permission: ["hours", "projects"]
     },
     {
       to: "/resum-hores",
       icon: "calendar-check-outline",
       label: "Hores anuals",
-      permission: "projects"
+      permission: ["hours", "projects"]
     },
     {
       to: "/justificacions",

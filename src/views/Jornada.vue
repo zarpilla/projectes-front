@@ -20,6 +20,7 @@
             @select="option => (filters.user = option ? option.id : null)"
           />
         </label>
+        <locked-person v-else />
         <div class="month-nav">
           <button type="button" class="button" :disabled="!canMove(-1)" aria-label="Període anterior" @click="move(-1)">
             <b-icon icon="chevron-left" />
@@ -49,6 +50,7 @@
 
 <script>
 import TitleBar from '@/components/TitleBar.vue'
+import LockedPerson from "@/components/LockedPerson.vue";
 import CardComponent from '@/components/CardComponent.vue'
 import JornadaDiaria from '@/components/JornadaDiaria.vue'
 import service from '@/service/index'
@@ -62,6 +64,7 @@ import moment from 'moment'
 export default {
   name: 'Jornada',
   components: {
+    LockedPerson,
     CardComponent,
     TitleBar,
     JornadaDiaria

@@ -97,8 +97,9 @@
         <b-button title="Exporta dades" icon-left="download">Exporta</b-button>
       </download-excel>
       <b-button @click="navNewDiet" icon-left="plus">Nova dieta</b-button>
-      <b-button @click="navNewExpense" icon-left="plus">Nova despesa</b-button>
-      <b-button type="is-primary" @click="navNew" icon-left="plus">Nova factura</b-button>
+      <!-- a worker enters only her own diets (issues/476) -->
+      <b-button v-if="!worker" @click="navNewExpense" icon-left="plus">Nova despesa</b-button>
+      <b-button v-if="!worker" type="is-primary" @click="navNew" icon-left="plus">Nova factura</b-button>
       </div>
 
       <div class="has-scroll">
@@ -179,7 +180,7 @@
           <span v-if="props.row.paid_date" class="doc-subline">{{ formatDate(props.row.paid_date) }}</span>
           <span v-else-if="props.row.paid" class="doc-subline">sense data</span>
           <span v-else-if="isPartiallyPaid(props.row)" class="doc-subline">pendent {{ formatMoney(pendingAmount(props.row)) }}</span>
-          <span v-if="!props.row.assigned" class="doc-subline doc-unassigned" title="No assignada a cap línia de pressupost de projecte">Sense assignar</span>
+          <span v-if="!worker && !props.row.assigned" class="doc-subline doc-unassigned" title="No assignada a cap línia de pressupost de projecte">Sense assignar</span>
         </b-table-column>
       </b-table>
     </div>
@@ -200,6 +201,7 @@ import { startLoad } from "@/domain/latestLoad.js";
 import { isPartiallyPaid, pendingAmount } from "@/domain/partialPayments.js";
 import { mapState } from 'pinia'
 import { useMainStore } from '@/stores/main.js'
+import { isHoursWorker, storedPermissions } from '@/domain/routeAccess'
 
 export default {
   name: "ReceivedInvoices",
@@ -249,6 +251,8 @@ export default {
   data() {
     return {
       isLoading: false,
+      // a worker: only her own diets, no budget-line assignment (issues/476)
+      worker: isHoursWorker(storedPermissions()),
       years: [],
       projects: [],
       treasury: [],
@@ -352,7 +356,9 @@ export default {
       }
       // which documents are assigned to a budget line: asked with the lists,
       // not after them (issues/307; the server keeps it)
-      const assignedRequest = service({ requiresAuth: true }).get(`phase-expenses/assigned?_limit=-1`);
+      const assignedRequest = this.worker
+        ? Promise.resolve({ data: { invoices: [], expenses: [] } })
+        : service({ requiresAuth: true }).get(`phase-expenses/assigned?_limit=-1`);
       assignedRequest.catch(() => {});
 
       const from = moment(this.year, "YYYY")
@@ -399,11 +405,11 @@ export default {
       const codeQuery = this.code ? `&[code_contains]=${this.code}` : '';
 
       // «Tipus» filter: only request the kinds it keeps; `_limit=0` returns rows anyway (issues/260)
-      const includeInvoices = !this.documentType || this.documentType === -1;
+      const includeInvoices = !this.worker && (!this.documentType || this.documentType === -1);
       // invoices and expenses have a series (filtered by it); payrolls have none,
       // so they are hidden while one is chosen (issues/278, issues/294)
       const includeExpenses = !this.documentType || this.documentType > 0;
-      const includePayrolls = (!this.documentType || this.documentType === -2) && !this.serial;
+      const includePayrolls = !this.worker && (!this.documentType || this.documentType === -2) && !this.serial;
       const typeQuery =
         this.documentType
           ? `&[document_type_eq]=${this.documentType}`

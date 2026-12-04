@@ -19,6 +19,7 @@
           :clearable="true"
           @select="(option) => (filters.user = option ? option.id : 0)"
         />
+        <locked-person v-else />
         <b-autocomplete
           v-model="projectNameSearch"
           class="filter-auto"
@@ -76,6 +77,7 @@
 <script>
 import mapValues from "lodash/mapValues";
 import TitleBar from "@/components/TitleBar.vue";
+import LockedPerson from "@/components/LockedPerson.vue";
 // import HeroBar from '@/components/HeroBar.vue'
 import DedicationInput from "@/components/DedicationInput.vue";
 import service from "@/service/index";
@@ -88,6 +90,7 @@ import { useMainStore } from "@/stores/main.js";
 export default {
   name: "Dedicacio",
   components: {
+    LockedPerson,
     // HeroBar,
     TitleBar,
     DedicationInput,

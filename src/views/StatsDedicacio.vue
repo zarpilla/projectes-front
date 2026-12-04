@@ -26,6 +26,7 @@
             <option v-for="(s, index) in users" :key="index" :value="s.id">{{ s.username }}</option>
           </b-select>
         </label>
+        <locked-person v-else />
         <label class="filter-select">
           <span>Projecte</span>
           <b-autocomplete
@@ -65,6 +66,7 @@
 
 <script>
 import TitleBar from '@/components/TitleBar.vue'
+import LockedPerson from "@/components/LockedPerson.vue";
 import DedicationEstPivot from '@/components/DedicationEstPivot.vue'
 import DedicationCharts from '@/components/DedicationCharts.vue'
 import DedicationAgreement from '@/components/DedicationAgreement.vue'
@@ -78,6 +80,7 @@ import moment from 'moment'
 export default {
   name: 'StatsDedicacio',
   components: {
+    LockedPerson,
     TitleBar,
     DedicationEstPivot,
     DedicationCharts,
