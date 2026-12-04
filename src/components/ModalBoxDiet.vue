@@ -11,7 +11,11 @@
             Introdueix les dades de la dieta per als quilòmetres realitzats.
           </p>
 
-          <b-field label="Persona" horizontal :message="selectedUserIrpf ? `IRPF ${selectedUserIrpf} %` : ''">
+          <!-- a worker's diet is her own (issues/476) -->
+          <b-field v-if="onlyMe" label="Persona" horizontal>
+            <b-input :model-value="currentUser && currentUser.username" disabled icon="lock-outline" aria-label="Persona" />
+          </b-field>
+          <b-field v-else label="Persona" horizontal :message="selectedUserIrpf ? `IRPF ${selectedUserIrpf} %` : ''">
             <b-autocomplete
               v-model="userSearch"
               placeholder="Escriu el nom..."
@@ -142,6 +146,11 @@ export default {
     currentUser: {
       type: Object,
       default: null
+    },
+    // a worker: the diet is hers, no one to pick (issues/476)
+    onlyMe: {
+      type: Boolean,
+      default: false
     }
   },
   data() {
@@ -235,6 +244,9 @@ export default {
         this.form.user = this.currentUser.id;
       }
       
+      // a worker reads no one's contact nor her IRPF: the API puts both on her diet (issues/476)
+      if (this.onlyMe) return;
+
       // Load users that have permission (users_permissions_user)
       await this.loadAvailableUsers();
       

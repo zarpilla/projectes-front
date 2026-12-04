@@ -30,7 +30,6 @@ export const ROUTE_PERMISSIONS = {
   '/jornada': PROJECTS,
   '/tasques': PROJECTS,
   '/factures-emeses': PROJECTS,
-  '/factures-rebudes': PROJECTS,
   '/document/:id/:type': PROJECTS,
   '/pressupostos': PROJECTS,
   '/bestretes': PROJECTS,
@@ -41,15 +40,11 @@ export const ROUTE_PERMISSIONS = {
   '/panell-projectes': PROJECTS,
   '/panell-detall-economic': PROJECTS,
   '/panell-preu-hora': PROJECTS,
-  '/panell-previsio-dedicacio': PROJECTS,
-  '/panell-dedicacio-real': PROJECTS,
   '/panell-estrategies': PROJECTS,
   '/panell-intercooperacio': PROJECTS,
   '/previsio': PROJECTS,
   '/previsio-facturacio': PROJECTS,
   '/informe-economic': PROJECTS,
-  '/dedicacio-saldo': PROJECTS,
-  '/resum-hores': PROJECTS,
   '/justificacions': PROJECTS,
   '/subvencions': PROJECTS,
   '/importar-exportar': PROJECTS,
@@ -60,6 +55,13 @@ export const ROUTE_PERMISSIONS = {
   '/dedicacio': HOURS,
   '/registre-jornades': HOURS,
   '/panell-dedicacio': [...HOURS, ...PROJECTS],
+  // her own data for a worker (issues/476)
+  '/panell-dedicacio-real': [...HOURS, ...PROJECTS],
+  '/panell-previsio-dedicacio': [...HOURS, ...PROJECTS],
+  '/dedicacio-saldo': [...HOURS, ...PROJECTS],
+  '/resum-hores': [...HOURS, ...PROJECTS],
+  // Despeses: a worker's own diets (issues/476); the other documents stay PROJECTS
+  '/factures-rebudes': [...PROJECTS, ...HOURS],
   // logistics
   '/comandes': LOGISTICS,
   '/comanda/veure/:id': LOGISTICS,
@@ -100,8 +102,12 @@ export const ROUTE_PERMISSIONS = {
 export const OPEN_ROUTES = ['/inici', '/el-meu-compte', '/novetats', '/documentacio', '/canviar-clau']
 
 /** The permissions a route record needs: null when any logged-in user may open it. */
+// the documents a worker opens: her diets, received expenses (issues/476)
+const HOURS_DOCUMENT_TYPES = ['received-expenses']
+
 export function routePermissions (record, params = {}) {
   if (!record) return null
+  if (record.path === '/document/:id/:type' && HOURS_DOCUMENT_TYPES.includes(params.type)) return [...PROJECTS, ...HOURS]
   if (record.path && record.path.startsWith('/administracio/')) {
     const entity = slugEntity(record.path.startsWith('/administracio/:entityName') ? params.entityName : record.path.split('/')[2])
     if (OFFICE_TABLES.includes(entity)) return ADMIN_OR_OFFICE
@@ -143,6 +149,13 @@ export function canOpen (matched, permissions, params = {}) {
 export const canPickPerson = permissions =>
   !permissions || permissions.includes('projects') || permissions.includes('admin')
 
+/**
+ * A worker: `hours` without `projects` or `admin`. Her hours screens and
+ * reports show the «Persona» filter locked on herself, and Despeses only her
+ * own diets (issues/476). Unknown permissions (null) are not a worker.
+ */
+export const isHoursWorker = permissions => Boolean(permissions) && permissions.includes('hours') && !canPickPerson(permissions)
+
 /** Where a user lands after login, or when a page is not hers. */
 export function landingPath (permissions) {
   if (permissions.includes('projects')) return '/projectes'
@@ -168,7 +181,8 @@ export function canOpenPath (to, permissions) {
     return permissions.includes('admin') || (OFFICE_TABLES.includes(entity) && permissions.includes('orders_admin'))
   }
   const record = RECORDS.find(r => r.re.test(path))
-  return !record || canOpen([{ path: record.path, meta: {} }], permissions)
+  const params = record && record.path === '/document/:id/:type' ? { type: path.split('/')[3] } : {}
+  return !record || canOpen([{ path: record.path, meta: {} }], permissions, params)
 }
 
 /** The permissions of the user stored by the login, or null while they are not loaded. */

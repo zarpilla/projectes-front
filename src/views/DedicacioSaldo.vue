@@ -3,7 +3,7 @@
     <title-bar :title-stack="titleStack" :subtitle="subtitle" />
     <section class="section is-main-section">
       <form class="filter-bar" role="search" aria-label="Filtres" @submit.prevent>
-        <label class="filter-select">
+        <label v-if="canPickPerson" class="filter-select">
           <span>Persona</span>
           <b-autocomplete
             v-model="userNameSearch"
@@ -16,6 +16,8 @@
             @select="option => (filters.user = option ? option.id : null)"
           />
         </label>
+        <!-- a worker sees only herself (issues/476) -->
+        <locked-person v-else :name="userNameSearch" />
         <label class="filter-select">
           <span>Any</span>
           <b-select v-model="filters.year" aria-label="Any">
@@ -34,7 +36,9 @@ import TitleBar from '@/components/TitleBar.vue'
 import CardComponent from '@/components/CardComponent.vue'
 import DedicationSaldo from '@/components/DedicationSaldo.vue'
 import service from '@/service/index'
-import { findCurrentUser } from '@/domain/currentUser'
+import { findCurrentUser, currentUserId } from '@/domain/currentUser'
+import { canPickPerson, storedPermissions } from '@/domain/routeAccess'
+import LockedPerson from '@/components/LockedPerson.vue'
 import { defaultYear } from '@/domain/years'
 import { mapState } from 'pinia'
 import { useMainStore } from '@/stores/main.js'
@@ -43,6 +47,7 @@ import { useMainStore } from '@/stores/main.js'
 export default {
   name: 'DedicacioSaldo',
   components: {
+    LockedPerson,
     CardComponent,
     TitleBar,
     DedicationSaldo
@@ -50,6 +55,7 @@ export default {
   data () {
     return {
       isLoading: false,
+      canPickPerson: canPickPerson(storedPermissions()),
       filters: {
         user: null,
         year: null
@@ -96,6 +102,7 @@ export default {
         this.userNameSearch = user.username
         this.filters.user = user.id
       }
+      if (!this.canPickPerson) this.filters.user = (user && user.id) || currentUserId()
     })
 
     this.isLoading = false

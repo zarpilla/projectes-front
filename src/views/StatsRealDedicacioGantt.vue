@@ -7,6 +7,8 @@
     </title-bar>
     <section class="section is-main-section">
       <form class="filter-bar" role="search" aria-label="Filtres" @submit.prevent>
+        <!-- a worker sees only her own row (issues/476) -->
+        <locked-person v-if="worker" />
         <div class="month-nav">
           <button type="button" class="button" aria-label="Any anterior" :disabled="filters.year <= minYear" @click="filters.year--">
             <b-icon icon="chevron-left" />
@@ -64,6 +66,8 @@
 
 <script>
 import TitleBar from '@/components/TitleBar.vue'
+import LockedPerson from '@/components/LockedPerson.vue'
+import { isHoursWorker, storedPermissions } from '@/domain/routeAccess'
 import CardComponent from '@/components/CardComponent.vue'
 import RealDedicationGantt from '@/components/RealDedicationGantt.vue'
 import service from '@/service/index'
@@ -78,6 +82,7 @@ const MIN_YEAR = 2020
 export default {
   name: 'StatsRealDedicacio',
   components: {
+    LockedPerson,
     CardComponent,
     TitleBar,
     RealDedicationGantt,
@@ -85,6 +90,7 @@ export default {
   },
   data () {
     return {
+      worker: isHoursWorker(storedPermissions()),
       isLoading: true,
       isLoading1: true,
       isLoading2: true,

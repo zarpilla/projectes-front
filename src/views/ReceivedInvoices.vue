@@ -30,7 +30,8 @@
         </label>
         <label class="filter-select">
           <span>Tipus</span>
-          <b-select v-model="filters.documentType">
+          <!-- a worker: only her diets (issues/476) -->
+          <b-select v-model="filters.documentType" :disabled="worker">
             <option v-for="(c, i) in documentTypes" :key="i" :value="c.id">{{ c.name }}</option>
           </b-select>
         </label>
@@ -40,7 +41,9 @@
             <option v-for="(c, i) in paid" :key="i" :value="c.value">{{ c.name }}</option>
           </b-select>
         </label>
+        <locked-person v-if="worker" />
         <b-autocomplete
+          v-else
           v-model="contactNameSearch"
           class="filter-grow"
           placeholder="Contacte"
@@ -85,20 +88,27 @@
 <script>
 import TitleBar from "@/components/TitleBar.vue";
 import ReceivedInvoicesTable from "@/components/ReceivedInvoicesTable.vue";
+import LockedPerson from "@/components/LockedPerson.vue";
+import { isHoursWorker, storedPermissions } from "@/domain/routeAccess";
 import service from "@/service/index";
 import { mapState } from "pinia"
 import { useMainStore } from "@/stores/main.js";
 import moment from "moment";
+
+// the «Dieta» document type (as the API's DIET_DOCUMENT_TYPE and «Nova dieta»)
+const DIET_DOCUMENT_TYPE = 4;
 
 export default {
   name: "ReceivedInvoices",
   components: {
     TitleBar,
     ReceivedInvoicesTable,
+    LockedPerson,
   },
   data() {
     return {
       isLoading: false,
+      worker: isHoursWorker(storedPermissions()),
       codeSearch: '',
       codeDebounceTimer: null,
       filters: {
@@ -183,9 +193,9 @@ export default {
       // this.months.push({ id: 0, month: 16, name: 'T4' })
       this.months.unshift({ id: 0, month: 0, name: "Tots" });
 
-      var { data } = await service({ requiresAuth: true }).get(
-        "contacts/basic?_sort=name&_limit=-1"
-      );
+      var { data } = this.worker
+        ? { data: [] }
+        : await service({ requiresAuth: true }).get("contacts/basic?_sort=name&_limit=-1");
       this.contacts = data;
       this.contacts.unshift({ id: 0, name: "Tots" });
 
@@ -199,9 +209,16 @@ export default {
         "document-types?type=expense&_limit=-1"
       );
       this.documentTypes = [...data];
-      this.documentTypes.unshift({ id: -1, name: "Factura" });
-      this.documentTypes.push({ id: -2, name: "Nòmina" });
-      this.documentTypes.unshift({ id: 0, name: "Tots" });
+      if (this.worker) {
+        // her diets only: the API gives her nothing else (issues/476)
+        this.documentTypes = this.documentTypes.filter((t) => t.id === DIET_DOCUMENT_TYPE);
+        if (!this.documentTypes.length) this.documentTypes = [{ id: DIET_DOCUMENT_TYPE, name: "Dieta" }];
+        this.filters.documentType = DIET_DOCUMENT_TYPE;
+      } else {
+        this.documentTypes.unshift({ id: -1, name: "Factura" });
+        this.documentTypes.push({ id: -2, name: "Nòmina" });
+        this.documentTypes.unshift({ id: 0, name: "Tots" });
+      }
 
       this.serials = await service({ requiresAuth: true, cached: true }).get(
         "series?_limit=-1"
