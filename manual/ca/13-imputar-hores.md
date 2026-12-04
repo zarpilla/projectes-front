@@ -40,6 +40,9 @@ tothom), **Projecte**, les dates d'inici i final i **Últimes modificades** (les
 - **Total**: les hores del període filtrat.
 - **Calendari** / **Taula** / **Tot**: la forma de veure les hores (vegeu més avall).
 - **Per persona** / **Per projecte**: de quin color surt cada entrada al calendari.
+- **Tipus**: **Festius**, **Absències** i **Projectes**, que es poden encendre i apagar per separat per veure
+  només una part (per exemple, només les absències per veure les vacances de tothom d'un cop d'ull). Les hores
+  totals no canvien, i l'elecció es recorda en aquest navegador.
 - **Exporta**: les hores en un full de càlcul. **Importa .ics**, **Mou hores**, **Festiu**, **Absència** i
   **Comptador**: vegeu més avall. **Afegeix hores**: una entrada nova.
 

@@ -68,6 +68,19 @@
         <button type="button" title="Vista persona" :class="{ 'is-on': colorType == 'user' }" :aria-pressed="colorType == 'user' ? 'true' : 'false'" @click="colorTypeChanged('user')">Per persona</button>
         <button type="button" title="Vista projecte" :class="{ 'is-on': colorType == 'project' }" :aria-pressed="colorType == 'project' ? 'true' : 'false'" @click="colorTypeChanged('project')">Per projecte</button>
       </div>
+      <!-- which entries are shown, each on or off (issues/478) -->
+      <div class="segmented type-filter" role="group" aria-label="Tipus">
+        <span class="segmented-label">Tipus</span>
+        <button
+          v-for="t in typeOptions"
+          :key="t.key"
+          type="button"
+          :title="(typeFilter[t.key] ? 'Amaga ' : 'Mostra ') + t.label.toLowerCase()"
+          :class="{ 'is-on': typeFilter[t.key] }"
+          :aria-pressed="typeFilter[t.key] ? 'true' : 'false'"
+          @click="toggleType(t.key)"
+        >{{ t.label }}</button>
+      </div>
       <div class="hours-actions">
         <download-excel name="hores-dedicades" class="export" :data="activitiesJSON" :fields="exportFields">
           <b-button size="is-small" title="Exporta dades" icon-left="download">Exporta</b-button>
@@ -158,7 +171,7 @@
           <!-- on a phone: one colour stripe per entry, the names are in the list below -->
           <span class="day-stripes" aria-hidden="true">
             <i
-              v-for="attr in (attributes || []).filter(a => a.customData)"
+              v-for="attr in (attributes || []).filter(a => a.customData && shown(a))"
               :key="attr.key"
               :class="{ 'is-pending': attr.customData.pending }"
               :style="{ backgroundColor: attr.customData.bg_project }"
@@ -166,7 +179,7 @@
           </span>
           <div class="day-entries flex-grow overflow-y-auto overflow-x-auto">
             <span
-              v-for="attr in attributes"
+              v-for="attr in (attributes || []).filter(shown)"
               :key="attr.key"
               class="
                 text-xs
@@ -243,7 +256,7 @@
             </button>
           </div>
           <button
-            v-for="e in d.entries"
+            v-for="e in d.entries.filter(e => shown(e.attr))"
             :key="e.key"
             type="button"
             class="agenda-entry"
@@ -254,7 +267,7 @@
             <span class="agenda-text">
               <span class="agenda-project">{{ e.project }}</span>
               <span v-if="e.type === 'festive' || !user || e.pending" class="agenda-sub">
-                {{ e.type === "festive" ? "Festiu · " + e.username : e.pending ? "Calendari, per importar" : e.username }}
+                {{ e.type === "festive" ? festiveLabel(e.attr) + " · " + e.username : e.pending ? "Calendari, per importar" : e.username }}
               </span>
             </span>
             <span v-if="e.type !== 'festive'" class="agenda-hours">{{ hoursLabel(e.hours) }}</span>
@@ -349,6 +362,7 @@ import * as chartConfig from "@/components/Charts/chart.config";
 import ModalBoxDedication from "@/components/ModalBoxDedication.vue";
 import ModalBoxFestive from "@/components/ModalBoxFestive.vue";
 import { kindOfFestive } from "@/domain/festiveKinds";
+import { TYPE_OPTIONS, loadTypeFilter, saveTypeFilter, isShown, entryType } from "@/domain/hoursTypeFilter";
 import ModalBoxMoveProject from "@/components/ModalBoxMoveProject.vue";
 import { mapState } from "pinia"
 import { useMainStore } from "@/stores/main.js";
@@ -452,6 +466,9 @@ export default {
       // the calendar: «Tot» renders a card per activity per day (~54.000 px a month, issues/070)
       viewType: "calendar",
       colorType: "project",
+      // issues/478
+      typeOptions: TYPE_OPTIONS,
+      typeFilter: loadTypeFilter(),
       masks: {
         weekdays: "WWW"
       },
@@ -486,11 +503,13 @@ export default {
     // the days of «Taula» without their «Total» pseudo-row, each entry with the
     // colour it has in the calendar (per person or per project)
     tableDays() {
+      const showProjects = !this.typeFilter || this.typeFilter.projects !== false;
       return this.distinctDaysObj.map(d => ({
         day: d.day,
         hours: d.hours,
+        // «Projectes» off hides them (issues/478); the day keeps its hours
         entries: d.activities
-          .filter(a => a.id !== "Total")
+          .filter(a => a.id !== "Total" && showProjects)
           .map(a => ({ ...a, color: this.entryColor(a) }))
       }));
     },
@@ -1095,6 +1114,17 @@ export default {
       if (!this.moving) {
         this.$emit("calendar-changed", { year: page.year, month: page.month });
       }
+    },
+    // issues/478
+    shown(attr) {
+      return isShown(attr, this.typeFilter, this.festiveTypes);
+    },
+    toggleType(key) {
+      this.typeFilter = { ...this.typeFilter, [key]: !this.typeFilter[key] };
+      saveTypeFilter(this.typeFilter);
+    },
+    festiveLabel(attr) {
+      return entryType(attr, this.festiveTypes) === "absence" ? "Absència" : "Festiu";
     },
     colorTypeChanged(colorType) {
       if (this.colorType !== colorType) {
@@ -1820,6 +1850,15 @@ export default {
   font-weight: 600;
   color: var(--a-fg-2);
   cursor: pointer;
+}
+.type-filter {
+  align-items: center;
+}
+.segmented-label {
+  padding: 0 .5rem 0 .4rem;
+  font-size: .75rem;
+  font-weight: 700;
+  color: var(--a-muted, #6b7280);
 }
 .segmented button.is-on {
   background: var(--a-surface);
