@@ -95,6 +95,7 @@ export const ENTITY_SLUGS = {
   year: 'anys',
   festive: 'festius',
   'festive-type': 'tipus-festiu',
+  'absence-type': 'tipus-absencia',
   'user-festive': 'festius-usuari',
   'contact-type': 'tipus-contacte',
   'legal-form': 'formes-juridiques',

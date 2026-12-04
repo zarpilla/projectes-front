@@ -27,10 +27,10 @@ Tots dos són a **Informes**.
 
 - La persona ha de tenir la **jornada laboral** definida per a tot l'any (vegeu
   [15. Persones i jornades laborals](15-persones-jornades.md)). Si no, **Hores anuals** ho avisa.
-- Els festius, les vacances i els dies de lliure elecció s'apunten a **Hores dedicades › Festiu** (vegeu
-  [13](13-imputar-hores.md#6-festius-i-vacances)).
+- Els festius s'apunten a **Hores dedicades › Festiu**, i les vacances, els dies de lliure elecció, els permisos
+  i les baixes a **Hores dedicades › Absència** (vegeu [13](13-imputar-hores.md#6-festius-i-vacances)).
 - Les **hores de conveni** de cada any són a **Administració › Taules auxiliars › Anys** (**Hores de treball**).
-  El màxim de dies de cada tipus de festiu és general (**Taules auxiliars › Tipus de festiu**), i es pot
+  El màxim de dies de cada tipus és general (**Taules auxiliars › Tipus de festiu** i **Tipus d'absència**), i es pot
   personalitzar per a una persona i un any a **Taules auxiliars › Festius d'usuari**.
 
 ## Saldo d'hores
@@ -69,7 +69,7 @@ Triar la **Persona** i l'**Any**.
 - **Màxim del conveni**: les hores anuals del conveni, proporcionals a la jornada de la persona.
 - **Jornada**: les hores per dia i el percentatge d'una jornada completa.
 
-**Festius, vacances i lliure elecció**: per a cada tipus, els dies gastats sobre el màxim (amb una barra), les
+**Festius i absències**: per a cada tipus, els dies gastats sobre el màxim (amb una barra), les
 hores, els **gastats a avui** (només l'any en curs) i l'**Estat**: **Complet**, **Queden N dies** o un avís en
 vermell si se n'han gastat més dels disponibles. El llapis vol dir que el màxim d'aquesta persona és
 personalitzat.

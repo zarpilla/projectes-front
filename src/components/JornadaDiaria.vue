@@ -224,6 +224,7 @@ import getConfig from '@/config'
 import { slotMinutes, slotIsInverted, slotActivityHours, formatDuration, formatExpected, formatHoursMinutes, expectedHours, festiveOn, festivesBetween, isValidTime, workdayRegisterMonths, slotsWithoutProject } from "@/domain/workdayLog.js";
 import "@/assets/fonts/rubik.css";
 import { toRaw } from "vue";
+import { kindOf, ABSENCE } from "@/domain/festiveKinds";
 
 // new slots get a key of their own, kept after the first save gives them an
 // id: keyed by id, the row was remounted and lost the focus (issues/180)
@@ -359,7 +360,8 @@ export default {
           label: d.format("ddd D"),
           weekend: d.isoWeekday() > 5,
           festive: !!festive,
-          festiveName: festive ? "Festiu" + (festive.festive_type && festive.festive_type.name ? " · " + festive.festive_type.name : "") : "",
+          // an absence reads «Absència · Vacances» (issues/477)
+          festiveName: festive ? (kindOf(festive.festive_type) === ABSENCE ? "Absència" : "Festiu") + (festive.festive_type && festive.festive_type.name ? " · " + festive.festive_type.name : "") : "",
           slots,
           minutes,
           placeholder: byDate[date].find(s => s.a.id === 0)

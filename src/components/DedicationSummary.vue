@@ -39,7 +39,7 @@
       <div class="report-columns">
         <section class="report-box">
           <header class="report-box-head">
-            <h2>Festius, vacances i lliure elecció</h2>
+            <h2>Festius i absències</h2>
             <span class="has-text-muted">dies gastats / màxim</span>
           </header>
           <div class="table-wrap">
