@@ -226,6 +226,11 @@
             <b-icon icon="lock-outline" custom-size="default" />
             <span><b>Factura emesa:</b> la clienta, la sèrie, les dates, les línies i les notes visibles ja no es poden canviar. Per corregir-les, anul·la-la i crea'n una de rectificativa. El mètode de cobrament sí que es pot canviar, per exemple si el cobrament arriba a un altre compte.</span>
           </div>
+          <!-- her diet, once the office has paid it (even in part) or locked it (issues/476) -->
+          <div v-if="dietClosed" class="notification is-info lock-note">
+            <b-icon icon="lock-outline" custom-size="default" />
+            <span><b>Dieta tancada:</b> l'oficina ja l'ha pagada o bloquejada, i no es pot canviar ni esborrar. Si cal corregir-la, parla amb l'oficina.</span>
+          </div>
           <div class="doc-layout">
           <div class="doc-main">
           <card-component class="tile is-child" title="Document">
@@ -371,7 +376,7 @@
                 v-model="form.serial"
                 placeholder=""
                 required
-                :disabled="emittedInvoiceSerieDisabled"
+                :disabled="emittedInvoiceSerieDisabled || dietWorker"
                 @change="$event => calculateMinEmittedDate()"
               >
                 <option v-for="(s, index) in series" :key="index" :value="s.id">
@@ -1152,6 +1157,7 @@
 // External libraries
 import moment from "moment";
 import { rectificativeSerial, isRectificativeSerial } from "@/domain/rectificativeSerial";
+import { isDietClosed, dietSerialId } from "@/domain/ownDiet";
 import _ from "lodash";
 import * as documentTotals from "@/domain/documentTotals.js";
 import { documentPayload } from "@/domain/documentPayload.js";
@@ -1284,6 +1290,10 @@ export default {
     dietWorker() {
       return this.worker && this.type === "received-expenses";
     },
+    // her diet, paid (even in part) or locked by the office: only to read (issues/476)
+    dietClosed() {
+      return this.dietWorker && Boolean(this.form.id) && isDietClosed(this.form);
+    },
     invoiceWarnings() {
       return parsedInvoiceWarnings(this.parsedInvoice);
     },
@@ -1394,6 +1404,7 @@ export default {
     // the old bottom buttons showed once the document had a project (or always
     // for payrolls and received expenses)
     canSave() {
+      if (this.dietClosed) return false;
       return this.type === "payrolls" || this.type === "received-expenses" ||
         !!((this.form.projects && this.form.projects.length) || this.form.projects);
     },
@@ -2125,6 +2136,11 @@ export default {
       // quantities with the 2 decimals they are stored with (issues/295)
       if (this.type !== "payrolls") {
         documentTotals.storeLineQuantities(this.form.lines, this.form.projects, documentLineQuantity);
+      }
+
+      // a new diet of hers goes in the series of its year, as the API sets it (issues/476)
+      if (this.dietWorker && !this.form.id) {
+        this.form.serial = dietSerialId(this.series, this.form.emitted, this.form.serial);
       }
 
       const isInvalid =
