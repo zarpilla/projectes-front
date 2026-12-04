@@ -60,10 +60,24 @@
             <weekly-hours-input v-model="form.hoursperday" :hours="form.hours" />
           </b-field>
 
+          <!-- the hours of a full-time day: the entity's, or one of «Hores de
+               jornada laboral» when they differ by person (issues/475) -->
+          <b-field
+            v-if="fullTime.mixed"
+            label="Jornada completa"
+            horizontal
+            message="Les hores d'un dia a jornada completa (100 %) d'aquesta persona. Es configuren a Taules auxiliars › Hores de jornada laboral."
+          >
+            <b-select v-model="scheduleChoice" expanded aria-label="Jornada completa">
+              <option :value="null">Per defecte · {{ hoursText(fullTime.defaultHours) }} h</option>
+              <option v-for="s in fullTime.schedules" :key="s.id" :value="s.id">{{ s.name }} · {{ hoursText(s.hours) }} h</option>
+            </b-select>
+          </b-field>
+
           <b-field
             label="Salari base (€)"
             horizontal
-            message="Salari base mensual a jornada completa (si es fessin 8h)"
+            :message="'Salari base mensual a jornada completa (si es fessin ' + hoursText(formFullTime) + ' h al dia)'"
           >
             <b-input
               :model-value="decimalText(form.monthly_salary)"
@@ -204,6 +218,7 @@ import ModalBox from "@/components/ModalBox.vue";
 import WeeklyHoursInput from "@/components/WeeklyHoursInput.vue";
 import moment from "moment";
 import { formatMoney } from "@/helpers/format-number";
+import { FALLBACK, yearHoursFor } from "@/domain/fullTimeHours.js";
 
 // the Seguretat Social scheme of a new period, until another radio is picked
 const DEFAULT_SCHEME = "autonoma";
@@ -233,6 +248,12 @@ export default {
       type: Array,
       default: [],
     },
+    // { defaultHours, mixed, schedules }: Configuració general and
+    // «Hores de jornada laboral» (issues/475)
+    fullTime: {
+      type: Object,
+      default: () => ({ defaultHours: FALLBACK, mixed: false, schedules: [] }),
+    },
   },
   data() {
     return {
@@ -253,6 +274,8 @@ export default {
         pct_irpf: 0,
         pct_other: 0,
         hoursperday: "",
+        full_time_hours: null,
+        work_schedule: null,
       },
       trashObject: null,
       isDeleteModalActive: false,
@@ -284,6 +307,22 @@ export default {
 
       return null;
     },
+    // the full-time hours of the period being edited (issues/475)
+    formFullTime() {
+      return Number(this.form.full_time_hours) > 0 ? Number(this.form.full_time_hours) : FALLBACK;
+    },
+    // the schedule picked, null for the entity's default
+    scheduleChoice: {
+      get() {
+        return this.form.work_schedule || null;
+      },
+      set(id) {
+        const schedule = (this.fullTime.schedules || []).find(s => s.id === id);
+        this.form.work_schedule = schedule ? schedule.id : null;
+        this.form.full_time_hours = schedule ? Number(schedule.hours) : this.fullTime.defaultHours;
+        this.form.costByHour = this.calcCostByHour();
+      },
+    },
     costByHourDisplay() {
       return this.form.costByHour.toFixed(2);
     },
@@ -313,7 +352,9 @@ export default {
     calcCostByHour() {
       const yyyy = moment(this.form.from).format("YYYY");
       const year = this.years.find((y) => y.year.toString() === yyyy);
-      const hours = year && year.working_hours ? year.working_hours : 1764;
+      // the year's hours are those of the default full-time day: a period of
+      // another one has them in proportion, as the API (issues/475)
+      const hours = yearHoursFor(year && year.working_hours ? year.working_hours : 1764, { full_time_hours: this.formFullTime }, this.fullTime.defaultHours);
       const quota = this.form.quota ? this.form.quota : 0;
       const pct_quota = this.form.pct_quota
         ? (this.form.pct_quota * this.form.monthly_salary) / 100
@@ -360,6 +401,10 @@ export default {
         this.form.pct_irpf = this.dedicationObject._dedication.pct_irpf;
         this.form.pct_other = this.dedicationObject._dedication.pct_other;
         this.form.hoursperday = this.dedicationObject._dedication.hoursperday;
+        // saved before issues/475: none, 8 h
+        this.form.full_time_hours = this.dedicationObject._dedication.full_time_hours || FALLBACK;
+        const schedule = this.dedicationObject._dedication.work_schedule;
+        this.form.work_schedule = schedule ? (schedule.id || schedule) : null;
       } else {
         this.form.from = null;
         this.form.to = null;
@@ -374,6 +419,9 @@ export default {
         this.form.pct_other = 0;
         this.form.id = 0;
         this.form.hoursperday = "";
+        // a new period: the entity's full-time day (issues/475)
+        this.form.full_time_hours = this.fullTime.defaultHours;
+        this.form.work_schedule = null;
       }
 
       this.initializing = false;
@@ -432,6 +480,9 @@ export default {
     },
     // decimal comma on screen, a dot in the form and the API, as Cost/hora
     // shows it (issues/257)
+    hoursText(value) {
+      return String(Number(value) || 0).replace(".", ",");
+    },
     decimalText(value) {
       return value === null || value === undefined ? value : String(value).replace(".", ",");
     },

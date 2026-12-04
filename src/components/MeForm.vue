@@ -262,6 +262,20 @@
                 <b-input v-model.number="form.quotes.diet_amount_without_irpf" type="number" step="0.0001" />
               </b-field>
             </div>
+            <!-- the hours of a full-time day (issues/475); the 14 payments
+                 (issues/474) will sit next to it -->
+            <h3 class="cfg-sub">Jornada completa</h3>
+            <div class="cfg-grid">
+              <b-field label="Hores d'una jornada completa" message="Les hores al dia del 100 % de jornada. Els nous períodes de jornada de Persones les agafen; els ja creats conserven les seves (8 h). Les hores de conveni de Taules auxiliars › Anys són les d'aquesta jornada.">
+                <b-input v-model.number="form.options.full_time_hours" type="number" step="0.25" min="1" max="24" placeholder="8" aria-label="Hores d'una jornada completa" />
+              </b-field>
+            </div>
+            <label class="option-row">
+              <b-checkbox v-model="form.options.full_time_mixed">
+                <b>Jornades diferents segons la persona</b>
+                <small>A cada període de jornada de Persones es tria la jornada completa d'entre les de <router-link to="/administracio/jornades-laborals">Taules auxiliars › Hores de jornada laboral</router-link>; si no se'n tria cap, és la de dalt.</small>
+              </b-checkbox>
+            </label>
           </section>
 
           <section v-if="logistics" id="cfg-logistica" class="form-box">
@@ -823,6 +837,11 @@ export default {
   color: var(--a-fg-2);
   font-size: .875rem;
   margin-bottom: 1rem;
+}
+.cfg-sub {
+  margin: 1rem 0 .5rem;
+  font-size: .95rem;
+  font-weight: 700;
 }
 .cfg-grid {
   display: grid;

@@ -43,7 +43,9 @@ export const ADMIN_TABLE_GROUPS = [
       { entity: 'festive-type', label: 'Tipus de festiu' },
       // the «Absència» button of Hores dedicades (issues/477)
       { entity: 'absence-type', label: "Tipus d'absència" },
-      { entity: 'user-festive', label: "Festius d'usuari" }
+      { entity: 'user-festive', label: "Festius d'usuari" },
+      // the full-time day by person (issues/475)
+      { entity: 'work-schedule', label: 'Hores de jornada laboral' }
     ]
   },
   {

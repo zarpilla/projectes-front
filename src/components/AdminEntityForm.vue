@@ -71,6 +71,7 @@
               :required="attrConfig.required"
               :min="attrConfig.min"
               :max="attrConfig.max"
+              :disabled="isEdit && !!attrConfig.lockedOnEdit"
             />
 
             <!-- Decimal input -->
@@ -82,6 +83,7 @@
               :required="attrConfig.required"
               :min="attrConfig.min"
               :max="attrConfig.max"
+              :disabled="isEdit && !!attrConfig.lockedOnEdit"
             />
 
             <!-- Date picker -->

@@ -59,7 +59,8 @@ Clicant una barra s'obre el període per canviar-lo; arrossegant-ne les vores se
 | **Període** | Dates d'inici i final. |
 | **Hores** | Hores de treball diàries (el total de la setmana dividit entre 5). |
 | **Distribució setmanal** | Només si les hores no són iguals de dilluns a divendres: les hores de cada dia de la setmana separades per comes, de dilluns a diumenge (per exemple, *8,8,0,8,8,0,0*). |
-| **Salari base (€)** | Salari base mensual a jornada completa (com si es fessin 8 h). |
+| **Jornada completa** | Només si a **Configuració general** hi ha **Jornades diferents segons la persona**: les hores d'un dia al 100 % d'aquesta persona, d'entre les de **Taules auxiliars › Hores de jornada laboral**. Si no, la de Configuració general (8 h si no s'ha canviat). El període es queda les hores que tenia en crear-lo. |
+| **Salari base (€)** | Salari base mensual a jornada completa (com si es fessin les hores de la jornada completa, normalment 8 h). La bestreta és la part que toca de les hores setmanals: 35 h amb una jornada completa de 7 h és el 100 %. |
 | **Seguretat Social** | **Treballadora Autònoma** o **Règim General**. En triar-ho, la quota, l'IRPF i els altres s'omplen amb els valors de **Configuració general › Persones i dietes** (vegeu [34](34-configuracio-general.md)). |
 | **Quota (€ / %)** | La quota mensual de la Seguretat Social que paga la cooperativa: un import fix o un percentatge del salari base. |
 | **% IRPF** | Retenció, en percentatge del salari base. |

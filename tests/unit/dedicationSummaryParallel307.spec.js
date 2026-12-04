@@ -41,6 +41,8 @@ describe('Dedicació › Resum (issues/307)', () => {
       'daily-dedications',
       'festive-types',
       'festives',
+      // the default full-time day (issues/475)
+      'me',
       'user-festives',
       'user-festives',
       'user-festives',

@@ -64,6 +64,7 @@ import service from '@/service/index'
 import { startLoad } from '@/domain/latestLoad'
 import { festivesBetween } from '@/domain/workdayLog'
 import { agreementYearByPerson } from '@/domain/agreementHours'
+import { fullTimeSettings } from '@/domain/fullTimeHours'
 import { formatNumber, sign } from '@/helpers/format-number'
 
 const COLUMNS = [
@@ -201,12 +202,14 @@ export default {
       try {
         // five requests for everyone, side by side (not one per person)
         const own = this.person ? `&_where[users_permissions_user.id]=${this.person}` : ''
-        const [years, types, festives, periods, userFestives] = await Promise.all([
+        const [years, types, festives, periods, userFestives, me] = await Promise.all([
           get(`years?_where[year_eq]=${year}`, { cached: true }),
           get('festive-types?_limit=-1', { cached: true }),
           get(festivesBetween(from, to)),
           get(`daily-dedications?_limit=-1${own}`),
-          get('user-festives?_limit=-1&_where[festive_type_null]=false')
+          get('user-festives?_limit=-1&_where[festive_type_null]=false'),
+          // the default full-time day, the one «Anys» hours are for (issues/475)
+          get('me', { cached: true }).catch(() => ({ data: null }))
         ])
         if (isStale()) return
         const yearDetails = years.data[0] || {}
@@ -217,7 +220,8 @@ export default {
           festiveTypes: types.data,
           userFestives: userFestives.data,
           workingHours: yearDetails.working_hours,
-          today: moment().format('YYYY-MM-DD')
+          today: moment().format('YYYY-MM-DD'),
+          defaultFullTime: fullTimeSettings(me.data).defaultHours
         })
       } catch (e) {
         if (isStale()) return

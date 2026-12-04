@@ -9,6 +9,7 @@
       :users="users"
       :quotes="quotes"
       :years="years"
+      :full-time="fullTime"
     />
     <b-loading
       :is-full-page="true"
@@ -131,6 +132,7 @@ import { missingPayrollsText, payrollTotal } from "@/domain/payrollSummary.js";
 import _ from "lodash";
 import { formatMoney, formatNumber } from "@/helpers/format-number.js";
 import { yearCostByHour } from "@/domain/workingDayCost.js";
+import { fullTimeSettings } from "@/domain/fullTimeHours.js";
 
 // main component
 export default {
@@ -161,6 +163,8 @@ export default {
       ganttId: "",
       users: [],
       quotes: null,
+      // issues/475
+      fullTime: { defaultHours: 8, mixed: false, schedules: [] },
       years: [],
       filters: {
         year: null,
@@ -224,6 +228,12 @@ export default {
       if (me && me.quotes && me.quotes.id) {
         this.quotes = me.quotes;
       }
+      // the full-time day of new periods, and the others to pick (issues/475)
+      const settings = fullTimeSettings(me);
+      const schedules = settings.mixed
+        ? (await service({ requiresAuth: true, cached: true }).get("work-schedules?_limit=-1&_sort=hours:DESC").catch(() => ({ data: [] }))).data
+        : [];
+      this.fullTime = { ...settings, schedules };
     },
     async initializeGannt() {
       this.tasks = { data: [] };

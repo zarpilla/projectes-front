@@ -3,6 +3,7 @@
 // taken out so Informes › Dedicació gives the same figures for everyone at once
 // (issues/446). The comments of the steps come from there (issues/238, 246, 291).
 import { periodHours } from './workdayLog'
+import { periodFullTime, FALLBACK } from './fullTimeHours'
 
 const pad = n => String(n).padStart(2, '0')
 
@@ -55,8 +56,10 @@ const festivesByDate = festives => {
  *   wins): the year's for everyone, hers for any year, hers for this year
  * - workingHours: the year's hours of the agreement (years.working_hours)
  * - today: 'YYYY-MM-DD', for the days spent up to today
+ * - defaultFullTime: the entity's full-time hours a day (issues/475), those the
+ *   year's working hours are for
  */
-export function agreementYear ({ year, periods = [], festives = [], festiveTypes = [], maxes = [], workingHours = 0, today = '' }) {
+export function agreementYear ({ year, periods = [], festives = [], festiveTypes = [], maxes = [], workingHours = 0, today = '', defaultFullTime = FALLBACK }) {
   const summary = {}
   festiveTypes.forEach(ft => {
     summary[ft.name] = { hours: 0, days: 0, max: ft.max, daysCurrent: 0, maxIsDefault: true }
@@ -76,6 +79,8 @@ export function agreementYear ({ year, periods = [], festives = [], festiveTypes
   let totalWorkedDays = 0
   let totalWorkedHours = 0
   let fullTimeDays = 0
+  // the full-time hours of those weekdays, each its period's (issues/475)
+  let fullTimeHours = 0
   let warn = false
   for (const { date, day } of yearDates(year)) {
     const festive = byDate.get(date) || null
@@ -107,7 +112,10 @@ export function agreementYear ({ year, periods = [], festives = [], festiveTypes
     }
     // the share of a full jornada (8 h from Monday to Friday) still counts every
     // weekday, those with 0 h too: "0,9,10,9,0,0,0" is 70 %, not 117 % (f61a83a)
-    if (!festive && dailyDedication && day !== 0 && day !== 6) fullTimeDays++
+    if (!festive && dailyDedication && day !== 0 && day !== 6) {
+      fullTimeDays++
+      fullTimeHours += periodFullTime(dailyDedication)
+    }
   }
 
   // One scale for everything (issues/291):
@@ -116,7 +124,11 @@ export function agreementYear ({ year, periods = [], festives = [], festiveTypes
   // - a pending vacation or free day is a weekday (the maximums count weekdays), so
   //   it takes off the hours of an average weekday, share × 8 = hours / weekdays.
   const jornadaHours = totalWorkedDays ? totalWorkedHours / totalWorkedDays : 0
-  const ratio = fullTimeDays ? totalWorkedHours / fullTimeDays / 8 : 0
+  // the share of her own full-time day (7 h a day on a 7 h day is 100 %, issues/475)
+  const ratio = fullTimeHours ? totalWorkedHours / fullTimeHours : 0
+  // the year's hours are those of the default full-time day: 7 h a day owes
+  // 7/8 of them with the default 8 h, whatever her own full-time day
+  const agreementShare = fullTimeDays ? totalWorkedHours / fullTimeDays / (Number(defaultFullTime) || FALLBACK) : 0
   const weekdayHours = fullTimeDays ? totalWorkedHours / fullTimeDays : 0
   const weekdayDays = fullTimeDays ? totalWorkedDays / fullTimeDays : 0
 
@@ -135,7 +147,7 @@ export function agreementYear ({ year, periods = [], festives = [], festiveTypes
     }
   })
 
-  const agreementHours = (Number(workingHours) || 0) * ratio
+  const agreementHours = (Number(workingHours) || 0) * agreementShare
   const agreementDays = jornadaHours ? agreementHours / jornadaHours : 0
 
   return {
@@ -163,7 +175,7 @@ export function agreementYear ({ year, periods = [], festives = [], festiveTypes
  * populated): one pass to split them by person, then agreementYear for each
  * person with a jornada in the year. Map of user id → figures.
  */
-export function agreementYearByPerson ({ year, periods = [], festives = [], festiveTypes = [], userFestives = [], workingHours = 0, today = '' }) {
+export function agreementYearByPerson ({ year, periods = [], festives = [], festiveTypes = [], userFestives = [], workingHours = 0, today = '', defaultFullTime = FALLBACK }) {
   const from = `${year}-01-01`
   const to = `${year}-12-31`
   const periodsOf = new Map()
@@ -202,7 +214,8 @@ export function agreementYearByPerson ({ year, periods = [], festives = [], fest
       festiveTypes,
       maxes,
       workingHours,
-      today
+      today,
+      defaultFullTime
     }))
   }
   return result
