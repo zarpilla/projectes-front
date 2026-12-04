@@ -16,7 +16,7 @@
 import moment from 'moment'
 import { countedFestiveOn, periodHours } from '@/domain/workdayLog.js'
 import { periodFullTime } from '@/domain/fullTimeHours.js'
-import { periodPayments } from '@/domain/payments.js'
+import { periodPayments, accrualMonths } from '@/domain/payments.js'
 
 export const weeklyHours = period => {
   if (!period) {
@@ -73,13 +73,14 @@ export const monthSalary = (year, month, periods, festives) => {
 }
 
 // An extra payment of a 14-payment period (issues/474), in the advances of
-// `month`: it accrues over the 6 months that end in that month (Jan–Jun for
-// June, Jul–Dec for December), day by day, at the monthly salary of each day's
-// period when that period has 14 payments. A whole semester on 14 payments
-// gives one monthly salary; half of it, half; none, 0.
-export const extraPay = (year, month, periods) => {
+// `month`: it accrues over the months since the other extra one (payments.js
+// accrualMonths: Jan–Jun for June, Jul–Dec for December), day by day, at the
+// monthly salary of each day's period when that period has 14 payments. A
+// whole stretch on 14 payments gives one monthly salary; half of it, half;
+// none, 0. As the backend's payroll-salary.js.
+export const extraPay = (year, month, periods, months) => {
   const end = moment(`${year}-${month}-01`, 'YYYY-M-DD').endOf('month')
-  const day = end.clone().subtract(5, 'months').startOf('month')
+  const day = end.clone().subtract(accrualMonths(month, months) - 1, 'months').startOf('month')
   let sum = 0
   let days = 0
   for (; day.isSameOrBefore(end, 'day'); day.add(1, 'day')) {

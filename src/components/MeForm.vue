@@ -282,14 +282,18 @@
               <b-radio v-model="paymentsMode" native-value="fourteen">14 pagues</b-radio>
               <b-radio v-model="paymentsMode" native-value="mixed">Segons la persona <small>(es tria a cada període de jornada)</small></b-radio>
             </div>
-            <p class="help">Amb 14 pagues, el salari base del període és cada una de les 14: les 12 bestretes mensuals no canvien i s'hi afegeixen dues pagues extres, meritades els 6 mesos anteriors. Els períodes ja creats conserven les seves pagues (12).</p>
+            <p class="help">Amb 14 pagues, el salari base del període és cada una de les 14: les 12 bestretes mensuals no canvien i s'hi afegeixen dues pagues extres, cadascuna meritada els mesos des de l'altra (amb juny i desembre, els 6 mesos anteriors). Els períodes ja creats conserven les seves pagues (12).</p>
             <div v-if="paymentsMode !== 'twelve'" class="cfg-grid">
               <b-field label="Mes de la 1a paga extra">
                 <b-select v-model.number="extraMonth1" expanded aria-label="Mes de la primera paga extra">
                   <option v-for="(name, i) in monthNames" :key="i" :value="i + 1">{{ name }}</option>
                 </b-select>
               </b-field>
-              <b-field label="Mes de la 2a paga extra">
+              <b-field
+                label="Mes de la 2a paga extra"
+                :type="sameExtraMonths ? 'is-danger' : ''"
+                :message="sameExtraMonths ? 'Han de ser dos mesos diferents.' : ''"
+              >
                 <b-select v-model.number="extraMonth2" expanded aria-label="Mes de la segona paga extra">
                   <option v-for="(name, i) in monthNames" :key="i" :value="i + 1">{{ name }}</option>
                 </b-select>
@@ -590,6 +594,10 @@ export default {
         this.form.options = { ...(this.form.options || {}), extra_pay_month_2: value };
       }
     },
+    // review of issues/474: one month twice would be one extra a year
+    sameExtraMonths() {
+      return this.paymentsMode !== 'twelve' && Number(this.extraMonth1) === Number(this.extraMonth2);
+    },
     monthNames() {
       return ["Gener", "Febrer", "Març", "Abril", "Maig", "Juny", "Juliol", "Agost", "Setembre", "Octubre", "Novembre", "Desembre"];
     },
@@ -775,6 +783,10 @@ export default {
         
         if (!String(this.form.name || '').trim()) {
           this.$buefy.toast.open({ message: "Cal el nom de l'entitat", type: 'is-danger' });
+          return;
+        }
+        if (this.sameExtraMonths) {
+          this.$buefy.toast.open({ message: 'Les dues pagues extres han de ser en mesos diferents', type: 'is-danger' });
           return;
         }
         // Every field, a cleared one as null: skipping the empty ones meant a
