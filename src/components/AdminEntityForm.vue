@@ -155,7 +155,7 @@
 </template>
 
 <script>
-import { normalizeEntity, optionsMatching, dateFromApi, dateToApi } from '@/service/adminMetadata';
+import { normalizeEntity, optionsMatching, dateFromApi, dateToApi, rowInTable } from '@/service/adminMetadata';
 import service from '@/service/index';
 import { entitySlug } from '@/router/paths';
 
@@ -180,7 +180,9 @@ export default {
       form: {},
       errors: {},
       relationOptions: {},
-      loadingRelations: {}
+      loadingRelations: {},
+      // the row opened belongs to another table (issues/477)
+      foreignRow: false
     };
   },
   computed: {
@@ -255,6 +257,15 @@ export default {
           `/${apiPath}/${this.id}`
         );
         
+        // a row of another table (a holiday opened as an absence type): not
+        // saved from here, where it would take this table's values (issues/477)
+        if (!rowInTable(response.data, this.metadata)) {
+          this.foreignRow = true;
+          this.$buefy.toast.open({ message: "Aquest registre no és d'aquesta taula", type: 'is-danger' });
+          this.$router.push({ name: 'admin.entity.list', params: { entityName: entitySlug(this.entityName) } });
+          return;
+        }
+
         // Initialize form with data
         const formData = { ...response.data };
         
@@ -361,6 +372,8 @@ export default {
       }
     },
     async submit() {
+      // a row of another table is not saved from here (loadData)
+      if (this.foreignRow) return;
       try {
         this.submitting = true;
         this.errors = {};

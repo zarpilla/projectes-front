@@ -28,8 +28,13 @@ export const isShown = (attr, filter, festiveTypes = []) => {
   return !type || !filter || filter[type] !== false
 }
 
-export const loadTypeFilter = (storage = globalThis.localStorage) => {
+// Reading `localStorage` itself throws when the browser blocks it (cookies
+// off, some private modes): then nothing is kept (review of issues/478)
+const browserStorage = () => globalThis.localStorage
+
+export const loadTypeFilter = (given) => {
   try {
+    const storage = given === undefined ? browserStorage() : given
     const saved = JSON.parse((storage && storage.getItem(TYPE_FILTER_KEY)) || 'null')
     if (saved && typeof saved === 'object') {
       const all = ALL_TYPES()
@@ -42,8 +47,9 @@ export const loadTypeFilter = (storage = globalThis.localStorage) => {
   return ALL_TYPES()
 }
 
-export const saveTypeFilter = (filter, storage = globalThis.localStorage) => {
+export const saveTypeFilter = (filter, given) => {
   try {
+    const storage = given === undefined ? browserStorage() : given
     if (storage) storage.setItem(TYPE_FILTER_KEY, JSON.stringify(filter))
   } catch (e) {
     // private mode: not kept

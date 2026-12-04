@@ -41,6 +41,21 @@ export const normalizeEntity = entity =>
 // person, issues/310): "_where[users_permissions_user_null]=true"
 export const listQueryOf = metadata => (metadata && metadata.listQuery ? `&${metadata.listQuery}` : '')
 
+// Whether a row belongs to the table opened: a table whose rows always get
+// some values (`fixed`) lists only those with them, e.g. «Tipus d'absència»
+// the holiday types of kind absence. Opening a holiday through
+// /administracio/tipus-absencia/<id> and saving it made it an absence (review
+// of issues/477).
+export const rowInTable = (row, metadata) => {
+  const fixed = (metadata && metadata.fixed) || {}
+  const query = (metadata && metadata.listQuery) || ''
+  for (const [, key, value] of query.matchAll(/_where\[(\w+)\]=([^&]*)/g)) {
+    if (!(key in fixed)) continue
+    if (!row || String(row[key]) !== decodeURIComponent(value)) return false
+  }
+  return true
+}
+
 // The options a relation offers, as the backend says (a holiday for everyone
 // takes a type for everyone, issues/310): { personal: false }
 export const optionsMatching = (options, where) =>

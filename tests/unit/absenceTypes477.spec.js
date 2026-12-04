@@ -7,11 +7,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const post = vi.fn()
-vi.mock('@/service/index', () => ({ default: () => ({ get: vi.fn(), post, put: vi.fn(), delete: vi.fn() }) }))
+const get = vi.fn()
+const put = vi.fn()
+vi.mock('@/service/index', () => ({ default: () => ({ get, post, put, delete: vi.fn() }) }))
 vi.mock('@/domain/currentUser', () => ({ findCurrentUser: users => users[0] }))
 import ModalBoxFestive from '@/components/ModalBoxFestive.vue'
 import AdminEntityForm from '@/components/AdminEntityForm.vue'
-import { normalizeEntity } from '@/service/adminMetadata'
+import { normalizeEntity, rowInTable } from '@/service/adminMetadata'
 import { ADMIN_TABLE_GROUPS, isAdminTablePath } from '@/service/adminTables'
 import { entitySlug, slugEntity } from '@/router/paths'
 import { kindOf, kindOfFestive, offeredTypes } from '@/domain/festiveKinds'
@@ -177,5 +179,66 @@ describe('Hores anuals: absences are subtracted like holidays (issues/477)', () 
       { date: '2026-05-04', type: 'Lliure Elecció' },
       { date: '2026-08-03', type: 'Vacances' }
     ])
+  })
+})
+
+// review of issues/477: /administracio/tipus-absencia/<id of a holiday type>
+// opened the holiday, and saving it there made it an absence (and the other
+// way round)
+describe('a type opened in the other table (review of issues/477)', () => {
+  const absenceTable = normalizeEntity({
+    name: 'absence-type',
+    apiPath: 'festive-types',
+    listQuery: '_where[kind]=absence',
+    fixed: { kind: 'absence', personal: true },
+    attributes: { name: { type: 'string', label: 'Nom' } }
+  })
+  const festiveTable = { ...absenceTable, name: 'festive-type', listQuery: '_where[kind]=festive', fixed: { kind: 'festive' } }
+
+  it('belongs to the table that lists it', () => {
+    expect(rowInTable({ id: 4, kind: 'absence', personal: true }, absenceTable)).toBe(true)
+    expect(rowInTable({ id: 1, kind: 'festive', personal: false }, absenceTable)).toBe(false)
+    expect(rowInTable({ id: 4, kind: 'absence' }, festiveTable)).toBe(false)
+    expect(rowInTable({ id: 1, kind: 'festive' }, festiveTable)).toBe(true)
+    // a list filter that isn't a fixed value (holidays without a person, issues/310) is not checked
+    expect(rowInTable({ id: 2 }, { listQuery: '_where[users_permissions_user_null]=true' })).toBe(true)
+    expect(rowInTable({ id: 2 }, null)).toBe(true)
+  })
+
+  it('is not loaded nor saved there', async () => {
+    const form = (table, row) => {
+      get.mockResolvedValue({ data: row })
+      put.mockReset()
+      return {
+        metadata: table,
+        entityName: table.name,
+        id: String(row.id),
+        isEdit: true,
+        isLoading: false,
+        form: {},
+        errors: {},
+        foreignRow: false,
+        $buefy: { toast: { open: vi.fn() }, snackbar: { open: vi.fn() } },
+        $router: { push: vi.fn() }
+      }
+    }
+    const c = form(absenceTable, { id: 1, name: 'Festiu estatal', kind: 'festive', personal: false })
+    await AdminEntityForm.methods.loadData.call(c)
+    expect(c.foreignRow).toBe(true)
+    expect(c.form).toEqual({})
+    expect(c.$buefy.toast.open.mock.calls[0][0].message).toBe("Aquest registre no és d'aquesta taula")
+    expect(c.$router.push).toHaveBeenCalledWith({ name: 'admin.entity.list', params: { entityName: 'tipus-absencia' } })
+    c.form = { name: 'Festiu estatal' }
+    await AdminEntityForm.methods.submit.call(c)
+    expect(put).not.toHaveBeenCalled()
+
+    // its own table saves it as before
+    const own = form(festiveTable, { id: 1, name: 'Festiu estatal', kind: 'festive', personal: false })
+    await AdminEntityForm.methods.loadData.call(own)
+    expect(own.foreignRow).toBe(false)
+    expect(own.form.name).toBe('Festiu estatal')
+    put.mockResolvedValue({ data: {} })
+    await AdminEntityForm.methods.submit.call(own)
+    expect(put).toHaveBeenCalledWith('/festive-types/1', expect.objectContaining({ name: 'Festiu estatal', kind: 'festive' }))
   })
 })
