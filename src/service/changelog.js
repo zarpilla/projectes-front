@@ -58,6 +58,11 @@ export const CHANGELOG = [
   items: [
     {
       type: "Novetats",
+      modules: ["Logística", "Diners"],
+      text: ["Venciment de les factures de comandes: a ", { to: "/administracio/configuracio", label: "Configuració general" }, " › Logística, «Dies de venciment» (15 si no es canvia). Els esborranys de «Facturar» i de la facturació automàtica ja porten el venciment i la previsió de cobrament a aquests dies de la data de la factura."]
+    },
+    {
+      type: "Novetats",
       modules: ["Diners", "Hores", "Administració"],
       text: ["14 pagues: a ", { to: "/administracio/configuracio", label: "Configuració general" }, " › Pagues es pot triar 12 pagues, 14 pagues o segons la persona, i els mesos de les dues pagues extres (juny i desembre si no es canvien). Amb 14, cada període de jornada de ", { to: "/jornada", label: "Persones" }, " té les seves pagues, el cost per hora compta les 14, i ", { to: "/bestretes", label: "Bestretes" }, " crea les pagues extres a més de les 12 bestretes mensuals."]
     },
