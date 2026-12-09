@@ -115,6 +115,25 @@ export async function ordersNeverLate () {
       }
     }
   })
+  await noHolidaysAround()
+}
+
+// The holidays for everyone are never working days for the order limits
+// (issues/363): the day after one closes on the working day before it. The e2e
+// database is a copy of a tenant, with its holidays, so on 8 December (a
+// holiday) the orders for the 9th were already closed and the order specs
+// failed. The holidays the app and the API look at (a month back, three months
+// ahead) are taken away for the spec, and put back after.
+async function noHolidaysAround () {
+  const day = offset => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)
+  const festives = await api('GET', `festives?_where[date_gte]=${day(-35)}&_where[date_lte]=${day(100)}&_limit=-1`)
+  const holidays = festives.filter(f => !f.users_permissions_user)
+  for (const f of holidays) await api('DELETE', `festives/${f.id}`)
+  onCleanup(async () => {
+    for (const f of holidays) {
+      await api('POST', 'festives', { data: { date: String(f.date).slice(0, 10), festive_type: f.festive_type?.id ?? f.festive_type ?? null } })
+    }
+  })
 }
 
 // Registers the hooks of a spec file: one session for all its tests, the sentinel
