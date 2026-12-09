@@ -5,14 +5,14 @@ product: esstrapis
 manual: usuari
 module: diners
 order: 19
-roles: [projects]
+roles: [projects, hours]
 routes: ["/factures-rebudes", "/document/:id/:type"]
 lang: ca
-updated: 2026-10-18
+updated: 2026-12-09
 ---
 # 19. Despeses: factures rebudes
 
-> Permís necessari: `projects`
+> Permís necessari: `projects` (les dietes pròpies també amb `hours`)
 
 A **Diners › Despeses** es registren les **factures** que arriben de les proveïdores i les **altres
 despeses** (sense factura) i **dietes** de quilometratge. Com els ingressos, cada despesa es lliga a un o
@@ -94,7 +94,33 @@ adjuntat. Al detall del projecte, les línies pagades porten el número de la fa
 
 ![Una dieta nova](img/19-factures-rebudes/05-nova-dieta.png)
 
+## Les dietes d'una treballadora
+
+Una persona amb el permís **Hores** (sense **Projectes** ni **Admin**) també entra a **Diners › Despeses**,
+però només per a les seves dietes:
+
+- La llista mostra només les dietes que són seves. Té el botó **Nova dieta**, i no **Nova despesa** ni
+  **Nova factura**.
+- La dieta va sempre a nom seu. Cal que la seva usuària estigui vinculada al seu **contacte**: si no ho està,
+  en desar surt un avís perquè l'oficina la vinculi.
+- Tria el **projecte** entre els que admeten documents (l'estat del projecte té **Admet documents**). La
+  **sèrie** és la de l'any de la dieta i no es pot canviar.
+- L'IRPF de les línies, els imports i la numeració els posa el programa: l'IRPF és el del seu període de
+  jornada (vegeu [15](15-persones-jornades.md)).
+- Hi pot afegir els justificants (tiquets, factures del pàrquing…).
+- El **pagament**, l'assignació a les **línies del projecte**, el **mètode de pagament**, les **notes
+  internes** i el **PDF** són de l'oficina. Ella no veu les notes internes.
+- Quan l'oficina la paga, encara que sigui només en part, o la bloqueja (**Modificable** apagat), la dieta
+  queda **tancada**: ella la pot consultar, però ja no la pot canviar, esborrar ni afegir-hi justificants. El
+  formulari ho avisa amb **Dieta tancada**.
+
+L'oficina veu aquestes dietes a la llista de despeses com qualsevol altra, i les assigna i les paga des d'allà.
+
 ## Preguntes freqüents
+
+**Una treballadora no pot desar la seva dieta.** Mireu si la seva usuària està vinculada a un contacte, si el
+projecte admet documents i si hi ha la sèrie de l'any de la dieta (**Administració › Taules auxiliars ›
+Sèries**).
 
 **La factura no surt al projecte.** Comproveu que està assignada a una línia de despesa (**DETALL DEL
 PROJECTE**).
