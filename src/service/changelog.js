@@ -80,6 +80,11 @@ export const CHANGELOG = [
       type: "Millores",
       modules: ["Hores"],
       text: ["En apuntar hores a ", { to: "/dedicacio", label: "Hores dedicades" }, ", la llista «Tasca» ja no mostra les tasques acabades: no cal arxivar-les perquè deixin de sortir. Si edites unes hores apuntades a una tasca acabada, la tasca hi continua sortint."]
+    },
+    {
+      type: "Millores",
+      modules: ["Projectes"],
+      text: ["A ", { to: "/tasques", label: "Tasques" }, " › Llista, ordenant per «Data límit», les tasques del mateix dia es poden posar en l'ordre en què es faran: arrossega-les per la maneta del costat del nom (o fes servir les fletxes amunt i avall). L'ordre es desa i el veu tothom."]
     }
   ]
 },

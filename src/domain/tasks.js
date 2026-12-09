@@ -127,8 +127,11 @@ const SORTS = {
 }
 
 /**
- * Sorted copy. 'due' puts tasks without date last in both directions; 'state' and
- * 'topic' follow the order of the states and of the topics («Sense tema» last).
+ * Sorted copy. 'due' puts tasks without date last in both directions, and the tasks
+ * of one day in their order of the day (`day_order`, issues/482: dragged in the
+ * Llista, the same in both directions; the ones never moved after them, by entry);
+ * 'state' and 'topic' follow the order of the states and of the topics («Sense
+ * tema» last).
  */
 export function sortTasks (tasks, key = 'due', dir = 'asc', states = [], topics = []) {
   const sign = dir === 'desc' ? -1 : 1
@@ -148,8 +151,43 @@ export function sortTasks (tasks, key = 'due', dir = 'asc', states = [], topics 
     }
     if (va < vb) return -sign
     if (va > vb) return sign
+    if (key === 'due') {
+      const da = dayOrder(a)
+      const db = dayOrder(b)
+      if (da !== db) return da - db
+    }
     return (a.id || 0) - (b.id || 0)
   })
+}
+
+const dayOrder = t => (Number.isInteger(t.day_order) ? t.day_order : Number.MAX_SAFE_INTEGER)
+
+/** Two tasks of the same day, the ones that can be put in order (issues/482). */
+export const sameDay = (a, b) => !!(a && b && a.due_date && a.due_date === b.due_date)
+
+/**
+ * The ids of the day of `task`, as `list` shows them, with `task` moved to where
+ * `target` was (dropped on it: after it going down, before it going up). Null when
+ * they are not two tasks of the same day.
+ */
+export function moveInDay (list, task, target) {
+  if (!sameDay(task, target) || task.id === target.id) return null
+  const ids = []
+  list.forEach(t => { if (sameDay(t, task) && !ids.includes(t.id)) ids.push(t.id) })
+  const from = ids.indexOf(task.id)
+  const to = ids.indexOf(target.id)
+  if (from < 0 || to < 0) return null
+  ids.splice(from, 1)
+  ids.splice(to, 0, task.id)
+  return ids
+}
+
+/** The same with the keyboard: one place up (-1) or down (+1) in its day. */
+export function stepInDay (list, task, step) {
+  const day = list.filter(t => sameDay(t, task))
+  const index = day.findIndex(t => t.id === task.id)
+  const target = day[index + step]
+  return index < 0 || !target ? null : moveInDay(list, task, target)
 }
 
 /**

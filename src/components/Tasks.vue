@@ -38,6 +38,7 @@
       @open="showTask"
       @add="addTask(null, $event)"
       @update="updateTasks"
+      @reorder="reorderDay"
     />
     <tasks-calendar
       v-else-if="mode === 'calendar'"
@@ -737,6 +738,20 @@ export default {
         type: failed ? "is-danger" : undefined,
         queue: false,
       });
+    },
+    // the order of the tasks of one day in the Llista (issues/482): shown at once,
+    // then saved; on an error, read again what the server has
+    async reorderDay(ids) {
+      ids.forEach((id, index) => {
+        const item = this.tasks.find(t => t.id === id);
+        if (item) item.day_order = index + 1;
+      });
+      try {
+        await service({ requiresAuth: true }).put("tasks/day-order", { ids });
+      } catch (e) {
+        this.$buefy.snackbar.open({ message: "No s'ha pogut desar l'ordre del dia", type: "is-danger", queue: false });
+        await this.getData();
+      }
     },
     // the link in the task emails (/tasques?task=12)
     async openTaskById(id) {

@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   doneStateId, isOverdue, dueBucket, filterTasks, sortTasks, groupTasks,
-  updatedLabel, isStale, tasksQuery, kanbanViewQuery, dedicationTaskOptions
+  updatedLabel, isStale, tasksQuery, kanbanViewQuery, moveInDay, stepInDay, sameDay, dedicationTaskOptions
 } from '@/domain/tasks'
 
 const states = [
@@ -120,6 +120,44 @@ describe('labels and queries', () => {
     expect(tasksQuery({ user: 8 })).toBe('tasks?_limit=-1&_where[archived_eq]=false&_where[users_permissions_users.id_eq]=8')
     expect(tasksQuery({ project: 5, archived: true })).toBe('tasks?_limit=-1&_where[project_eq]=5')
     expect(kanbanViewQuery({ user: 8, view: 'state' })).toBe('kanban-views?_limit=1&_where[projectId_eq]=0&_where[userId_eq]=8&_where[view_eq]=state')
+  })
+})
+
+describe('order of the day (issues/482)', () => {
+  const day = '2026-12-10'
+  const tasks = [
+    task(1, { due_date: day }),
+    task(2, { due_date: day, day_order: 2 }),
+    task(3, { due_date: day, day_order: 1 }),
+    task(4, { due_date: '2026-12-11', day_order: 1 }),
+    task(5, { due_date: day })
+  ]
+  it('sorts the tasks of one day by their order, the unmoved ones after them by entry', () => {
+    expect(sortTasks(tasks, 'due', 'asc').map(t => t.id)).toEqual([3, 2, 1, 5, 4])
+  })
+  it('keeps the order of the day when the dates go down', () => {
+    expect(sortTasks(tasks, 'due', 'desc').map(t => t.id)).toEqual([4, 3, 2, 1, 5])
+  })
+  it('the other sorts ignore it', () => {
+    expect(sortTasks(tasks, 'priority').map(t => t.id)).toEqual([1, 2, 3, 4, 5])
+  })
+  it('moves a task onto another of its day: after it going down, before it going up', () => {
+    const list = sortTasks(tasks, 'due', 'asc')
+    expect(moveInDay(list, list[0], list[2])).toEqual([2, 1, 3, 5])
+    expect(moveInDay(list, list[3], list[0])).toEqual([5, 3, 2, 1])
+  })
+  it('only within the same day, and never without a date', () => {
+    const list = sortTasks(tasks, 'due', 'asc')
+    expect(moveInDay(list, list[0], list[4])).toBe(null)
+    expect(moveInDay(list, list[0], list[0])).toBe(null)
+    expect(sameDay(task(8), task(9))).toBe(false)
+  })
+  it('one step up or down with the keyboard, not past the ends of the day', () => {
+    const list = sortTasks(tasks, 'due', 'asc')
+    expect(stepInDay(list, list[1], -1)).toEqual([2, 3, 1, 5])
+    expect(stepInDay(list, list[1], 1)).toEqual([3, 1, 2, 5])
+    expect(stepInDay(list, list[0], -1)).toBe(null)
+    expect(stepInDay(list, list[3], 1)).toBe(null)
   })
 })
 
