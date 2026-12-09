@@ -75,6 +75,11 @@ export const CHANGELOG = [
       type: "Millores",
       modules: ["Hores"],
       text: ["A ", { to: "/dedicacio", label: "Hores dedicades" }, ", el filtre «Tipus» mostra o amaga els festius, les absències i les hores de projectes, per exemple per veure d'un cop d'ull les vacances de tothom. Els totals no canvien, i la tria es recorda."]
+    },
+    {
+      type: "Novetats",
+      modules: ["Informes", "Diners"],
+      text: ["Nou informe ", { to: "/aportacions-capital", label: "Aportacions de capital" }, ": el total del capital aportat per les sòcies, tal com s'ha informat a la fitxa de cada contacte, i per persona els seus moviments (data i import), desplegant-ne la fila. Amb «Fins a» es veu el capital a una data."]
     }
   ]
 },

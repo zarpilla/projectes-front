@@ -199,6 +199,13 @@ const menu = [
       label: "Intercooperació",
       permission: "projects"
     },
+    // issues/486
+    {
+      to: "/aportacions-capital",
+      icon: "piggy-bank",
+      label: "Aportacions de capital",
+      permission: "projects"
+    },
     {
       to: "/dedicacio-saldo",
       icon: "timer-sand",
