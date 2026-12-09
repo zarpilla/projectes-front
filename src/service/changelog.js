@@ -85,6 +85,11 @@ export const CHANGELOG = [
       type: "Millores",
       modules: ["Projectes"],
       text: ["A ", { to: "/tasques", label: "Tasques" }, " › Llista, ordenant per «Data límit», les tasques del mateix dia es poden posar en l'ordre en què es faran: arrossega-les per la maneta del costat del nom (o fes servir les fletxes amunt i avall). L'ordre es desa i el veu tothom."]
+    },
+    {
+      type: "Correccions",
+      modules: ["Subvencions"],
+      text: ["A ", { to: "/justificacions", label: "Justificacions" }, ", l'«Any» de les files per afegir nòmines i factures ofereix també els cinc anys següents: ja es poden afegir les nòmines de 2027."]
     }
   ]
 },

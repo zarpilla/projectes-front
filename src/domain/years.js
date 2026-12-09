@@ -89,3 +89,14 @@ export function projectStartYearLabel (project, startMonth = 1) {
   const year = fiscalYearOf(date, startMonth)
   return year === null ? '' : fiscalYearLabel(year, startMonth)
 }
+
+/**
+ * The years offered when adding a justification (issues/483): the next five
+ * (grants run into the coming years: a 2024–2027 project gets 2027 payslips)
+ * and the current one with the four before it, newest first.
+ */
+export function justificationFormYears (now = moment().year(), ahead = 5, back = 4) {
+  const years = []
+  for (let y = now + ahead; y >= now - back; y--) years.push(y)
+  return years
+}

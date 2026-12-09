@@ -243,11 +243,11 @@
               <label class="add-row-label">Any</label>
               <b-select v-model="justification.year" expanded>
                 <option
-                  v-for="y in 5"
+                  v-for="y in formYears"
                   :key="'year-' + y"
-                  :value="(new Date().getFullYear() - y + 1).toString()"
+                  :value="y.toString()"
                 >
-                  {{ new Date().getFullYear() - y + 1 }}
+                  {{ y }}
                 </option>
               </b-select>
             </div>
@@ -420,11 +420,11 @@
               <label class="add-row-label">Any</label>
               <b-select v-model="justificationInvoice.year" expanded>
                 <option
-                  v-for="y in 5"
+                  v-for="y in formYears"
                   :key="'year-' + y"
-                  :value="(new Date().getFullYear() - y + 1).toString()"
+                  :value="y.toString()"
                 >
-                  {{ new Date().getFullYear() - y + 1 }}
+                  {{ y }}
                 </option>
               </b-select>
             </div>
@@ -532,7 +532,7 @@ import CardComponent from "@/components/CardComponent.vue";
 import _ from "lodash";
 import { formatMoney, formatNumber } from "@/helpers/format-number";
 import { grantableAmountForYear, grantableAmountAllYears } from "@/domain/grantable";
-import { fiscalYearLabel, fiscalYearOf } from "@/domain/years";
+import { fiscalYearLabel, fiscalYearOf, justificationFormYears } from "@/domain/years";
 import { loadFiscalSettings } from "@/service/fiscalYear";
 import { format } from "@/helpers/excelFormatter";
 import { mapState } from "pinia"
@@ -1138,6 +1138,10 @@ export default {
       return this.formQuantityInEur.ok
         ? "has-text-grey-light"
         : "has-text-danger";
+    },
+    // the next five years too: 2027 payslips of a 2024–2027 grant (issues/483)
+    formYears() {
+      return justificationFormYears();
     },
     addJustificationEnabled() {
       return (
