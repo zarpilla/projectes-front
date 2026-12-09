@@ -95,6 +95,11 @@ export const CHANGELOG = [
       type: "Millores",
       modules: ["Projectes"],
       text: "En duplicar una fase del pressupost original d'un projecte, es pregunta si les dates de previsió de facturació i de pagament de les línies de la còpia han de ser un any més tard (12/07/2026 → 12/07/2027; el 29 de febrer passa a 28) o les mateixes. El pressupost d'execució duplica com abans."
+    },
+    {
+      type: "Millores",
+      modules: ["Diners"],
+      text: ["A ", { to: "/tresoreria", label: "Tresoreria" }, ", l'IRPF de les factures i despeses surt en una sola línia per cada declaració trimestral (model 111), com el de les nòmines. Clicant el concepte s'obre aquell trimestre a ", { to: "/irpf", label: "IRPF" }, ", on hi ha el detall de cada document. Els totals no canvien."]
     }
   ]
 },

@@ -134,7 +134,24 @@ export function projectTreasuryRows (rows, projectIds) {
   const ofProject = projectIds instanceof Set
     ? id => projectIds.has(id)
     : Array.isArray(projectIds) ? id => projectIds.includes(id) : id => id === projectIds
-  return (rows || []).filter(r => !isAccountBalance(r) && (isMarker(r) || ofProject(r.project_id)))
+  const out = []
+  for (const r of rows || []) {
+    if (isAccountBalance(r)) continue
+    if (isMarker(r) || ofProject(r.project_id)) {
+      out.push(r)
+      continue
+    }
+    // a line of several projects (the IRPF of one declaration, issues/485):
+    // the part of the chosen projects
+    if (r.project_amounts) {
+      const ids = Object.keys(r.project_amounts).filter(id => ofProject(Number(id)))
+      if (ids.length) {
+        const amount = ids.reduce((sum, id) => sum + r.project_amounts[id], 0)
+        out.push({ ...r, total_amount: Math.round(amount * 100) / 100 })
+      }
+    }
+  }
+  return out
 }
 
 // Tresoreria filter by several projects, project types or scopes (issues/416):
