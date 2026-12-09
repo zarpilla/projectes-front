@@ -54,6 +54,31 @@ export const visibleChangelog = (permissions, changelog = CHANGELOG) =>
 
 export const CHANGELOG = [
 {
+  date: "2026.12.09",
+  items: [
+    {
+      type: "Novetats",
+      modules: ["Diners", "Hores", "Administració"],
+      text: ["14 pagues: a ", { to: "/administracio/configuracio", label: "Configuració general" }, " › Pagues es pot triar 12 pagues, 14 pagues o segons la persona, i els mesos de les dues pagues extres (juny i desembre si no es canvien). Amb 14, cada període de jornada de ", { to: "/jornada", label: "Persones" }, " té les seves pagues, el cost per hora compta les 14, i ", { to: "/bestretes", label: "Bestretes" }, " crea les pagues extres a més de les 12 bestretes mensuals."]
+    },
+    {
+      type: "Novetats",
+      modules: ["Hores", "Administració"],
+      text: ["Les hores d'una jornada completa ja no són sempre 8: es configuren a ", { to: "/administracio/configuracio", label: "Configuració general" }, " › Jornada completa, o per persona amb «Jornades diferents segons la persona». Les hores de conveni i la dedicació parcial en surten en proporció."]
+    },
+    {
+      type: "Novetats",
+      modules: ["Hores", "Administració"],
+      text: ["A ", { to: "/dedicacio", label: "Hores dedicades" }, " hi ha un botó «Absència» al costat de «Festiu»: cada un ofereix només els seus tipus (festius estatals, autonòmics, locals… o vacances, lliure elecció, permisos, baixes). Els tipus d'absència es gestionen a ", { to: "/administracio/tipus-absencia", label: "Taules auxiliars › Tipus d'absència" }, ". A Hores anuals i Saldo d'hores es descompten igual que abans."]
+    },
+    {
+      type: "Millores",
+      modules: ["Hores"],
+      text: ["A ", { to: "/dedicacio", label: "Hores dedicades" }, ", el filtre «Tipus» mostra o amaga els festius, les absències i les hores de projectes, per exemple per veure d'un cop d'ull les vacances de tothom. Els totals no canvien, i la tria es recorda."]
+    }
+  ]
+},
+{
   date: "2026.12.04",
   items: [
     {

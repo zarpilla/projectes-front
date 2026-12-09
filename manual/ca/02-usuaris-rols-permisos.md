@@ -8,7 +8,7 @@ order: 2
 roles: [admin]
 routes: ["/administracio/usuaries*"]
 lang: ca
-updated: 2026-10-31
+updated: 2026-12-09
 ---
 # 02. Usuàries, rols i permisos
 
@@ -23,7 +23,7 @@ projectes i cobren bestretes. Es gestionen a **Administració › Usuàries**.
 | Permís | Què permet |
 |---|---|
 | **Projectes** (`projects`) | Projectes, contactes, ingressos i despeses, tresoreria i informes. És el permís de qui gestiona. |
-| **Hores** (`hours`) | Hores dedicades i registre de jornades propis. |
+| **Hores** (`hours`) | Les seves hores dedicades i el seu registre de jornada, els informes d'hores amb les seves dades i les seves dietes. |
 | **Logística** (`orders`) | Comandes, dipòsits, factures i punts d'entrega (per a les entitats amb logística). |
 | **Logística (Admin)** (`orders_admin`) | Gestiona totes les comandes, rutes, incidències i el descompte multientrega. |
 | **Logística (Repartidores)** (`orders_delivery`) | Veu les entregues que ha de fer. |
@@ -33,7 +33,17 @@ Els permisos es combinen: una persona sòcia que gestiona projectes i imputa hor
 A cada capítol d'aquest manual, a dalt, s'indica el permís que cal.
 
 Per exemple, una persona amb només **Hores** veu un menú molt més curt: les seves hores, el registre de
-jornada i l'informe de dedicació.
+jornada, els informes **Dedicació**, **% Dedicació real**, **Previsió dedicació**, **Saldo hores** i **Hores
+anuals**, i **Despeses** per a les seves dietes.
+
+Tot el que veu és seu:
+
+- Als informes, el filtre **Persona** surt en gris i fixat en ella, i als quadres de dedicació només hi ha la
+  seva fila.
+- A **Despeses** només hi ha les seves dietes, i només pot crear dietes: no veu les factures ni les altres
+  despeses de l'entitat (vegeu [19](19-factures-rebudes.md#les-dietes-duna-treballadora)).
+
+Amb **Projectes** o **Admin** a més d'**Hores**, la persona veu les dades de tothom.
 
 ![El menú d'una persona amb només el permís d'hores](img/02-usuaris-rols-permisos/04-menu-hores.png)
 

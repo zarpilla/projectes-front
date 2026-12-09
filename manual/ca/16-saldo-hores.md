@@ -5,14 +5,14 @@ product: esstrapis
 manual: usuari
 module: hores
 order: 16
-roles: [projects]
+roles: [projects, hours]
 routes: ["/dedicacio-saldo", "/resum-hores"]
 lang: ca
-updated: 2026-10-18
+updated: 2026-12-09
 ---
 # 16. Saldo d'hores i hores anuals
 
-> Permís necessari: `projects`
+> Permís necessari: `projects` (també `hours`, amb les dades pròpies)
 
 Dos informes comparen les hores que fa cada persona amb les que li toquen:
 
@@ -21,7 +21,8 @@ Dos informes comparen les hores que fa cada persona amb les que li toquen:
 - **Hores anuals**: el balanç de l'any amb el **màxim d'hores del conveni**, tenint en compte els festius, les
   vacances i els dies de lliure elecció.
 
-Tots dos són a **Informes**.
+Tots dos són a **Informes**. Una persona amb només el permís **Hores** també els veu, però només amb les
+seves hores: el filtre **Persona** surt fixat en ella.
 
 ## Abans de començar
 

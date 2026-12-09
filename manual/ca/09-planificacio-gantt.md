@@ -8,7 +8,7 @@ order: 9
 roles: [projects]
 routes: ["/projecte/:id", "/panell-previsio-dedicacio"]
 lang: ca
-updated: 2026-11-09
+updated: 2026-12-09
 ---
 # 09. Planificació (Gantt)
 
@@ -103,7 +103,8 @@ Als projectes mare, la pestanya mostra la planificació de cada fill (vegeu
 ## L'informe Previsió dedicació
 
 **Informes › Previsió dedicació** compara, per a cada persona i cada mes (o setmana), les hores planificades
-a tots els projectes amb les hores de la seva jornada.
+a tots els projectes amb les hores de la seva jornada. Una persona amb només el permís **Hores** també el veu,
+però només amb la seva fila.
 
 ![L'informe Previsió dedicació](img/09-planificacio-gantt/06-informe.png)
 

@@ -8,17 +8,20 @@ order: 26
 roles: [projects, hours]
 routes: ["/panell-dedicacio", "/panell-dedicacio-real"]
 lang: ca
-updated: 2026-10-18
+updated: 2026-12-09
 ---
 # 26. Informes de dedicació
 
-> Permís necessari: `projects` (Dedicació també amb `hours`)
+> Permís necessari: `projects` (també `hours`, amb les dades pròpies)
 
 Dos informes analitzen les hores imputades:
 
 - **Dedicació**: les hores previstes i fetes per mes, per persona i per projecte, i el seu cost.
 - **% Dedicació real**: les hores fetes per cada persona i període comparades amb la seva jornada (l'ocupació
   real).
+
+Una persona amb només el permís **Hores** també veu tots dos informes, però només amb les seves dades: el
+filtre **Persona** surt fixat en ella, i al quadre de **% Dedicació real** només hi ha la seva fila.
 
 La previsió de les hores per persona (amb la planificació dels projectes) és l'informe **Previsió dedicació**:
 vegeu [09](09-planificacio-gantt.md#linforme-previsió-dedicació).
