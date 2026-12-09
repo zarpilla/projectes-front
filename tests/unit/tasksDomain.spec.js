@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   doneStateId, isOverdue, dueBucket, filterTasks, sortTasks, groupTasks,
-  updatedLabel, isStale, tasksQuery, kanbanViewQuery
+  updatedLabel, isStale, tasksQuery, kanbanViewQuery, dedicationTaskOptions
 } from '@/domain/tasks'
 
 const states = [
@@ -120,5 +120,30 @@ describe('labels and queries', () => {
     expect(tasksQuery({ user: 8 })).toBe('tasks?_limit=-1&_where[archived_eq]=false&_where[users_permissions_users.id_eq]=8')
     expect(tasksQuery({ project: 5, archived: true })).toBe('tasks?_limit=-1&_where[project_eq]=5')
     expect(kanbanViewQuery({ user: 8, view: 'state' })).toBe('kanban-views?_limit=1&_where[projectId_eq]=0&_where[userId_eq]=8&_where[view_eq]=state')
+  })
+})
+
+describe('task picker of Hores dedicades (issues/481)', () => {
+  const pick = (...args) => dedicationTaskOptions(...args).map(t => t.id)
+  const tasks = [
+    task(1),
+    task(2, { task_state: { id: 3 } }),
+    task(3, { task_state: { id: 4 }, activity_type: { id: 8 } }),
+    task(4, { activity_type: { id: 9 } }),
+    task(5, { task_state: 3, activity_type: null })
+  ]
+  it('leaves out the finished tasks (last state), whether populated or as an id', () => {
+    expect(pick(tasks, states)).toEqual([1, 3, 4])
+  })
+  it('keeps the hour\'s own task even when it is finished', () => {
+    expect(pick(tasks, states, { currentId: 2 })).toEqual([1, 2, 3, 4])
+    expect(pick(tasks, states, { currentId: '5' })).toEqual([1, 3, 4, 5])
+  })
+  it('still filters by Funció: the chosen one or none', () => {
+    expect(pick(tasks, states, { activityType: 8 })).toEqual([1, 3])
+    expect(pick(tasks, states, { activityType: '9' })).toEqual([1, 4])
+  })
+  it('without states nothing counts as finished', () => {
+    expect(pick(tasks, [])).toEqual([1, 2, 3, 4, 5])
   })
 })

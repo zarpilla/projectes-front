@@ -47,6 +47,23 @@ export function isDone (task, states) {
   return done !== null && stateId(task.task_state) === done
 }
 
+/**
+ * The tasks offered in the «Tasca» picker of Hores dedicades (issues/481): the
+ * project's tasks that are not done («Acabades», the last state), of the chosen
+ * Funció or of none. The hour's own task is always kept, so editing an old hour
+ * still shows the finished task it was logged against.
+ */
+export function dedicationTaskOptions (tasks = [], states = [], { activityType = null, currentId = null } = {}) {
+  const current = stateId(currentId)
+  return tasks.filter(t => {
+    if (current && String(t.id) === String(current)) return true
+    if (isDone(t, states)) return false
+    if (!activityType) return true
+    const type = stateId(t.activity_type)
+    return !type || String(type) === String(activityType)
+  })
+}
+
 /** Due before today and not done. */
 export function isOverdue (task, states, today = moment().format('YYYY-MM-DD')) {
   return !!task.due_date && task.due_date < today && !isDone(task, states)

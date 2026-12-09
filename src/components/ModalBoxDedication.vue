@@ -218,6 +218,7 @@ import TimeCounter from "@/components/TimeCounter.vue";
 import { counterElapsed, relationId } from "@/service/timeCounter";
 import { formatNumber } from "@/helpers/format-number";
 import { findCurrentUser, currentUserId } from "@/domain/currentUser";
+import { dedicationTaskOptions } from "@/domain/tasks";
 import { canPickPerson, storedPermissions } from "@/domain/routeAccess";
 
 export default {
@@ -519,19 +520,20 @@ export default {
         if (project && project.id) {
           let query = "tasks?_limit=-1&_where[archived_eq]=false";
           query += "&_where[project_eq]=" + project.id;
-          let tasks = (await service({ requiresAuth: true }).get(query)).data;
+          const [tasks, states] = await Promise.all([
+            service({ requiresAuth: true }).get(query).then(r => r.data),
+            service({ requiresAuth: true, cached: true })
+              .get("task-states?_sort=order")
+              .then(r => r.data)
+              .catch(() => []) // no states: nothing counts as finished
+          ]);
           this.tasksRadio = { 0: "Cap" };
-          if (this.form.activity_type) {
-            tasks = tasks.filter(
-              t =>
-                t.activity_type === null ||
-                (t.activity_type &&
-                  t.activity_type.id &&
-                  t.activity_type.id.toString() ===
-                    this.form.activity_type.toString())
-            );
-          }
-          tasks.forEach(t => {
+          // finished tasks («Acabades») are left out, but the hour's own task
+          // is kept (issues/481)
+          dedicationTaskOptions(tasks, states, {
+            activityType: this.form.activity_type,
+            currentId: this.form.task
+          }).forEach(t => {
             this.tasksRadio[t.id] = t.name;
             this.hasTasks = true;
           });
