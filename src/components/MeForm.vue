@@ -340,6 +340,10 @@
               <b-field label="Concepte de les factures de comandes" message="Surt al PDF de les factures que crea «Facturar». Amb el mes de les comandes: {Mes} Octubre, {mes} octubre, {MES} OCTUBRE, {mm} 10, {any} 2026. «Serveis logístics_{Mes}_{any}» dona «Serveis logístics_Octubre_2026». Buit: sense concepte.">
                 <b-input v-model="form.orders_options.invoice_concept" placeholder="Serveis logístics_{Mes}_{any}" maxlength="200" />
               </b-field>
+              <!-- issues/441 -->
+              <b-field label="Dies de venciment de les factures de comandes" message="«Facturar» i la facturació automàtica posen el venciment i la previsió de cobrament dels esborranys a aquests dies de la data de la factura. Buit: 15 dies.">
+                <b-input v-model.number="form.orders_options.invoice_payment_days" type="number" step="1" min="0" max="365" placeholder="15" />
+              </b-field>
             </div>
           </section>
 
