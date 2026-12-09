@@ -33,5 +33,8 @@ test('02-usuaris-rols-permisos', async ({ page }) => {
   await page.goto('/dedicacio')
   await page.reload()
   await settle(page, 2000)
+  // the reports she now sees with her own data (issues/476), unfolded
+  await page.getByText(/^Informes/i).first().click()
+  await settle(page, 600)
   await shot(page, 'menu-hores')
 })
