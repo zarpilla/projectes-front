@@ -75,6 +75,11 @@ export const CHANGELOG = [
       type: "Millores",
       modules: ["Hores"],
       text: ["A ", { to: "/dedicacio", label: "Hores dedicades" }, ", el filtre «Tipus» mostra o amaga els festius, les absències i les hores de projectes, per exemple per veure d'un cop d'ull les vacances de tothom. Els totals no canvien, i la tria es recorda."]
+    },
+    {
+      type: "Millores",
+      modules: ["Diners"],
+      text: ["A ", { to: "/tresoreria", label: "Tresoreria" }, ", l'IRPF de les factures i despeses surt en una sola línia per cada declaració trimestral (model 111), com el de les nòmines. Clicant el concepte s'obre aquell trimestre a ", { to: "/irpf", label: "IRPF" }, ", on hi ha el detall de cada document. Els totals no canvien."]
     }
   ]
 },
