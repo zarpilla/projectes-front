@@ -90,6 +90,11 @@ export const CHANGELOG = [
       type: "Correccions",
       modules: ["Subvencions"],
       text: ["A ", { to: "/justificacions", label: "Justificacions" }, ", l'«Any» de les files per afegir nòmines i factures ofereix també els cinc anys següents: ja es poden afegir les nòmines de 2027."]
+    },
+    {
+      type: "Millores",
+      modules: ["Projectes"],
+      text: "En duplicar una fase del pressupost original d'un projecte, es pregunta si les dates de previsió de facturació i de pagament de les línies de la còpia han de ser un any més tard (12/07/2026 → 12/07/2027; el 29 de febrer passa a 28) o les mateixes. El pressupost d'execució duplica com abans."
     }
   ]
 },

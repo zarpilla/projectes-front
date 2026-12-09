@@ -897,6 +897,7 @@ import sortBy from "lodash/sortBy";
 import RadioPicker from "@/components/RadioPicker.vue";
 import LazyDatepicker from "@/components/LazyDatepicker.vue";
 import { formatMoney, sign } from "@/helpers/format-number";
+import { phaseHasLineDates, lineNextYear } from "@/domain/phaseDuplicate";
 
 export default {
   name: "ProjectFormPhases",
@@ -1641,9 +1642,30 @@ export default {
       // the phase itself: the parent's list may not be in this order
       this.$emit("phases-copy", { index: i, phase: this.phases[i] });
     },
+    // In the original quote, the copy is usually next year's budget: ask whether its
+    // lines' dates move one year later (issues/484). The execution copies as before.
     duplicatePhase(i) {
+      const phase = this.phases[i];
+      if (this.mode !== "simple" || !phaseHasLineDates(phase)) {
+        this.duplicatePhaseWith(i, false);
+        return;
+      }
+      this.$buefy.dialog.confirm({
+        title: "Duplica la fase",
+        message: "Les dates de previsió de facturació i de pagament de les línies de la còpia, vols que siguin un any més tard (12/07/2026 → 12/07/2027) o les mateixes?",
+        confirmText: "Un any més tard",
+        cancelText: "Les mateixes dates",
+        type: "is-primary",
+        // only the two buttons: Esc or a click outside must not duplicate
+        canCancel: ["button"],
+        onConfirm: () => this.duplicatePhaseWith(i, true),
+        onCancel: () => this.duplicatePhaseWith(i, false)
+      });
+    },
+    duplicatePhaseWith(i, nextYearDates) {
       this.needsUpdate = true;
       const phase = this.phases[i];
+      const dated = line => (nextYearDates ? lineNextYear(line) : line);
       
       // Deep clone the phase with its incomes and expenses
       const duplicatedPhase = {
@@ -1651,7 +1673,7 @@ export default {
         edit: false,
         opened: true,
         incomes: phase.incomes.map(income => ({
-          ...income,
+          ...dated(income),
           id: undefined, // Remove id so it will be created as new
           paid: false, // Reset paid status
           invoice: null, // Reset invoice
@@ -1660,7 +1682,7 @@ export default {
           dirty: true
         })),
         expenses: phase.expenses.map(expense => ({
-          ...expense,
+          ...dated(expense),
           id: undefined, // Remove id so it will be created as new
           paid: false, // Reset paid status
           invoice: null, // Reset invoice
