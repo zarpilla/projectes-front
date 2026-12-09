@@ -386,6 +386,17 @@ const routes = [
     props: true,
   },
   {
+    // issues/486
+    meta: {
+      title: "Aportacions de capital",
+      requiresAuth: true
+    },
+    path: "/aportacions-capital",
+    name: "capital-contributions.view",
+    component: () =>
+      import("../views/CapitalContributionsReport.vue"),
+  },
+  {
     meta: {
       title: "Informe econòmic",
       requiresAuth: true

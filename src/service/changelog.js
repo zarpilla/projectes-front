@@ -100,6 +100,11 @@ export const CHANGELOG = [
       type: "Millores",
       modules: ["Diners"],
       text: ["A ", { to: "/tresoreria", label: "Tresoreria" }, ", l'IRPF de les factures i despeses surt en una sola línia per cada declaració trimestral (model 111), com el de les nòmines. Clicant el concepte s'obre aquell trimestre a ", { to: "/irpf", label: "IRPF" }, ", on hi ha el detall de cada document. Els totals no canvien."]
+    },
+    {
+      type: "Novetats",
+      modules: ["Informes", "Diners"],
+      text: ["Nou informe ", { to: "/aportacions-capital", label: "Aportacions de capital" }, ": el total del capital aportat per les sòcies, tal com s'ha informat a la fitxa de cada contacte, i per persona els seus moviments (data i import), desplegant-ne la fila. Amb «Fins a» es veu el capital a una data."]
     }
   ]
 },

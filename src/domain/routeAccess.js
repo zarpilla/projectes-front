@@ -45,6 +45,7 @@ export const ROUTE_PERMISSIONS = {
   '/previsio': PROJECTS,
   '/previsio-facturacio': PROJECTS,
   '/informe-economic': PROJECTS,
+  '/aportacions-capital': PROJECTS,
   '/justificacions': PROJECTS,
   '/subvencions': PROJECTS,
   '/importar-exportar': PROJECTS,
