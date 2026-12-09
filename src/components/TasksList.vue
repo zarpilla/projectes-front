@@ -84,12 +84,29 @@
             <tr
               v-for="task in shown(g)"
               :key="g.key + '-' + task.id"
-              :class="{ 'is-selected': isSelected(task), 'is-archived': task.archived }"
+              :class="{ 'is-selected': isSelected(task), 'is-archived': task.archived, 'is-drop': dropOn === task.id, 'is-dragging': dragging && dragging.id === task.id }"
+              @dragover="dragOver($event, task)"
+              @dragleave="dropOn === task.id && (dropOn = null)"
+              @drop.prevent="drop(g, task)"
             >
               <td class="tl-ck">
                 <input type="checkbox" :aria-label="'Selecciona «' + task.name + '»'" :checked="isSelected(task)" @change="toggle(task)">
               </td>
               <td class="tl-task">
+                <!-- the order of the day (issues/482): drag, or the arrow keys -->
+                <button
+                  v-if="canReorder(g, task)"
+                  type="button"
+                  class="tl-grip"
+                  :data-grip="task.id"
+                  draggable="true"
+                  title="Arrossega per ordenar les tasques del dia"
+                  :aria-label="'Ordena «' + task.name + '» dins del dia (fletxes amunt i avall)'"
+                  @dragstart="dragStart($event, task)"
+                  @dragend="dragging = null; dropOn = null"
+                  @keydown.up.prevent="step(g, task, -1)"
+                  @keydown.down.prevent="step(g, task, 1)"
+                ><b-icon icon="drag-vertical" custom-size="default" /></button>
                 <a href="#" class="tl-title" @click.prevent="$emit('open', task)">{{ task.name }}</a>
                 <span class="tl-sub">
                   <template v-if="task.project && task.project.name">{{ task.project.name }}</template>
@@ -221,7 +238,7 @@
 import moment from "moment";
 import DateField from "@/components/DateField.vue";
 import {
-  groupTasks, sortTasks, isOverdue, isDone, isStale, updatedLabel, topicColumns, topicId,
+  groupTasks, sortTasks, sameDay, moveInDay, stepInDay, isOverdue, isDone, isStale, updatedLabel, topicColumns, topicId,
   PRIORITIES, priorityOf, priorityLabel, recurrenceLabel, taskHours, formatHours
 } from "@/domain/tasks";
 
@@ -239,12 +256,14 @@ export default {
     groupBy: { type: String, default: "due" },
     loggedHours: { type: Object, default: () => ({}) }
   },
-  emits: ["open", "update", "add"],
+  emits: ["open", "update", "add", "reorder"],
   data() {
     return {
       sortKey: "due",
       sortDir: "asc",
       selected: [],
+      dragging: null,
+      dropOn: null,
       bulkDateKey: 0,
       collapsed: {},
       expanded: {},
@@ -324,6 +343,37 @@ export default {
     toggleAll(on) {
       this.selected = on ? this.tasks.map(t => t.id) : [];
     },
+    // the order of the day (issues/482): only sorted by «Data límit», between
+    // tasks of the same day of the group
+    canReorder(g, task) {
+      return this.sortKey === "due" && g.tasks.filter(t => sameDay(t, task)).length > 1;
+    },
+    dragStart(event, task) {
+      this.dragging = task;
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", String(task.id));
+    },
+    dragOver(event, task) {
+      if (!this.dragging || !sameDay(this.dragging, task)) return;
+      event.preventDefault();
+      this.dropOn = task.id;
+    },
+    drop(g, task) {
+      const ids = this.dragging && moveInDay(g.tasks, this.dragging, task);
+      this.dragging = null;
+      this.dropOn = null;
+      if (ids) this.$emit("reorder", ids);
+    },
+    step(g, task, step) {
+      const ids = stepInDay(g.tasks, task, step);
+      if (!ids) return;
+      this.$emit("reorder", ids);
+      // the button moves with its row: keep the focus on it
+      this.$nextTick(() => {
+        const button = this.$el.querySelector(`[data-grip="${task.id}"]`);
+        if (button) button.focus();
+      });
+    },
     change(task, patch) {
       this.$emit("update", { tasks: [task], patch });
     },
@@ -394,6 +444,27 @@ export default {
 </script>
 
 <style scoped>
+.tl-grip {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  padding: 0;
+  margin-right: .25rem;
+  background: none;
+  color: var(--a-muted, #8a8f98);
+  cursor: grab;
+  vertical-align: middle;
+}
+.tl-grip:hover,
+.tl-grip:focus-visible {
+  color: var(--a-accent);
+}
+tr.is-dragging {
+  opacity: .5;
+}
+tr.is-drop td {
+  box-shadow: inset 0 2px 0 var(--a-accent);
+}
 .tasks-list {
   background: var(--a-surface);
   border: 1px solid var(--a-line);

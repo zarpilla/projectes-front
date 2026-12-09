@@ -75,6 +75,11 @@ export const CHANGELOG = [
       type: "Millores",
       modules: ["Hores"],
       text: ["A ", { to: "/dedicacio", label: "Hores dedicades" }, ", el filtre «Tipus» mostra o amaga els festius, les absències i les hores de projectes, per exemple per veure d'un cop d'ull les vacances de tothom. Els totals no canvien, i la tria es recorda."]
+    },
+    {
+      type: "Millores",
+      modules: ["Projectes"],
+      text: ["A ", { to: "/tasques", label: "Tasques" }, " › Llista, ordenant per «Data límit», les tasques del mateix dia es poden posar en l'ordre en què es faran: arrossega-les per la maneta del costat del nom (o fes servir les fletxes amunt i avall). L'ordre es desa i el veu tothom."]
     }
   ]
 },
