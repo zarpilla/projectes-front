@@ -75,6 +75,11 @@ export const CHANGELOG = [
       type: "Millores",
       modules: ["Hores"],
       text: ["A ", { to: "/dedicacio", label: "Hores dedicades" }, ", el filtre «Tipus» mostra o amaga els festius, les absències i les hores de projectes, per exemple per veure d'un cop d'ull les vacances de tothom. Els totals no canvien, i la tria es recorda."]
+    },
+    {
+      type: "Correccions",
+      modules: ["Subvencions"],
+      text: ["A ", { to: "/justificacions", label: "Justificacions" }, ", l'«Any» de les files per afegir nòmines i factures ofereix també els cinc anys següents: ja es poden afegir les nòmines de 2027."]
     }
   ]
 },
