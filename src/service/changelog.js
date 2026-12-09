@@ -75,6 +75,11 @@ export const CHANGELOG = [
       type: "Millores",
       modules: ["Hores"],
       text: ["A ", { to: "/dedicacio", label: "Hores dedicades" }, ", el filtre «Tipus» mostra o amaga els festius, les absències i les hores de projectes, per exemple per veure d'un cop d'ull les vacances de tothom. Els totals no canvien, i la tria es recorda."]
+    },
+    {
+      type: "Millores",
+      modules: ["Projectes"],
+      text: "En duplicar una fase del pressupost original d'un projecte, es pregunta si les dates de previsió de facturació i de pagament de les línies de la còpia han de ser un any més tard (12/07/2026 → 12/07/2027; el 29 de febrer passa a 28) o les mateixes. El pressupost d'execució duplica com abans."
     }
   ]
 },
