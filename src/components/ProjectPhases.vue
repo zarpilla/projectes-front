@@ -338,7 +338,7 @@
                   aria-label="Divideix la línia"
                   type="button"
                   @click.prevent="
-                    splitSubPhase(phase, props.row, phi, props.index)
+                    splitSubPhase(phase, props.row, phi, lineIndex(phase, 'incomes', props))
                   "
                   :disabled="!editable"
                 >
@@ -355,7 +355,7 @@
                       (props.row.estimated_hours &&
                         props.row.estimated_hours.length > 0)
                   "
-                  @click.prevent="removeSubPhase(phase, props.row, props.index)"
+                  @click.prevent="removeSubPhase(phase, props.row, lineIndex(phase, 'incomes', props))"
                 >
                   <b-icon icon="trash-can" size="is-small" />
                 </button>
@@ -401,7 +401,7 @@
                   :class="docTagClass(props.row.invoice)"
                   :disabled="!editable"
                   @click="
-                    setInvoice('incomes', props.row, props.row, phi, props.index)
+                    setInvoice('incomes', props.row, props.row, phi, lineIndex(phase, 'incomes', props))
                   "
                   >F {{ props.row.invoice.code }}
                   <b-icon
@@ -423,7 +423,7 @@
                   :title="docTagTitle(props.row.grant, 'incomes')"
                   :class="docTagClass(props.row.grant)"
                   @click="
-                    setInvoice('incomes', props.row, props.row, phi, props.index)
+                    setInvoice('incomes', props.row, props.row, phi, lineIndex(phase, 'incomes', props))
                   "
                   >S {{ props.row.grant.code }}
                   <b-icon
@@ -445,7 +445,7 @@
                   :title="docTagTitle(props.row.income, 'incomes')"
                   :class="docTagClass(props.row.income)"
                   @click="
-                    setInvoice('incomes', props.row, props.row, phi, props.index)
+                    setInvoice('incomes', props.row, props.row, phi, lineIndex(phase, 'incomes', props))
                   "
                   >D {{ props.row.income.code }}
                   <b-icon
@@ -471,7 +471,7 @@
                     props.row.assign === true ? 'doc-assigned' : 'doc-assign'
                   "
                   @click="
-                    setInvoice('incomes', props.row, subphase, phi, props.index)
+                    setInvoice('incomes', props.row, subphase, phi, lineIndex(phase, 'incomes', props))
                   "
                   >{{
                     props.row.assign === true ? "Assignat" : "Assignar"
@@ -708,7 +708,7 @@
                   aria-label="Divideix la línia"
                   type="button"
                   @click.prevent="
-                    splitSubExpense(phase, props.row, phi, props.index)
+                    splitSubExpense(phase, props.row, phi, lineIndex(phase, 'expenses', props))
                   "
                   :disabled="!editable"
                 >
@@ -720,7 +720,7 @@
                   aria-label="Esborra la línia"
                   type="button"
                   :disabled="props.row.paid || !editable"
-                  @click.prevent="removeSubExpense(phase, props.row, props.index)"
+                  @click.prevent="removeSubExpense(phase, props.row, lineIndex(phase, 'expenses', props))"
                 >
                   <b-icon icon="trash-can" size="is-small" />
                 </button>                
@@ -766,7 +766,7 @@
                   :class="docTagClass(props.row.invoice)"
                   :disabled="!editable"
                   @click="
-                    setInvoice('expenses', props.row, props.row, phi, props.index)
+                    setInvoice('expenses', props.row, props.row, phi, lineIndex(phase, 'expenses', props))
                   "
                   >F {{ props.row.invoice.code }}
                   <b-icon
@@ -788,7 +788,7 @@
                   :title="docTagTitle(props.row.grant, 'expenses')"
                   :class="docTagClass(props.row.grant)"
                   @click="
-                    setInvoice('expenses', props.row, props.row, phi, props.index)
+                    setInvoice('expenses', props.row, props.row, phi, lineIndex(phase, 'expenses', props))
                   "
                   >S {{ props.row.grant.code }}
                   <b-icon
@@ -810,7 +810,7 @@
                   :title="docTagTitle(props.row.expense, 'expenses')"
                   :class="docTagClass(props.row.expense)"
                   @click="
-                    setInvoice('expenses', props.row, props.row, phi, props.index)
+                    setInvoice('expenses', props.row, props.row, phi, lineIndex(phase, 'expenses', props))
                   "
                   >D {{ props.row.expense.code }}
                   <b-icon
@@ -836,7 +836,7 @@
                     props.row.assign === true ? 'doc-assigned' : 'doc-assign'
                   "
                   @click="
-                    setInvoice('expenses', props.row, subphase, phi, props.index)
+                    setInvoice('expenses', props.row, subphase, phi, lineIndex(phase, 'expenses', props))
                   "
                   >{{
                     props.row.assign === true ? "Assignat" : "Assignar"
@@ -1713,7 +1713,10 @@ export default {
     removeSubPhase(phase, subphase, j) {
       this.needsUpdate = true;
       this.deletedIncomes.push(subphase.id);
-      phase.incomes = phase.incomes.filter((s, i) => i !== j);
+      // in place: b-table copies a replaced array and then misses the lines
+      // added to the new one until the project is saved (issues/488)
+      const k = phase.incomes.indexOf(subphase);
+      phase.incomes.splice(k >= 0 ? k : j, 1);
       // Update warning fields only in assignment mode
       if ((this.mode === 'incomes' || this.mode === 'expenses') && this.documentId) {
         this.updateWarningFields();
@@ -1729,7 +1732,10 @@ export default {
     removeSubExpense(phase, subphase, j) {
       this.needsUpdate = true;
       this.deletedExpenses.push(subphase.id);
-      phase.expenses = phase.expenses.filter((s, i) => i !== j);
+      // in place: b-table copies a replaced array and then misses the lines
+      // added to the new one until the project is saved (issues/488)
+      const k = phase.expenses.indexOf(subphase);
+      phase.expenses.splice(k >= 0 ? k : j, 1);
       // Update warning fields only in assignment mode
       if ((this.mode === 'incomes' || this.mode === 'expenses') && this.documentId) {
         this.updateWarningFields();
@@ -1745,6 +1751,12 @@ export default {
 
     linesPaginated(phase, kind) {
       return this.isPaginated && (phase[kind] || []).length > 10;
+    },
+    // The line's index in the phase: the table's row index restarts at 0 on
+    // every page, so on page 2 it pointed at a line of page 1 (issues/488)
+    lineIndex(phase, kind, props) {
+      const k = (phase[kind] || []).indexOf(props.row);
+      return k >= 0 ? k : props.index;
     },
     linePage(phase, kind) {
       return (this.linePages.get(phase) || {})[kind] || 1;
