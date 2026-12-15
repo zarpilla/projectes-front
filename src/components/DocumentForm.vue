@@ -222,6 +222,16 @@
       <div class="columns">
         <div class="column is-full">
           <!-- <pre>{{form}}</pre> -->
+          <!-- from the invoice inbox (issues/493): the e-mail it came in -->
+          <div v-if="inboxItem" class="notification is-info is-light inbox-note">
+            <b-icon icon="email-arrow-right-outline" custom-size="default" />
+            <span>
+              <b>De la safata de factures:</b> correu de {{ inboxItem.from_email }}<span v-if="inboxItem.subject">, «{{ inboxItem.subject }}»</span>.
+              El fitxer ja hi és adjunt; revisa les dades i assigna la factura a una línia del projecte abans de desar.
+              <span v-if="inboxItem.parse_error" class="has-text-danger"><br>{{ inboxItem.parse_error }}</span>
+              <span v-if="inboxItem.project_code && !inboxItem.project"><br>No s'ha trobat el projecte «{{ inboxItem.project_code }}» del correu.</span>
+            </span>
+          </div>
           <div v-if="entity === 'emitted-invoice' && form.state === 'real'" class="notification is-info lock-note">
             <b-icon icon="lock-outline" custom-size="default" />
             <span><b>Factura emesa:</b> la clienta, la sèrie, les dates, les línies i les notes visibles ja no es poden canviar. Per corregir-les, anul·la-la i crea'n una de rectificativa. El mètode de cobrament sí que es pot canviar, per exemple si el cobrament arriba a un altre compte.</span>
@@ -921,7 +931,7 @@
               :face="form.face_queue"
             />
             <card-component v-if="type !== 'payrolls'" class="tile is-child" title="Adjunts">
-              <p v-if="!form.id" class="has-text-muted side-hint">Els adjunts es poden afegir un cop desat el document.</p>
+              <p v-if="!form.id && !(form.documents && form.documents.length)" class="has-text-muted side-hint">Els adjunts es poden afegir un cop desat el document.</p>
             <attachments-table
               v-if="!editingDocuments && form.documents && form.documents.length"
               :documents="form.documents"
@@ -1286,6 +1296,8 @@ export default {
       invoiceMatchedContact: null,
       invoiceCreateVendor: false,
       invoiceCreatingVendor: false,
+      // the invoice inbox item this new invoice comes from (issues/493)
+      inboxItem: null,
       toReal: false,
       exitAfterSave: false,
       minEmittedDate: moment()
@@ -1996,6 +2008,10 @@ export default {
           });
         }
 
+        if (this.type === "received-invoices" && this.$route.query.safata) {
+          await this.loadInboxItem(this.$route.query.safata);
+        }
+
         this.isLoading = false;
       }
     },
@@ -2316,6 +2332,10 @@ export default {
 
           if (this.shouldSaveProject && !this.dietWorker) {
             await this.updateProjectPhases(newProject.data.id, projects);
+          }
+
+          if (this.inboxItem) {
+            await this.markInboxItemDone(newProject.data.id);
           }
 
           this.numberEditable = false;
@@ -3421,6 +3441,46 @@ export default {
         this.isParsingInvoice = false;
       }
     },
+    // «Revisa» on the invoice inbox (issues/493): what the parser read, the
+    // vendor and project it suggested and the file, as if the PDF had been
+    // picked with «Omple dades a partir de PDF o foto».
+    async loadInboxItem(id) {
+      let item;
+      try {
+        item = (await service({ requiresAuth: true }).get(`invoice-inboxes/${id}?populate=*`)).data;
+        if (item && item.data) item = item.data;
+      } catch (error) {
+        console.error("Inbox item", error);
+        this.$buefy.snackbar.open({ message: "No s'ha trobat la factura de la safata", type: "is-danger", queue: false });
+        return;
+      }
+      if (!item || item.state !== "pending") {
+        this.$buefy.snackbar.open({ message: "Aquesta factura de la safata ja s'ha revisat", type: "is-warning", queue: false });
+        return;
+      }
+      this.inboxItem = item;
+      if (item.file) this.form.documents = [item.file];
+      if (item.project) await this.projectSelected(item.project);
+      const parsed = item.parsed;
+      if (parsed) {
+        this.parsedInvoice = parsed;
+        const suggested = item.contact && this.clients.find(c => c.id === item.contact.id);
+        this.invoiceMatchedContact = suggested || matchVendorContact(this.clients, parsed);
+        this.invoiceCreateVendor = !this.invoiceMatchedContact;
+        this.isInvoiceModalActive = true;
+      }
+    },
+    async markInboxItemDone(invoiceId) {
+      try {
+        await service({ requiresAuth: true }).put(`invoice-inboxes/${this.inboxItem.id}`, {
+          state: "done",
+          received_invoice: invoiceId
+        });
+      } catch (error) {
+        console.error("Inbox item done", error);
+      }
+      this.inboxItem = null;
+    },
     closeInvoiceModal() {
       this.isInvoiceModalActive = false;
     },
@@ -3522,6 +3582,12 @@ export default {
 }
 .document-form > .section.is-main-section {
   flex: 1;
+}
+.inbox-note {
+  display: flex;
+  align-items: flex-start;
+  gap: .625rem;
+  font-size: .875rem;
 }
 .lock-note {
   display: flex;

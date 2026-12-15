@@ -96,6 +96,9 @@
       :data="emittedCSV" name="despeses">
         <b-button title="Exporta dades" icon-left="download">Exporta</b-button>
       </download-excel>
+      <!-- invoices sent by e-mail, waiting for review (issues/493) -->
+      <b-button v-if="!worker" tag="router-link" to="/safata-factures" icon-left="inbox-arrow-down-outline"
+        :type="inboxPending ? 'is-warning' : null">Safata{{ inboxPending ? ` (${inboxPending})` : "" }}</b-button>
       <b-button @click="navNewDiet" icon-left="plus">Nova dieta</b-button>
       <!-- a worker enters only her own diets (issues/476) -->
       <b-button v-if="!worker" @click="navNewExpense" icon-left="plus">Nova despesa</b-button>
@@ -253,6 +256,8 @@ export default {
       isLoading: false,
       // a worker: only her own diets, no budget-line assignment (issues/476)
       worker: isHoursWorker(storedPermissions()),
+      // invoices of the e-mail inbox still to review (issues/493)
+      inboxPending: 0,
       years: [],
       projects: [],
       treasury: [],
@@ -318,8 +323,18 @@ export default {
   },
   async mounted() {
     this.getData();
+    this.countInbox();
   },
   methods: {
+    async countInbox() {
+      if (this.worker) return;
+      try {
+        const rows = (await service({ requiresAuth: true }).get("invoice-inboxes?_limit=-1&_where[state]=pending&fields[0]=id")).data;
+        this.inboxPending = (Array.isArray(rows) ? rows : (rows && rows.data) || []).length;
+      } catch (error) {
+        this.inboxPending = 0;
+      }
+    },
     // collected or paid in several goes (issues/412)
     isPartiallyPaid,
     pendingAmount,
