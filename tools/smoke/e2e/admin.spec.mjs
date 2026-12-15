@@ -78,11 +78,15 @@ test('an hours-only user sees only the hours screens', async ({ browser }) => {
     // match the end of the href: «/dedicacio» (the app is served at the root of the site)
     await expect(aside.locator('a[href$="/dedicacio"]')).toBeVisible()
     await expect(aside.locator('a[href$="/registre-jornades"]')).toBeVisible()
-    for (const hidden of ['/projectes', '/contactes', '/factures-emeses', '/tresoreria', '/administracio/usuaries']) {
+    // and, in Diners, only Despeses: for their own diets (issues/476)
+    await expect(aside.locator('a[href$="/factures-rebudes"]')).toBeVisible()
+    for (const hidden of [
+      '/projectes', '/contactes', '/factures-emeses', '/bestretes', '/iva', '/irpf', '/tresoreria', '/pressupostos',
+      '/administracio/usuaries'
+    ]) {
       await expect(aside.locator(`a[href$="${hidden}"]`), hidden).toHaveCount(0)
     }
     const headers = (await aside.locator('.menu-label').allTextContents()).map(t => t.trim().toUpperCase())
-    expect(headers).not.toContain('DINERS')
     expect(headers).not.toContain('ADMINISTRACIÓ')
 
     // admin screens send them to their landing page: the hours (issues/121)

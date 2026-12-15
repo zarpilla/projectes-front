@@ -84,10 +84,15 @@ async function fillDate (input, text) {
   await input.press('Tab')
 }
 
-// fills «Entrada festiu» (opened with «Festiu»): dates d/m/yyyy, the type as offered
-async function fillFestive ({ from, to, person, type }) {
-  await button('Festiu').click()
-  const box = modal('Entrada festiu')
+// Vacances, Lliure Elecció… are absences, entered with «Absència» (issues/477)
+const ABSENCE = { button: 'Absència', title: 'Entrada absència' }
+const FESTIVE = { button: 'Festiu', title: 'Entrada festiu' }
+
+// fills «Entrada festiu» (opened with «Festiu») or «Entrada absència» (opened
+// with «Absència»): dates d/m/yyyy, the type as offered
+async function fillFestive ({ from, to, person, type, kind = FESTIVE }) {
+  await button(kind.button).click()
+  const box = modal(kind.title)
   await expect(box).toBeVisible()
   await fillDate(field('Data', box).locator('input'), from)
   if (to) await fillDate(field('Data Final', box).locator('input'), to)
@@ -176,14 +181,14 @@ test('setup: two projects, an hours-only user with work periods and activities i
   await settle()
 })
 
-test('«Festiu» adds a personal absence, shown in the calendar, and refuses a second one that day', async () => {
+test('«Absència» adds a personal absence, shown in the calendar, and refuses a second one that day', async () => {
   test.skip(!state.user, 'needs the user')
   await visit('/dedicacio')
   await pickPerson(USER.username)
   await showDates('1/3/2025', '31/3/2025')
   await expect(dayCell('2025-03-10')).toContainText(PROJECT_A)
 
-  let box = await fillFestive({ from: '12/3/2025', person: USER.username, type: 'Vacances' })
+  let box = await fillFestive({ from: '12/3/2025', person: USER.username, type: 'Vacances', kind: ABSENCE })
   await button("D'acord", box).click()
   await expectSnackbar('Guardat')
   await expect(box).toBeHidden()
@@ -193,7 +198,7 @@ test('«Festiu» adds a personal absence, shown in the calendar, and refuses a s
   expect(saved.map(f => [f.date, f.festive_type?.name])).toEqual([[VACATION_DAY, 'Vacances']])
 
   // the same person and day again: refused, the modal stays open (issues/246)
-  box = await fillFestive({ from: '12/3/2025', person: USER.username, type: 'Vacances' })
+  box = await fillFestive({ from: '12/3/2025', person: USER.username, type: 'Vacances', kind: ABSENCE })
   await button("D'acord", box).click()
   await expectSnackbar("Aquest dia ja hi ha un festiu d'aquesta persona")
   await expect(box).toBeVisible()
@@ -202,16 +207,16 @@ test('«Festiu» adds a personal absence, shown in the calendar, and refuses a s
   expect(await myFestives()).toHaveLength(1)
 })
 
-test('a range of festives skips the weekend, and one can be deleted from the calendar', async () => {
+test('a range of absence days skips the weekend, and one can be deleted from the calendar', async () => {
   test.skip(!state.user, 'needs the user')
   // a fresh view: the modal was closed without saving (see the known bug below)
   await visit('/dedicacio')
   await pickPerson(USER.username)
   await showDates('1/3/2025', '31/3/2025')
   // Thursday to Monday: 13, 14 and 17
-  const box = await fillFestive({ from: '13/3/2025', to: '17/3/2025', person: USER.username, type: 'Lliure Elecció' })
+  const box = await fillFestive({ from: '13/3/2025', to: '17/3/2025', person: USER.username, type: 'Lliure Elecció', kind: ABSENCE })
   await button("D'acord", box).click()
-  await confirmDialog('estàs a punt de crear 3 festius')
+  await confirmDialog("estàs a punt de crear 3 dies d'absència")
   await expectSnackbar('Guardat')
   await settle()
   const free = async () => (await myFestives()).filter(f => f.festive_type?.name === 'Lliure Elecció').map(f => f.date).sort()
@@ -221,7 +226,8 @@ test('a range of festives skips the weekend, and one can be deleted from the cal
 
   // open the one of the 14th and delete it
   await dayCell('2025-03-14').locator('.day-entries span span', { hasText: 'Lliure Elecció' }).click()
-  const edit = modal('Entrada festiu')
+  // an absence entered before opens as an absence (issues/477)
+  const edit = modal(ABSENCE.title)
   await expect(edit).toBeVisible()
   await button('Esborra', edit).click()
   await page.locator('.modal.is-active').last().locator('.modal-card-foot .button.is-danger').click()
@@ -329,8 +335,12 @@ test('«Hores anuals» counts the same days, the festives against their maximums
 
   const conveni = state.workingHours * 1947 / 259 / 8
   expect(parseNumber(await kpi('Màxim del conveni').locator('b').innerText())).toBeCloseTo(conveni, 2)
-  // the vacation days by month
-  await expect(page.locator('.annual-table tr', { hasText: 'Març' }).locator('.day-chip')).toHaveText(['12'])
+  // «Calendari de l'any» (issues/479): the vacation day coloured in its month,
+  // named in the day's title and counted in the legend
+  const march = page.locator('.calendar-grid tbody tr', { has: page.locator('th', { hasText: /^\s*Març\s*$/ }) })
+  await expect(march.locator('td.is-festive .day-number')).toHaveText(['12'])
+  await expect(march.locator('td.is-festive')).toHaveAttribute('title', /Vacances/)
+  await expect(page.locator('.calendar-legend .legend-item', { hasText: 'Vacances' })).toContainText('1 dia')
 })
 
 test('the person, date and project filters narrow #/dedicacio, and «Exporta» downloads what is listed', async () => {
