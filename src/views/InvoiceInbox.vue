@@ -32,7 +32,7 @@
         </div>
       </div>
 
-      <b-tabs v-model="tab" class="inbox-tabs" @input="load">
+      <b-tabs v-model="tab" class="inbox-tabs">
         <b-tab-item :label="`Pendents${counts.pending ? ` (${counts.pending})` : ''}`" value="pending" />
         <b-tab-item label="Revisades" value="done" />
         <b-tab-item label="Descartades" value="discarded" />
@@ -164,6 +164,12 @@ export default {
         done: "Encara no s'ha revisat cap factura de la safata.",
         discarded: "No s'ha descartat cap factura."
       }[this.tab];
+    }
+  },
+  watch: {
+    // Buefy's tabs (Vue 3) emit update:modelValue, never input: reload on the model
+    tab() {
+      this.load();
     }
   },
   async mounted() {
