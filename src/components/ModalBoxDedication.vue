@@ -1,15 +1,32 @@
 <template>
-  <b-modal v-model="isModalActive" has-modal-card @cancel="cancel">
-    <div class="modal-card modal-card-dedication">
+  <!-- A dialog, or with `panel` a side panel next to the calendar: the same
+       fields on every view of «Hores» (issues/492). With `slot-times` it edits
+       a slot of the workday register: Entrada / Sortida instead of Hores. -->
+  <component
+    :is="panel ? 'div' : 'b-modal'"
+    v-if="!panel || isActive"
+    v-bind="shellAttrs"
+    v-on="shellListeners"
+  >
+    <div class="modal-card-dedication" :class="panel ? 'dedication-panel' : 'modal-card'">
       <header class="modal-card-head">
         <div>
-          <p class="modal-card-title">Entrada hores</p>
+          <p class="modal-card-title">{{ title || "Entrada hores" }}</p>
           <p v-if="headSubtitle" class="dedication-sub">{{ headSubtitle }}</p>
         </div>
+        <button v-if="panel" type="button" class="delete" aria-label="Tanca" @click="cancel" />
       </header>
       <form @submit.prevent="submit">
         <section class="modal-card-body a-form dedication-form">
-          <b-field label="Data" horizontal class="is-half">
+          <template v-if="slotTimes">
+            <b-field label="Entrada" class="is-half">
+              <input v-model="form.hour_in" class="input" type="time" step="60" aria-label="Entrada">
+            </b-field>
+            <b-field label="Sortida" class="is-half">
+              <input v-model="form.hour_out" class="input" type="time" step="60" aria-label="Sortida">
+            </b-field>
+          </template>
+          <b-field v-if="!slotTimes" label="Data" :horizontal="!panel" class="is-half">
             <b-datepicker
               v-model="form.date"
               :show-week-number="false"
@@ -21,7 +38,7 @@
             >
             </b-datepicker>
           </b-field>
-          <b-field label="Hores" v-if="counter === null" horizontal class="is-half">
+          <b-field label="Hores" v-if="counter === null && !slotTimes" :horizontal="!panel" class="is-half">
             <b-field>
               <b-input
                 v-if="counter === null"
@@ -52,22 +69,22 @@
               />
             </b-field>
           </b-field>
-          <b-field label="Projecte" horizontal>
+          <b-field label="Projecte" :horizontal="!panel">
             <b-autocomplete
+              ref="projectInput"
               v-model="projectNameSearch"
-              placeholder="Projecte"
+              :placeholder="slotTimes ? 'Sense projecte' : 'Projecte'"
               :keep-first="false"
               :open-on-focus="true"
               :data="filteredProjects"
               field="name"
               @select="option => (form.project = option ? option.id : null)"
               @update:model-value="projectChanged()"
-              :disabled="form.id > 0"
               :clearable="true"
             >
             </b-autocomplete>
           </b-field>
-          <b-field v-if="canPickPerson" label="Persona" horizontal>
+          <b-field v-if="canPickPerson && !slotTimes" label="Persona" :horizontal="!panel">
             <b-autocomplete
               v-model="userNameSearch"
               placeholder="Persona"
@@ -84,7 +101,7 @@
             >
             </b-autocomplete>
           </b-field>
-          <b-field label="Descripció" horizontal>
+          <b-field label="Descripció" :horizontal="!panel">
             <b-field>
               <b-input
                 v-model="form.description"
@@ -96,8 +113,8 @@
           <b-field
             label="Tipus dedicació"
             class="has-check"
-            horizontal
-            v-if="!isLoading1 && dedicationTypes && hasDedications"
+            :horizontal="!panel"
+            v-if="!isLoading1 && dedicationTypes && hasDedications && (!slotTimes || form.project)"
           >
             <radio-picker
               v-model="form.dedication_type"
@@ -107,8 +124,8 @@
           <b-field
             label="Funció"
             class="has-check"
-            horizontal
-            v-if="!isLoading2 && activityTypes && hasActivities"
+            :horizontal="!panel"
+            v-if="!isLoading2 && activityTypes && hasActivities && (!slotTimes || form.project)"
           >
             <radio-picker
               v-model="form.activity_type"
@@ -119,8 +136,8 @@
           <b-field
             label="Tasca"
             class="has-check"
-            horizontal
-            v-if="!isLoading2 && hasTasks"
+            :horizontal="!panel"
+            v-if="!isLoading2 && hasTasks && (!slotTimes || form.project)"
           >
             <radio-picker
               v-model="form.task"
@@ -137,6 +154,7 @@
                 </div>
               </b-field>
             </b-field> -->
+          <p v-if="note || slotNote" class="dedication-note">{{ note || slotNote }}</p>
         </section>
         <footer class="modal-card-foot">
           <button
@@ -148,7 +166,7 @@
             Cancel·la
           </button>
           <button
-            v-if="form.id > 0"
+            v-if="canDelete"
             class="button is-danger"
             type="button"
             @click="trashModal(form)"
@@ -160,9 +178,9 @@
             class="button is-primary"
             :class="{ 'is-loading': saving }"
             :disabled="!enabled || saving"
-            native-type="submit"
+            type="submit"
           >
-            D'acord
+            {{ panel ? "Desa" : "D'acord" }}
           </button>
 
           <button
@@ -194,9 +212,6 @@
         </footer>
       </form>
     </div>
-    <!-- <div>
-      {{ dedicationObject }}
-    </div> -->
 
     <modal-box
       :is-active="isDeleteModalActive"
@@ -204,7 +219,7 @@
       @confirm="trashConfirm"
       @cancel="trashCancel"
     />
-  </b-modal>
+  </component>
 </template>
 
 <script>
@@ -250,6 +265,25 @@ export default {
     saving: {
       type: Boolean,
       default: false
+    },
+    // a side panel instead of a dialog (issues/492)
+    panel: {
+      type: Boolean,
+      default: false
+    },
+    // a slot of the workday register: Entrada / Sortida, project optional
+    slotTimes: {
+      type: Boolean,
+      default: false
+    },
+    title: {
+      type: String,
+      default: ""
+    },
+    // a line under the fields (what the slot counts)
+    note: {
+      type: String,
+      default: ""
     }
   },
   data() {
@@ -270,7 +304,10 @@ export default {
         dedication_type: null,
         activity_type: null,
         counter: null,
-        uid_ical: null
+        uid_ical: null,
+        slotId: null,
+        hour_in: "",
+        hour_out: ""
       },
       // projects: [],
       dedicationTypes: {},
@@ -295,7 +332,36 @@ export default {
       return parts.join(" · ");
     },
     ...mapState(useMainStore, ["userName"]),
+    shellAttrs() {
+      return this.panel
+        ? { role: "region", "aria-label": this.title || "Entrada hores" }
+        : { modelValue: this.isModalActive, hasModalCard: true };
+    },
+    shellListeners() {
+      return this.panel
+        ? {}
+        : { "update:modelValue": v => (this.isModalActive = v), cancel: this.cancel };
+    },
+    // what a slot counts, from its times and project
+    slotNote() {
+      if (!this.slotTimes) return "";
+      const [ih, im] = String(this.form.hour_in || "").split(":").map(Number);
+      const [oh, om] = String(this.form.hour_out || "").split(":").map(Number);
+      if (!this.form.hour_in || Number.isNaN(ih)) return "";
+      if (!this.form.hour_out || Number.isNaN(oh)) return "Sense sortida: la franja és oberta.";
+      const minutes = oh * 60 + om - (ih * 60 + im);
+      if (minutes <= 0) return "La sortida ha de ser després de l'entrada.";
+      const project = this.projects.find(p => p.id === this.form.project);
+      if (project) return `Compta ${formatNumber(minutes / 60, 2, 0)} h a «${project.name}» aquest dia.`;
+      const h = Math.floor(minutes / 60);
+      const m = String(minutes % 60).padStart(2, "0");
+      return `${h} h ${m} fitxades sense projecte: tria'n un perquè comptin com a hores dedicades. Si només n'hi va una part, ajusta l'entrada i la sortida.`;
+    },
+    canDelete() {
+      return this.form.id > 0 || (this.slotTimes && !!this.form.slotId);
+    },
     enabled() {
+      if (this.slotTimes) return !!this.form.hour_in;
       return (
         this.form.project &&
         this.form.hours &&
@@ -314,16 +380,15 @@ export default {
       });
     },
     filteredProjects() {
-      // active & not mother
-      const projects = this.form.id
-        ? this.projects
-        : this.projects
-            .filter(
-              p =>
-                p.project_state &&
-                p.project_state.can_assign_activities === true
-            )
-            .filter(p => !p.is_mother);
+      // active & not mother; an entry keeps its own project in the list. The
+      // project of saved hours can be changed now (it was locked since 2021:
+      // the backend refreshes both projects' totals, issues/492)
+      const own = this.dedicationObject && this.dedicationObject.project && this.dedicationObject.project.id;
+      const projects = this.projects.filter(
+        p =>
+          p.id === own ||
+          (p.project_state && p.project_state.can_assign_activities === true && !p.is_mother)
+      );
       return projects.filter(option => {
         return (
           option.name
@@ -350,7 +415,9 @@ export default {
         this.cancel();
       }
     },
-    dedicationObject(newValue) {
+    // the panel stays open while another entry is clicked
+    dedicationObject() {
+      if (this.panel && this.isActive) this.show();
     }
   },
   methods: {
@@ -385,6 +452,9 @@ export default {
           : null;
         this.form.uid_ical = this.dedicationObject.uid_ical;
         this.form.id = this.dedicationObject.id;
+        this.form.slotId = this.dedicationObject.slotId || null;
+        this.form.hour_in = this.dedicationObject.hour_in || "";
+        this.form.hour_out = this.dedicationObject.hour_out || "";
         this.userNameSearch = this.dedicationObject.users_permissions_user
           ? this.dedicationObject.users_permissions_user.username
           : "";
@@ -410,6 +480,9 @@ export default {
         this.userNameSearch = "";
         this.projectNameSearch = "";
         this.form.id = 0;
+        this.form.slotId = null;
+        this.form.hour_in = "";
+        this.form.hour_out = "";
 
         this.form.counter = null;
 
@@ -488,10 +561,14 @@ export default {
       if (this.form.project) {
         this.isLoading2 = true;
         const project = this.projects.find(p => p.id === this.form.project);
+        if (!project) {
+          this.isLoading2 = false;
+          return;
+        }
 
         this.activityTypes = {};
         this.hasActivities = false;
-        project.global_activity_types.forEach(a => {
+        (project.global_activity_types || []).forEach(a => {
           this.activityTypes[a.id] = a.name;
           this.hasActivities = true;
         });
@@ -600,6 +677,83 @@ export default {
   margin-top: .125rem;
   font-size: .875rem;
   color: var(--a-muted);
+}
+.modal-card-dedication .dedication-note {
+  grid-column: 1 / -1;
+  padding: .5rem .75rem;
+  border-radius: 8px;
+  background: var(--a-accent-soft);
+  font-size: .8125rem;
+}
+/* the side panel (issues/492): next to the calendar, labels on top, one column */
+.dedication-panel {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  padding: 1rem 1.125rem;
+  background: var(--a-surface);
+  border: 1px solid var(--a-line);
+  border-radius: 12px;
+}
+.dedication-panel .modal-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.dedication-panel .modal-card-title {
+  font-size: 1rem;
+  font-weight: 800;
+}
+.dedication-panel .modal-card-body {
+  padding: 0;
+  max-height: none;
+  overflow: visible;
+}
+.dedication-panel .dedication-form {
+  display: grid;
+  /* the date needs more room than the hours */
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: .75rem;
+}
+.dedication-panel .dedication-form > .field:not(.is-half) {
+  grid-column: 1 / -1;
+}
+.dedication-panel .modal-card-foot {
+  padding: .75rem 0 0;
+  background: none;
+  border: 0;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+/* Desa first, as on the grid; Esborra an outlined red button */
+.dedication-panel .modal-card-foot .button {
+  margin: 0;
+  padding-inline: .875rem;
+}
+/* long option names (H3 aliances, prospecció i capacitats) wrap in the panel */
+.dedication-panel .field.has-check label,
+.dedication-panel .field.has-check .control-label {
+  white-space: normal;
+  min-width: 0;
+}
+.dedication-panel .field.has-check .field-body,
+.dedication-panel .field.has-check .control {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.dedication-panel .modal-card-foot .button.is-primary {
+  order: -1;
+}
+.dedication-panel .modal-card-foot .button.is-danger {
+  margin-left: auto;
+  background: var(--a-surface);
+  border: 1px solid currentColor;
+  color: var(--a-neg, #b91c1c);
 }
 @media screen and (max-width: 768px) {
   .modal-card-dedication .dedication-form > .field.is-half {

@@ -71,21 +71,15 @@ describe('Hores, week view (issues/492)', () => {
     const w = await open()
     const free = w.vm.allBlocks.find(b => b.id === 1)
     w.vm.select(free)
-    w.vm.form.in = '10:00'
-    w.vm.form.out = '12:00'
-    w.vm.form.project = 4
-    await w.vm.saveForm()
-    expect(post).toHaveBeenCalledWith('activities', expect.objectContaining({ hours: 2, project: 4, date: '2026-07-20', users_permissions_user: 5 }))
+    await w.vm.saveForm({ hour_in: '10:00', hour_out: '12:00', project: 4, description: '', dedication_type: 2 })
+    expect(post).toHaveBeenCalledWith('activities', expect.objectContaining({ hours: 2, project: 4, date: '2026-07-20', users_permissions_user: 5, dedication_type: 2 }))
     expect(put).toHaveBeenCalledWith('workday-logs/1', expect.objectContaining({ hour_in: '10:00:00.000', hour_out: '12:00:00.000', activity: 900 }))
   })
 
   it('a project for part of the free time leaves the rest clocked without one', async () => {
     const w = await open()
     w.vm.select(w.vm.allBlocks.find(b => b.id === 1))
-    w.vm.form.in = '10:00'
-    w.vm.form.out = '12:00'
-    w.vm.form.project = 4
-    await w.vm.saveForm()
+    await w.vm.saveForm({ hour_in: '10:00', hour_out: '12:00', project: 4 })
     const freeCreated = post.mock.calls.filter(([url, data]) => url === 'workday-logs' && data.activity === null).map(([, d]) => [d.hour_in, d.hour_out])
     expect(freeCreated).toEqual([['08:00:00.000', '10:00:00.000'], ['12:00:00.000', '16:00:00.000']])
   })
@@ -105,17 +99,28 @@ describe('Hores, week view (issues/492)', () => {
     expect(post).not.toHaveBeenCalled()
     expect(w.vm.selected.draft).toBe(true)
     expect(w.text()).toContain('Nova franja')
-    w.vm.form.project = 3
-    await w.vm.saveForm()
+    await w.vm.saveForm({ hour_in: '10:00', hour_out: '11:00', project: 3 })
     expect(post).toHaveBeenCalledWith('workday-logs', expect.objectContaining({ date: '2026-07-22', hour_in: '10:00:00.000', hour_out: '11:00:00.000' }))
+  })
+
+  it('a slot opens in the same panel as Mes, with its times and its project', async () => {
+    const w = await open()
+    w.vm.select(w.vm.allBlocks.find(b => b.id === 2))
+    await flushPromises()
+    const panel = w.findComponent({ name: 'ModalBoxDedication' })
+    expect(panel.props('slotTimes')).toBe(true)
+    expect(panel.vm.form.hour_in).toBe('09:00')
+    expect(panel.vm.form.hour_out).toBe('11:00')
+    expect(panel.vm.form.project).toBe(3)
+    expect(panel.vm.form.description).toBe('Fitxes')
+    expect(panel.text()).toContain('Compta 2 h a «Web» aquest dia.')
   })
 
   it('refuses an exit before the entry', async () => {
     const w = await open()
     const toast = vi.spyOn(w.vm.$buefy.toast, 'open').mockImplementation(() => {})
     w.vm.select(w.vm.allBlocks[1])
-    w.vm.form.out = '08:00'
-    await w.vm.saveForm()
+    await w.vm.saveForm({ hour_in: '09:00', hour_out: '08:00', project: 3 })
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ type: 'is-danger' }))
     expect(put).not.toHaveBeenCalled()
   })

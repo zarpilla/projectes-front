@@ -183,6 +183,10 @@ export default {
     },
     saveProject () {
       const slot = { ...this.slotOf(this.open), project: this.form.project, description: this.form.description }
+      // a new activity takes the project's default Tipus dedicació, as in the form
+      const project = this.projects.find(p => p.id === this.form.project)
+      const preset = project && project.default_dedication_type
+      if (!slot.activityId && preset) slot.dedication_type = preset.id || preset
       return this.run(async api => {
         await saveSlot(api, slot)
         if (this.$refs.dropdown) this.$refs.dropdown.toggle()

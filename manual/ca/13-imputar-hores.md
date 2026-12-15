@@ -60,7 +60,8 @@ Tocant una entrada s'obre per canviar-la, i el **+** de cada dia hi afegeix hore
 
 ### 1. Afegir hores
 
-1. Clicar un dia del calendari (o **Afegeix hores**). S'obre la finestra **Entrada hores**.
+1. Clicar un dia del calendari (o **Afegeix hores**). S'obre **Entrada hores**: un panell al costat del
+   calendari (el mateix que a les vistes Setmana i Dia), o una finestra en una pantalla estreta.
 2. Omplir:
 
    | Camp | Què vol dir |
@@ -73,14 +74,14 @@ Tocant una entrada s'obre per canviar-la, i el **+** de cada dia hi afegeix hore
    | **Tipus dedicació** | El tipus de feina. Si el projecte en té un per defecte, ja surt marcat. |
    | **Funció**, **Tasca** | Només surten si el projecte té funcions o tasques: per classificar les hores. |
 
-3. **D'acord**. Surt l'avís **Guardat** i l'entrada apareix al calendari.
+3. **Desa** (a la finestra, **D'acord**). Surt l'avís **Guardat** i l'entrada apareix al calendari.
 
 ![Una entrada nova](img/13-imputar-hores/03-nova.png)
 
 ### 2. Canviar o esborrar unes hores
 
-Clicant una entrada del calendari s'obre la mateixa finestra amb les seves dades: es canvien i es fa **D'acord**,
-o **Esborra** per treure-la.
+Clicant una entrada del calendari s'obre el mateix panell amb les seves dades, i l'entrada queda marcada al
+calendari. Es canvien (també el projecte) i es fa **Desa**, o **Esborra** per treure-la.
 
 ![Editar una entrada](img/13-imputar-hores/02-editar.png)
 
@@ -145,7 +146,7 @@ calendari, ho avisa: *La usuària no te un calendari de tipus iCal definit*.
 demana *Tria una persona, o «Totes», per veure'n les hores*. Comproveu també les dates i el mes del
 calendari.
 
-**No trobo el projecte a la finestra.** Només hi surten els projectes en un estat que admet hores
+**No trobo el projecte al panell.** Només hi surten els projectes en un estat que admet hores
 (normalment, els actius). Si el projecte està tancat, cal parlar amb qui el coordina.
 
 **He imputat hores al projecte que no tocava.** Obriu l'entrada i canvieu-ne el projecte, o feu servir **Mou

@@ -7,7 +7,7 @@
       @cancel="trashCancel"
     />
     <modal-box-dedication
-      :is-active="isModalEditActive"
+      :is-active="isModalEditActive && !usePanel"
       :dedication-object="dedicationObject"
       :projects="projects"
       :users="users"
@@ -131,6 +131,10 @@
       </div>
     </card-component>
 
+    <!-- clicking an entry opens it in a panel at the side, as on the week / day
+         grid (issues/492); a dialog on narrow screens and for an old counter -->
+    <div class="hours-body">
+    <div class="hours-main">
     <p v-if="needsPerson" class="notification is-light">Tria una persona per veure'n les hores.</p>
     <v-calendar
       ref="calendar"
@@ -200,7 +204,7 @@
                 mb-1
                 tag tag-hours
               "
-              :class="[attr.customData ? attr.customData.class : null, { 'is-draggable': isDraggableEntry(attr) }]"
+              :class="[attr.customData ? attr.customData.class : null, { 'is-draggable': isDraggableEntry(attr), 'is-selected': isOpenEntry(attr) }]"
               :style="attr.customData && attr.customData.tint
                 ? { ...attr.customData.tint, borderLeft: '3px solid var(--c)' }
                 : { backgroundColor: attr.customData ? attr.customData.bg_project : 'transparent' }"
@@ -366,6 +370,21 @@
         </table>
       </div>
     </div>
+    </div>
+    <modal-box-dedication
+      panel
+      class="hours-panel"
+      :is-active="isModalEditActive && usePanel"
+      :dedication-object="dedicationObject"
+      :projects="projects"
+      :users="users"
+      :counter="null"
+      :saving="saving"
+      @submit="modalSubmit"
+      @cancel="panelCancel"
+      @delete="modalDelete"
+    />
+    </div>
   </div>
 </template>
 
@@ -396,6 +415,12 @@ import { festiveTaken, festiveRangeDates } from "@/domain/workdayLog.js";
 import { dedicatedHoursFields } from "@/domain/hoursExport.js";
 import { dropAction, copyActivityPayload, HOURS_CLOCK_EVENT } from "@/domain/hoursCalendar.js";
 import { entryColor as entryColorOf, entryTint } from "@/domain/entryColors.js";
+
+// wide enough for the entry panel next to the calendar (issues/492)
+const wideScreen = () =>
+  typeof window !== "undefined" && typeof window.matchMedia === "function"
+    ? window.matchMedia("(min-width: 1100px)").matches
+    : true;
 
 window.setImmediate = window.setTimeout;
 // import WeekCalendar from "./week-calendar.vue"
@@ -504,6 +529,7 @@ export default {
       attributes: [],
       counter: null,
       counterClicked: false,
+      wide: wideScreen(),
       counterDisplayTime: "",
       counterDisplayTimeInHours: "",
       counterInterval: 0,
@@ -522,6 +548,10 @@ export default {
     };
   },
   computed: {
+    // the entry opens in the side panel, not in a dialog
+    usePanel() {
+      return this.wide && !this.counterClicked;
+    },
     // the list under the grid, on a phone
     agenda() {
       return hoursAgenda(this.attributes);
@@ -624,8 +654,10 @@ export default {
   },
   beforeUnmount() {
     window.removeEventListener(HOURS_CLOCK_EVENT, this.getActivities);
+    window.removeEventListener("resize", this.onWideChange);
   },
   async mounted() {
+    window.addEventListener("resize", this.onWideChange);
     // a slot clocked out with a project adds hours (HoursClock, issues/492)
     window.addEventListener(HOURS_CLOCK_EVENT, this.getActivities);
     this.getActivities();
@@ -1120,6 +1152,18 @@ export default {
     modalCancel() {
       this.counterClicked = false;
       this.isModalEditActive = false;
+    },
+    // the panel closes itself when the dialog takes over (an old counter): only
+    // its own close button or Cancel·la closes the entry
+    panelCancel() {
+      if (this.usePanel) this.modalCancel();
+    },
+    isOpenEntry(attr) {
+      const a = attr && attr.customData && attr.customData.a;
+      return !!(this.isModalEditActive && this.usePanel && a && a.id && this.dedicationObject && this.dedicationObject.id === a.id);
+    },
+    onWideChange() {
+      this.wide = wideScreen();
     },
     pageChange(page) {
       // v-calendar 3 re-emits update:pages when it refreshes the same month;
@@ -1987,6 +2031,23 @@ export default {
 .tag-hours {
   cursor: pointer;
   color: #fff;
+}
+.tag-hours.is-selected {
+  box-shadow: 0 0 0 2px var(--a-focus);
+}
+.hours-body {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+.hours-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.hours-panel {
+  flex: 0 0 20rem;
+  position: sticky;
+  top: 1rem;
 }
 /* the entries wrap inside their day: as Bulma tags they kept one line and
    spilled into the next day's cell, which then caught the click (issues/182).

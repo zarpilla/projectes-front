@@ -119,45 +119,22 @@
             </div>
           </div>
 
-          <aside v-if="selected" class="hc-panel" aria-label="Franja seleccionada">
-            <div class="hc-panel-head">
-              <div>
-                <small>{{ selected.draft ? 'Nova franja' : 'Franja' }}</small>
-                <h2>{{ selectedDayLabel }}</h2>
-              </div>
-              <button type="button" class="delete" aria-label="Tanca" @click="selected = null" />
-            </div>
-            <div class="hc-times">
-              <b-field label="Entrada" label-position="on-border">
-                <input v-model="form.in" class="input" type="time" step="60" aria-label="Entrada">
-              </b-field>
-              <b-field label="Sortida" label-position="on-border">
-                <input v-model="form.out" class="input" type="time" step="60" aria-label="Sortida">
-              </b-field>
-            </div>
-            <b-field label="Projecte">
-              <b-autocomplete
-                ref="projectInput"
-                v-model="form.projectSearch"
-                placeholder="Sense projecte"
-                :keep-first="false"
-                :open-on-focus="true"
-                :data="filteredProjects"
-                field="name"
-                :clearable="true"
-                @select="option => (form.project = option ? option.id : null)"
-              />
-            </b-field>
-            <b-field label="Descripció">
-              <b-input v-model="form.description" />
-            </b-field>
-            <p class="hc-panel-note">{{ panelNote }}</p>
-            <div class="hc-panel-actions">
-              <b-button type="is-primary" :loading="saving" @click="saveForm">Desa</b-button>
-              <b-button v-if="selected.draft" :disabled="saving" @click="selected = null">Descarta</b-button>
-              <b-button v-else type="is-danger" outlined :disabled="saving" @click="confirmDelete">Elimina</b-button>
-            </div>
-          </aside>
+          <!-- the same panel as Mes (ModalBoxDedication), with Entrada / Sortida:
+               Projecte, Descripció, Tipus dedicació, Funció, Tasca (issues/492) -->
+          <modal-box-dedication
+            ref="panel"
+            :panel="wide"
+            slot-times
+            class="hc-panel"
+            :is-active="!!selected"
+            :title="selected && selected.draft ? 'Nova franja' : 'Franja'"
+            :dedication-object="panelObject"
+            :projects="projects"
+            :saving="saving"
+            @submit="saveForm"
+            @cancel="selected = null"
+            @delete="deleteSelected"
+          />
         </div>
         <p class="hc-help">
           Arrossega en un espai buit per crear una franja; arrossega una franja per moure-la d'hora o de dia, o estira-la per dalt o per baix.
@@ -178,6 +155,7 @@ import moment from 'moment'
 import TitleBar from '@/components/TitleBar.vue'
 import HoursViewSwitch from '@/components/HoursViewSwitch.vue'
 import LockedPerson from '@/components/LockedPerson.vue'
+import ModalBoxDedication from '@/components/ModalBoxDedication.vue'
 import service from '@/service/index'
 import { findCurrentUser, currentUserId } from '@/domain/currentUser'
 import { canPickPerson, storedPermissions } from '@/domain/routeAccess'
@@ -194,6 +172,10 @@ const WEEK_DAYS_KEY = 'hours-week-days'
 const PX_PER_HOUR = 48
 
 
+// wide enough for the panel next to the grid; else it is a dialog
+const wideScreen = () =>
+  typeof window === 'undefined' || typeof window.matchMedia !== 'function' || window.matchMedia('(min-width: 1100px)').matches
+
 const readWeekDays = () => {
   try {
     return Number(localStorage.getItem(WEEK_DAYS_KEY)) === 7 ? 7 : 5
@@ -204,7 +186,7 @@ const readWeekDays = () => {
 
 export default {
   name: 'HoresCalendari',
-  components: { TitleBar, HoursViewSwitch, LockedPerson },
+  components: { TitleBar, HoursViewSwitch, LockedPerson, ModalBoxDedication },
   props: {
     mode: { type: String, default: 'setmana' }
   },
@@ -228,7 +210,7 @@ export default {
       now: moment(),
       drag: null,
       selected: null,
-      form: { in: '', out: '', project: null, projectSearch: '', description: '' },
+      wide: wideScreen(),
       saving: false,
       loadSeq: 0,
       pxPerHour: PX_PER_HOUR
@@ -258,10 +240,6 @@ export default {
     filteredUsers () {
       const q = (this.userNameSearch || '').toLowerCase()
       return this.users.filter(u => u.username.toLowerCase().includes(q))
-    },
-    filteredProjects () {
-      const q = (this.form.projectSearch || '').toLowerCase()
-      return this.projects.filter(p => (p.name || '').toLowerCase().includes(q)).slice(0, 50)
     },
     allBlocks () {
       return slotBlocks(this.logs, { today: this.today, nowMinutes: this.nowMinutes })
@@ -316,10 +294,8 @@ export default {
           ghost = { label, style: this.boxStyle(drag.current.start, drag.current.end, 0, 1) }
         } else if (this.selected && this.selected.draft && this.selected.date === date) {
           // a new slot not saved yet: it is saved with «Desa» in the panel
-          const s = timeToMinutes(this.form.in)
-          const e = timeToMinutes(this.form.out)
-          const start = s === null ? this.selected.start : s
-          const end = e === null || e <= start ? start + SNAP : e
+          const start = this.selected.start
+          const end = Math.max(this.selected.end, start + SNAP)
           ghost = { label: `Nova franja · ${minutesLabel(start)} – ${minutesLabel(end)}`, style: this.boxStyle(start, end, 0, 1) }
         }
         let counter = null
@@ -365,18 +341,24 @@ export default {
     expectedMinutes () {
       return Math.round(this.dates.reduce((acc, d) => acc + expectedHours(d, this.periods, this.festives), 0) * 60)
     },
-    selectedDayLabel () {
-      return this.selected ? moment(this.selected.date).format('dddd D MMMM') : ''
-    },
-    panelNote () {
-      const s = timeToMinutes(this.form.in)
-      const e = timeToMinutes(this.form.out)
-      if (s === null || e === null) return 'Sense sortida: la franja és oberta.'
-      if (e <= s) return "La sortida ha de ser després de l'entrada."
-      const project = this.projects.find(p => p.id === this.form.project)
-      return project
-        ? `Compta ${this.hoursLabel((e - s) / 60)} h a «${project.name}» aquest dia.`
-        : `${formatDuration(e - s)} fitxades sense projecte: tria'n un perquè comptin com a hores dedicades. Si només n'hi va una part, ajusta l'entrada i la sortida.`
+    // the selected slot as the panel reads an entry: its activity's fields
+    // plus the slot's times (slotId, hour_in, hour_out)
+    panelObject () {
+      const b = this.selected
+      if (!b) return null
+      const activity = b.activity ? this.activityById.get(b.activity.id) || b.activity : null
+      const person = this.users.find(u => u.id === this.user)
+      return {
+        ...(activity || {}),
+        id: activity ? activity.id : 0,
+        slotId: b.id || null,
+        date: b.date,
+        hour_in: minutesLabel(b.start).padStart(5, '0'),
+        hour_out: b.open ? '' : minutesLabel(b.end).padStart(5, '0'),
+        project: b.project ? { id: b.project.id, name: b.project.name } : null,
+        description: activity ? activity.description || '' : '',
+        users_permissions_user: person ? { id: person.id, username: person.username } : { id: this.user }
+      }
     }
   },
   watch: {
@@ -398,6 +380,7 @@ export default {
   async mounted () {
     this.tick = setInterval(() => { this.now = moment() }, 60 * 1000)
     window.addEventListener(HOURS_CLOCK_EVENT, this.clockChanged)
+    window.addEventListener('resize', this.onWideChange)
     service({ requiresAuth: true, cached: true }).get('projects/basic?_limit=-1').then(r => { this.projects = r.data })
     const r = await service({ requiresAuth: true, cached: true }).get('users')
     this.users = r.data.filter(u => !u.hidden)
@@ -412,6 +395,7 @@ export default {
   beforeUnmount () {
     clearInterval(this.tick)
     window.removeEventListener(HOURS_CLOCK_EVENT, this.clockChanged)
+    window.removeEventListener('resize', this.onWideChange)
     this.stopListening()
   },
   methods: {
@@ -602,7 +586,10 @@ export default {
           // nothing is saved until «Desa»: closing the panel drops it
           this.drag = null
           this.select({ id: null, draft: true, date: d.current.date, start: d.current.start, end: d.current.end, open: false, project: null, activity: null })
-          this.$nextTick(() => this.$refs.projectInput && this.$refs.projectInput.focus())
+          this.$nextTick(() => {
+        const input = this.$refs.panel && this.$refs.panel.$refs.projectInput
+        if (input) input.focus()
+      })
         } else if (d.kind === 'place') {
           const id = await placeActivity(api, d.activity, { date: d.current.date, start: d.current.start, user: this.user })
           const length = Math.max(SNAP, Math.round((Number(d.activity.hours) || 0) * 60))
@@ -676,20 +663,14 @@ export default {
 
     // ---- the panel ----
     select (b) {
-      const activity = b.activity ? this.activityById.get(b.activity.id) || b.activity : null
       this.selected = b
-      this.form = {
-        in: minutesLabel(b.start).padStart(5, '0'),
-        out: b.open ? '' : minutesLabel(b.end).padStart(5, '0'),
-        project: b.project ? b.project.id : null,
-        projectSearch: b.project ? b.project.name : '',
-        description: activity ? activity.description || '' : ''
-      }
     },
-    async saveForm () {
+    // form: what the panel sends (hour_in, hour_out, project, description,
+    // dedication_type, activity_type, task)
+    async saveForm (form) {
       const b = this.selected
-      const start = timeToMinutes(this.form.in)
-      const end = timeToMinutes(this.form.out)
+      const start = timeToMinutes(form.hour_in)
+      const end = timeToMinutes(form.hour_out)
       if (start === null || (end !== null && end <= start)) {
         this.$buefy.toast.open({ message: "La sortida ha de ser després de l'entrada", type: 'is-danger', queue: false })
         return
@@ -704,10 +685,13 @@ export default {
           start,
           end,
           user: this.user,
-          project: this.form.project,
-          description: this.form.description
+          project: form.project || null,
+          description: form.description || '',
+          dedication_type: form.dedication_type,
+          activity_type: form.activity_type,
+          task: form.task
         })
-        if (this.form.project && end !== null) {
+        if (form.project && end !== null) {
           await this.carve(api, { date: b.date, start, end, id: r.id })
           // part of clocked time without a project given to one: the rest stays clocked
           if (!b.draft && !b.project && !b.open) await createFreeSlots(api, remainderPieces(b, start, end), { date: b.date, user: this.user })
@@ -723,26 +707,21 @@ export default {
         this.saving = false
       }
     },
-    confirmDelete () {
+    // the panel has asked «Esborrar?» already
+    async deleteSelected () {
       const b = this.selected
-      this.$buefy.dialog.confirm({
-        title: 'Esborrar?',
-        message: b.activity
-          ? "S'esborrarà la franja i les hores dedicades al projecte. No es podrà desfer."
-          : "S'esborrarà la franja. No es podrà desfer.",
-        confirmText: 'Esborra',
-        type: 'is-danger',
-        onConfirm: async () => {
-          try {
-            await deleteSlot(service({ requiresAuth: true }), { id: b.id, activityId: b.activity ? b.activity.id : null })
-            this.selected = null
-            await this.load()
-            this.notifyClock()
-          } catch (error) {
-            this.failed(error)
-          }
-        }
-      })
+      if (!b || !b.id) return
+      try {
+        await deleteSlot(service({ requiresAuth: true }), { id: b.id, activityId: b.activity ? b.activity.id : null })
+        this.selected = null
+        await this.load()
+        this.notifyClock()
+      } catch (error) {
+        this.failed(error)
+      }
+    },
+    onWideChange () {
+      this.wide = wideScreen()
     },
     failed (error) {
       const data = error && error.response && error.response.data
@@ -858,17 +837,6 @@ export default {
 }
 .hc-now { position: absolute; left: 0; right: 0; height: 2px; background: #C2410C; pointer-events: none; z-index: 5; }
 
-.hc-panel {
-  flex: 1 1 17rem; max-width: 21rem; padding: 1rem 1.125rem;
-  display: flex; flex-direction: column; gap: .75rem;
-  background: var(--a-surface); border: 1px solid var(--a-line); border-radius: 12px;
-}
-.hc-panel-head { display: flex; justify-content: space-between; align-items: flex-start; }
-.hc-panel-head small { font-size: .6875rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--a-accent); }
-.hc-panel-head h2 { font-size: 1.0625rem; font-weight: 800; }
-.hc-panel-head h2:first-letter { text-transform: uppercase; }
-.hc-times { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: .5rem; }
-.hc-panel-note { font-size: .8125rem; color: var(--a-fg-2); background: var(--a-accent-soft); border-radius: 8px; padding: .5rem .75rem; }
-.hc-panel-actions { display: flex; gap: .5rem; }
+.hc-panel { flex: 0 0 21rem; max-width: 100%; }
 .hc-help { margin-top: .75rem; font-size: .8125rem; color: var(--a-muted); }
 </style>

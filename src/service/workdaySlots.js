@@ -9,7 +9,7 @@ import { minutesToTime, planCarve, planMerge, clockOutMinutes } from '@/domain/h
 
 /**
  * slot: { id?, date, start, end (minutes), user, project (id|null),
- *         description, activityId (id|null) }
+ *         description, activityId (id|null), dedication_type?, activity_type?, task? }
  * Returns { id, activityId }.
  */
 export async function saveSlot (api, slot) {
@@ -26,6 +26,11 @@ export async function saveSlot (api, slot) {
       users_permissions_user: slot.user,
       project: slot.project,
       description: slot.description || ''
+    }
+    // Tipus dedicació, Funció and Tasca, as in the month view's form; left out
+    // (unchanged) when a drag moves the slot
+    for (const key of ['dedication_type', 'activity_type', 'task']) {
+      if (slot[key] !== undefined) activity[key] = slot[key] || null
     }
     if (activityId) {
       await api.put(`activities/${activityId}`, activity)
