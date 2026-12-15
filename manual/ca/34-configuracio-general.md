@@ -100,8 +100,8 @@ són a **Taules auxiliars › Tarifes de ruta** (vegeu [35](35-taules-auxiliars.
 
 **Opcions**:
 
-- **Omple dades a partir de PDF**: mostra aquest botó a les factures i despeses rebudes. El PDF s'envia a un
-  servei extern per llegir-ne les dades: cal activar-ho només si s'hi confia.
+- **Omple dades a partir de PDF o foto**: mostra aquest botó a les factures i despeses rebudes. El PDF o la foto
+  s'envia a un servei extern per llegir-ne les dades: cal activar-ho només si s'hi confia.
 - **Mostra les tasques al Gantt dels projectes**: a la pestanya **Planificació**, les tasques amb data surten al
   final del Gantt.
 - **Avisos de tasques per correu**: cada matí, un correu a cada persona amb les seves tasques vençudes i les

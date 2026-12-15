@@ -270,7 +270,7 @@
               </div>
               <div v-else class="ro-item"><span class="ro-label">Mètode de cobrament</span><span class="ro-value">{{ paymentMethodName || "—" }}</span></div>
             </div>
-            <!-- PDF invoice parser (Z.ai): for new received invoices/expenses -->
+            <!-- invoice parser (Z.ai), PDF or photo: for new received invoices/expenses -->
             <b-field
               v-if="
                 (type === 'received-invoices' || type === 'received-expenses') &&
@@ -289,16 +289,16 @@
                   :loading="isParsingInvoice"
                   @click="onInvoiceUploadClick"
                 >
-                  Omple dades a partir de PDF
+                  Omple dades a partir de PDF o foto
                 </b-button>
                 <!-- the invoice-parser reads it with an LLM at Z.ai -->
                 <p class="help pdf-parser-notice">
-                  El PDF s'envia a un servei extern (z.ai) per llegir-ne les dades.
+                  El PDF o la foto s'envia a un servei extern (z.ai) per llegir-ne les dades.
                 </p>
                 <input
                   ref="invoicePdfInput"
                   type="file"
-                  accept="application/pdf"
+                  :accept="invoiceFileAccept"
                   class="is-hidden"
                   @change="onInvoicePdfSelected"
                 />
@@ -1203,7 +1203,7 @@ import DocumentHistory from "@/components/DocumentHistory.vue";
 // Services
 import service from "@/service/index";
 import { isHoursWorker, storedPermissions } from "@/domain/routeAccess";
-import { matchVendorContact, newVendorContact, linesFromParsedInvoice, parsedInvoiceWarnings } from "@/service/parsedInvoice.js";
+import { matchVendorContact, newVendorContact, linesFromParsedInvoice, parsedInvoiceWarnings, INVOICE_FILE_ACCEPT, invoiceFileProblem } from "@/service/parsedInvoice.js";
 import getConfig from "@/config";
 import { netDateFollowsPayment, payrollCode, payrollLabel, payrollTotal } from "@/domain/payrollForm";
 import { flexibleBase, isFlexible, payrollIrpf } from "@/domain/flexiblePay";
@@ -1280,6 +1280,7 @@ export default {
       worker: isHoursWorker(storedPermissions()),
       // PDF invoice parser (Z.ai)
       isParsingInvoice: false,
+      invoiceFileAccept: INVOICE_FILE_ACCEPT,
       isInvoiceModalActive: false,
       parsedInvoice: null,
       invoiceMatchedContact: null,
@@ -3361,7 +3362,7 @@ export default {
         }
       });
     },
-    // ===== PDF invoice parser (Z.ai) =====
+    // ===== invoice parser (Z.ai): PDF or photo =====
     onInvoiceUploadClick() {
       // Reset the input so selecting the same file twice still fires `change`.
       if (this.$refs.invoicePdfInput) {
@@ -3373,6 +3374,11 @@ export default {
       const file =
         event && event.target && event.target.files && event.target.files[0];
       if (!file) return;
+      const problem = invoiceFileProblem(file);
+      if (problem) {
+        this.$buefy.snackbar.open({ message: problem, type: "is-warning", queue: false });
+        return;
+      }
 
       this.isParsingInvoice = true;
       this.parsedInvoice = null;
@@ -3404,7 +3410,7 @@ export default {
         const message =
           (error && error.data && error.data.message) ||
           (error && error.message) ||
-          "No s'ha pogut processar la factura PDF.";
+          "No s'ha pogut llegir la factura.";
 
         this.$buefy.snackbar.open({
           message: `Error: ${message}`,

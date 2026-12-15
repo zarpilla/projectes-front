@@ -63,13 +63,17 @@ el botó **Assignar**, que passa a **Assignat** (com a les factures emeses, vege
 
 Les factures rebudes no tenen esborrany: es poden canviar mentre siguin **Modificables**.
 
-### 2. Omplir les dades a partir del PDF
+### 2. Omplir les dades a partir del PDF o d'una foto
 
 En una factura nova, si l'entitat té activada l'opció (**Configuració general › Opcions**, vegeu
-[34](34-configuracio-general.md)), **Omple dades a partir de PDF** llegeix el PDF de la factura i proposa la proveïdora
+[34](34-configuracio-general.md)), **Omple dades a partir de PDF o foto** llegeix la factura i proposa la proveïdora
 (si el NIF coincideix amb un contacte), el número, les dates i les línies. Abans d'aplicar-les, es mostren en
-una finestra per revisar-les. Cal revisar sempre el resultat abans de desar. El PDF s'envia a un servei extern
+una finestra per revisar-les. Cal revisar sempre el resultat abans de desar. El fitxer s'envia a un servei extern
 per llegir-lo.
+
+Llegeix PDFs (també escanejats) i fotos JPG o PNG, per exemple fetes amb el mòbil. La foto ha de ser nítida, amb
+la factura sencera i ben il·luminada: un número borrós es pot llegir malament, i això no sempre es detecta. Les
+fotos HEIC de l'iPhone no es poden llegir directament: des del mòbil, el navegador ja les envia com a JPG.
 
 ### 3. Una factura rebuda
 

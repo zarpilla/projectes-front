@@ -58,6 +58,11 @@ export const CHANGELOG = [
   items: [
     {
       type: "Millores",
+      modules: ["Diners"],
+      text: ["A les factures i despeses rebudes, «Omple dades a partir de PDF o foto» també llegeix fotos fetes amb el mòbil (JPG o PNG) i PDFs escanejats, i ara troba millor la proveïdora, el NIF, la data i els totals quan no es veuen bé."]
+    },
+    {
+      type: "Millores",
       modules: ["Logística"],
       text: ["Un número vermell al costat de «Poblacions i rutes» i de la pestanya ", { to: "/consulta-punt-entrega", label: "Consulta i autorització nou punt d'entrega" }, " compta les consultes de punt d'entrega que encara cal aprovar o rebutjar. No marxa fins que cada consulta s'ha decidit."]
     },

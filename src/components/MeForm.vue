@@ -351,8 +351,8 @@
             <h2>Opcions</h2>
             <label class="option-row">
               <b-checkbox v-model="form.pdf_invoice_parser">
-                <b>Omple dades a partir de PDF</b>
-                <small>Mostra el botó «Omple dades a partir de PDF» a les factures i despeses rebudes. El PDF s'envia a un servei extern per llegir-ne les dades: activa-ho només si hi confieu.</small>
+                <b>Omple dades a partir de PDF o foto</b>
+                <small>Mostra el botó «Omple dades a partir de PDF o foto» a les factures i despeses rebudes. El PDF o la foto s'envia a un servei extern per llegir-ne les dades: activa-ho només si hi confieu.</small>
               </b-checkbox>
             </label>
             <label class="option-row">
@@ -390,7 +390,7 @@
               <b-field label="Directori DIR3: clau" :message="tokenSet.dir3_api_token ? 'Configurada. Deixa-ho buit per mantenir-la.' : 'Sense clau.'">
                 <b-input v-model="tokens.dir3_api_token" type="password" autocomplete="new-password" password-reveal />
               </b-field>
-              <b-field label="Lector de PDF: adreça" message="El servei de «Omple dades a partir de PDF».">
+              <b-field label="Lector de PDF: adreça" message="El servei de «Omple dades a partir de PDF o foto».">
                 <b-input v-model="form.invoice_parser_api_url" placeholder="https://invoice-parser-api.esstrapis.org" />
               </b-field>
               <b-field label="Lector de PDF: clau" :message="tokenSet.invoice_parser_api_token ? 'Configurada. Deixa-ho buit per mantenir-la.' : 'Sense clau.'">

@@ -113,3 +113,28 @@ describe("newVendorContact", () => {
     expect(newVendorContact({ vendor_tax_id: "B1" }, types)).toBe(null);
   });
 });
+
+// issues/494: the reader takes phone photos (JPG/PNG) as well as PDFs.
+import { INVOICE_FILE_ACCEPT, invoiceFileProblem } from "@/service/parsedInvoice.js";
+
+describe("invoice file picker (issues/494)", () => {
+  const file = (name, type) => ({ name, type });
+
+  it("accepts PDFs and JPG/PNG photos (was: application/pdf only)", () => {
+    const accepted = INVOICE_FILE_ACCEPT.split(",");
+    for (const t of ["application/pdf", "image/jpeg", "image/png"]) expect(accepted).toContain(t);
+    expect(accepted).not.toContain("image/*");
+  });
+
+  it("lets PDFs and photos through, by type or by name", () => {
+    expect(invoiceFileProblem(file("factura.pdf", "application/pdf"))).toBe(null);
+    expect(invoiceFileProblem(file("IMG_2041.JPG", "image/jpeg"))).toBe(null);
+    expect(invoiceFileProblem(file("captura.png", ""))).toBe(null);
+    expect(invoiceFileProblem(file("tiquet.jpeg", ""))).toBe(null);
+  });
+
+  it("explains HEIC photos and refuses other files before uploading", () => {
+    expect(invoiceFileProblem(file("IMG_2041.HEIC", "image/heic"))).toMatch(/HEIC.*JPG/);
+    expect(invoiceFileProblem(file("factura.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"))).toMatch(/PDF.*JPG.*PNG/);
+  });
+});

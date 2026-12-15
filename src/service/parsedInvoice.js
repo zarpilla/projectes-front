@@ -94,3 +94,18 @@ export function parsedInvoiceWarnings(data) {
   const problems = (data && data.checks && data.checks.problems) || [];
   return problems.filter((p) => PROBLEM_TEXTS[p]).map((p) => PROBLEM_TEXTS[p]);
 }
+
+// issues/494: PDFs and phone photos. Listing image/jpeg (not image/*) makes iOS
+// hand over a HEIC photo as a JPEG; Android offers the camera too.
+export const INVOICE_FILE_ACCEPT = "application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png";
+
+// null when the reader can take the file, else the message to show.
+export function invoiceFileProblem(file) {
+  const name = String((file && file.name) || "").toLowerCase();
+  const type = String((file && file.type) || "").toLowerCase();
+  if (/^(application\/pdf|image\/jpe?g|image\/png)$/.test(type) || /\.(pdf|jpe?g|png)$/.test(name)) return null;
+  if (/hei[cf]/.test(type) || /\.hei[cf]$/.test(name)) {
+    return "Les fotos HEIC no es poden llegir: desa-la com a JPG (a l'iPhone, Configuració › Càmera › Formats › Més compatible) o fes-ne una captura.";
+  }
+  return "El lector només llegeix PDF, JPG o PNG.";
+}

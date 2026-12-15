@@ -9,9 +9,9 @@ import path from 'node:path'
 const source = fs.readFileSync(path.resolve(__dirname, '../../src/components/DocumentForm.vue'), 'utf8')
 
 describe('PDF parser notice', () => {
-  it('tells the PDF goes to z.ai, right under the button', () => {
+  it('tells the PDF or photo goes to z.ai, right under the button', () => {
     const button = source.indexOf('Omple dades a partir de PDF')
-    const notice = source.indexOf("El PDF s'envia a un servei extern (z.ai)")
+    const notice = source.indexOf("El PDF o la foto s'envia a un servei extern (z.ai)") // issues/494: photos too
     expect(button).toBeGreaterThan(0)
     expect(notice).toBeGreaterThan(button)
     // same block: before the button's field closes
