@@ -9,9 +9,9 @@
             <a :href="`mailto:${settings.address}`"><b>{{ settings.address }}</b></a>
             <b-button size="is-small" icon-left="content-copy" @click="copyAddress">Copia</b-button>
             <p class="has-text-muted">
-              Factures, tiquets de despeses i justificants de dietes. Es llegeixen cada 5 minuts.
+              Factures i tiquets de despeses (també els d'àpats de dietes). Es llegeixen cada 5 minuts.
               Al cos del correu, <code>projecte: 2026-001</code> (el codi del projecte) hi deixa el projecte, i
-              <code>tipus: despesa</code> o <code>tipus: dieta</code> diu què és (si no, és una factura).
+              <code>tipus: despesa</code> diu que és una despesa (si no, és una factura).
             </p>
           </template>
           <p v-else class="has-text-muted">La bústia de factures per correu encara no està activada per a aquesta entitat.</p>
@@ -44,8 +44,8 @@
             {{ formatDateTime(props.row.received_at) }}
           </b-table-column>
           <b-table-column label="Tipus" field="kind" sortable v-slot="props">
-            <b-tag :type="props.row.kind === 'diet' ? 'is-info' : props.row.kind === 'expense' ? 'is-warning' : null">
-              {{ kindLabel(props.row.kind) }}
+            <b-tag :type="kindOf(props.row) === 'expense' ? 'is-warning' : null">
+              {{ kindLabel(kindOf(props.row)) }}
             </b-tag>
           </b-table-column>
           <b-table-column label="Remitent" field="from_email" sortable v-slot="props">
@@ -90,7 +90,7 @@
             <div class="buttons is-right is-flex-wrap-nowrap">
               <template v-if="props.row.state === 'pending'">
                 <b-button size="is-small" type="is-primary" icon-left="file-document-edit-outline" tag="router-link"
-                  :to="reviewPath(props.row, props.row.kind)">Revisa</b-button>
+                  :to="reviewPath(props.row, kindOf(props.row))">Revisa</b-button>
                 <!-- on the body: the table scrolls sideways and would cut it -->
                 <b-dropdown position="is-bottom-left" aria-role="list" append-to-body>
                   <template #trigger>
@@ -150,7 +150,7 @@ export default {
       sendersText: "",
       savingSenders: false,
       reparsing: null,
-      kinds: ["invoice", "expense", "diet"],
+      kinds: ["invoice", "expense"],
       apiUrl: ""
     };
   },
@@ -243,12 +243,16 @@ export default {
       this.$buefy.snackbar.open({ message: "Adreça copiada", queue: false });
     },
     kindLabel(kind) {
-      return { expense: "Despesa", diet: "Dieta" }[kind] || "Factura";
+      return kind === "expense" ? "Despesa" : "Factura";
+    },
+    // a diet ticket (a meal) is an expense: the app's «Dieta» is mileage only;
+    // items imported as «diet» before that are expenses too (issues/493)
+    kindOf(row) {
+      return row && (row.kind === "expense" || row.kind === "diet") ? "expense" : "invoice";
     },
     // the form that turns the item into a document (issues/493)
     reviewPath(row, kind) {
-      if (kind === "diet") return `/document/0/received-expenses?document_type=4&safata=${row.id}`;
-      if (kind === "expense") return `/document/0/received-expenses?safata=${row.id}`;
+      if (kind === "expense" || kind === "diet") return `/document/0/received-expenses?safata=${row.id}`;
       return `/document/0/received-invoices?safata=${row.id}`;
     },
     parsed(row) {

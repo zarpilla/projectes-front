@@ -113,27 +113,34 @@ describe('DocumentForm from an inbox item', () => {
   })
 })
 
-describe('Factura, despesa o dieta', () => {
-  it('«Revisa» opens the form of the kind', () => {
+// 2026-12-16: a diet ticket (a meal) is an expense; the app's «Dieta» is
+// mileage only, so the inbox no longer opens the diet dialog (issues/493)
+describe('Factura o despesa', () => {
+  it('«Revisa» opens the form of the kind; an item imported as a diet is an expense', () => {
     const row = { id: 8 }
     expect(InvoiceInbox.methods.reviewPath(row, 'invoice')).toBe('/document/0/received-invoices?safata=8')
     expect(InvoiceInbox.methods.reviewPath(row, 'expense')).toBe('/document/0/received-expenses?safata=8')
-    expect(InvoiceInbox.methods.reviewPath(row, 'diet')).toBe('/document/0/received-expenses?document_type=4&safata=8')
+    expect(InvoiceInbox.methods.reviewPath(row, 'diet')).toBe('/document/0/received-expenses?safata=8')
+    expect(InvoiceInbox.methods.kindOf({ kind: 'diet' })).toBe('expense')
+    expect(InvoiceInbox.methods.kindOf({ kind: 'expense' })).toBe('expense')
+    expect(InvoiceInbox.methods.kindOf({ kind: 'invoice' })).toBe('invoice')
+    expect(InvoiceInbox.methods.kindOf({})).toBe('invoice')
+    expect(InvoiceInbox.methods.kindLabel('expense')).toBe('Despesa')
     expect(InvoiceInbox.methods.kindLabel(undefined)).toBe('Factura')
+    expect(InvoiceInbox.data.call({}).kinds).toEqual(['invoice', 'expense'])
   })
 
-  it('a diet takes the sender, the project and the day for its dialog, without the invoice dialog', async () => {
+  it('an expense from the inbox gets its file, project and the read data, as an invoice does', async () => {
     const data = DocumentForm.data.call({ $route: { query: {} }, getClearFormObject: () => ({}) })
     const c = { ...data, type: 'received-expenses', clients: [], form: { documents: [], projects: [] }, projectSelected: vi.fn(), $buefy: buefy() }
     get.mockResolvedValue({
-      data: { id: 9, state: 'pending', kind: 'diet', sender_user_id: 12, file: { id: 91 }, project: { id: 3, name: 'P' }, parsed: { invoice_date: '2026-12-01' } }
+      data: { id: 9, state: 'pending', kind: 'diet', sender_user_id: 12, file: { id: 91 }, project: { id: 3, name: 'P' }, parsed: { invoice_date: '2026-12-01', total_amount: 14.5 } }
     })
-    await DocumentForm.methods.loadInboxItem.call(c, 9, true)
+    await DocumentForm.methods.loadInboxItem.call(c, 9)
     expect(c.form.documents).toEqual([{ id: 91 }])
-    expect(c.inboxDietPreset).toMatchObject({ userId: 12, project: { id: 3, name: 'P' } })
-    expect(c.inboxDietPreset.date.getDate()).toBe(1)
-    expect(c.isInvoiceModalActive).toBe(false)
-    expect(c.projectSelected).not.toHaveBeenCalled()
+    expect(c.projectSelected).toHaveBeenCalledWith({ id: 3, name: 'P' })
+    expect(c.isInvoiceModalActive).toBe(true)
+    expect(c.parsedInvoice).toMatchObject({ total_amount: 14.5 })
   })
 
   it('an expense is marked done with the expense', async () => {
@@ -142,21 +149,15 @@ describe('Factura, despesa o dieta', () => {
     await DocumentForm.methods.markInboxItemDone.call(c, 77)
     expect(put).toHaveBeenCalledWith('invoice-inboxes/9', { state: 'done', received_expense: 77 })
   })
-})
 
-describe('ModalBoxDiet preset', () => {
-  it('picks the sender, the project and the day', async () => {
-    const { default: ModalBoxDiet } = await import('@/components/ModalBoxDiet.vue')
-    const c = {
-      ...ModalBoxDiet.data.call({ isActive: false }),
-      preset: { userId: 12, project: { id: 3, name: 'P' }, date: new Date(2026, 11, 1) },
-      availableUsers: [{ id: 5, username: 'jo' }, { id: 12, username: 'anna' }]
-    }
-    c.projectSelected = ModalBoxDiet.methods.projectSelected.bind(c)
-    ModalBoxDiet.methods.applyPreset.call(c)
-    expect(c.form.user).toBe(12)
-    expect(c.userSearch).toBe('anna')
-    expect(c.form.project).toEqual({ id: 3, name: 'P' })
-    expect(c.form.date.getDate()).toBe(1)
+  // review of 2026-12-16: a failure here was only logged, the item stayed
+  // pending and could be reviewed (and the document created) again
+  it('when the item cannot be marked done, the user is told', async () => {
+    const data = DocumentForm.data.call({ $route: { query: {} }, getClearFormObject: () => ({}) })
+    const c = { ...data, type: 'received-invoices', inboxItem: { id: 9 }, $buefy: buefy() }
+    put.mockRejectedValueOnce(new Error('500'))
+    await DocumentForm.methods.markInboxItemDone.call(c, 77)
+    expect(c.$buefy.snackbar.open).toHaveBeenCalledWith(expect.objectContaining({ type: 'is-warning' }))
+    expect(c.inboxItem).toBe(null)
   })
 })
