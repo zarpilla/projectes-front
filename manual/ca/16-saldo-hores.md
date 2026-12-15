@@ -75,9 +75,15 @@ hores, els **gastats a avui** (només l'any en curs) i l'**Estat**: **Complet**,
 vermell si se n'han gastat més dels disponibles. El llapis vol dir que el màxim d'aquesta persona és
 personalitzat.
 
-**Dies de vacances i lliure elecció**: els dies concrets de cada mes.
+**Calendari de l'any**: tot l'any d'un cop d'ull, un mes per fila i els dies alineats per dia de la
+setmana. Cada festiu o absència registrat a **Hores dedicades** té el color del seu tipus (els festius en
+tons càlids, les absències en tons freds) i la llegenda en diu els dies; en rosa, els dies sense jornada
+(caps de setmana o els dies a 0 de la distribució setmanal); ratllats, els dies sense jornada definida a
+**Persones**. El número petit de cada dia són les hores registrades; passant-hi per sobre es veu el detall.
+A dalt, les **hores treballades** fins avui (tot l'any si ja ha acabat), les **hores de jornada** del mateix
+període i la **diferència**.
 
-![Com es calcula i els dies de vacances](img/16-saldo-hores/05-anual-calcul.png)
+![Com es calcula i el calendari de l'any](img/16-saldo-hores/05-anual-calcul.png)
 
 ## Com es calcula
 

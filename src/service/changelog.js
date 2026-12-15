@@ -54,6 +54,16 @@ export const visibleChangelog = (permissions, changelog = CHANGELOG) =>
 
 export const CHANGELOG = [
 {
+  date: "2026.12.15",
+  items: [
+    {
+      type: "Novetats",
+      modules: ["Informes", "Hores"],
+      text: ["Calendari de l'any a ", { to: "/resum-hores", label: "Hores anuals" }, ": tot l'any d'una persona d'un cop d'ull, amb els festius i les absències d'Hores dedicades acolorits per tipus, les hores registrades de cada dia i les hores treballades davant de les de jornada. Substitueix la taula «Dies de vacances i lliure elecció»."]
+    }
+  ]
+},
+{
   date: "2026.12.09",
   items: [
     {
