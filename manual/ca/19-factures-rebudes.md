@@ -8,7 +8,7 @@ order: 19
 roles: [projects, hours]
 routes: ["/factures-rebudes", "/document/:id/:type"]
 lang: ca
-updated: 2026-12-09
+updated: 2026-12-15
 ---
 # 19. Despeses: factures rebudes
 
@@ -69,7 +69,10 @@ En una factura nova, si l'entitat té activada l'opció (**Configuració general
 [34](34-configuracio-general.md)), **Omple dades a partir de PDF o foto** llegeix la factura i proposa la proveïdora
 (si el NIF coincideix amb un contacte), el número, les dates i les línies. Abans d'aplicar-les, es mostren en
 una finestra per revisar-les. Cal revisar sempre el resultat abans de desar. El fitxer s'envia a un servei extern
-per llegir-lo.
+per llegir-lo. El fitxer llegit s'afegeix també als **Adjunts** (es pot desmarcar a la finestra).
+
+Les factures també es poden enviar per correu a l'adreça de l'entitat: arriben a la **Safata** de Despeses, ja
+llegides i amb el fitxer adjunt (vegeu [42. Safata de factures](42-safata-factures.md)).
 
 Llegeix PDFs (també escanejats) i fotos JPG o PNG, per exemple fetes amb el mòbil. La foto ha de ser nítida, amb
 la factura sencera i ben il·luminada: un número borrós es pot llegir malament, i això no sempre es detecta. Les
