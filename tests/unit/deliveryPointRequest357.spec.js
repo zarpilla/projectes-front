@@ -47,7 +47,7 @@ beforeEach(() => {
 describe('the tab (issues/357)', () => {
   it('sits right after the Simulador, for everyone', () => {
     const i = TABS.findIndex(t => t.to === '/simulador-logistic')
-    expect(TABS[i + 1]).toEqual({ to: '/consulta-punt-entrega', label: "Consulta i autorització nou punt d'entrega" })
+    expect(TABS[i + 1]).toMatchObject({ to: '/consulta-punt-entrega', label: "Consulta i autorització nou punt d'entrega" })
     expect(router.resolve('/consulta-punt-entrega').name).toBe('delivery-point.request')
   })
 })

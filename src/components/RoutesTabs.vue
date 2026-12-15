@@ -3,13 +3,20 @@
   <nav class="tabs routes-tabs" aria-label="Rutes">
     <ul>
       <li v-for="tab in visibleTabs" :key="tab.to" :class="{ 'is-active': $route.path === tab.to }">
-        <router-link :to="tab.to">{{ tab.label }}</router-link>
+        <router-link :to="tab.to">
+          {{ tab.label }}
+          <!-- the requests to decide, for the office (issues/490) -->
+          <span v-if="tab.requests && isOffice && pendingRequests" class="tab-badge" :title="pendingTitle" data-test="tab-requests-badge">{{ pendingRequests }}</span>
+        </router-link>
       </li>
     </ul>
   </nav>
 </template>
 
 <script>
+import { getActivePinia } from "pinia";
+import { usePointRequestAlerts } from "@/stores/pointRequestAlerts";
+
 // the side menu has one entry, «Poblacions i rutes», for all of them (issues/353)
 export const TABS = [
   { to: "/poblacions-rutes", label: "Poblacions i rutes" },
@@ -19,7 +26,7 @@ export const TABS = [
   // what an order would cost (issues/361)
   { to: "/simulador-logistic", label: "Simulador" },
   // ask for a delivery point where there is no service yet (issues/357)
-  { to: "/consulta-punt-entrega", label: "Consulta i autorització nou punt d'entrega" },
+  { to: "/consulta-punt-entrega", label: "Consulta i autorització nou punt d'entrega", requests: true },
   { to: "/poblacions-punts-entrega", label: "Poblacions i punts", staff: true },
   // the office creates and disables routes (issues/141)
   { to: "/rutes", label: "Rutes", office: true }
@@ -41,6 +48,16 @@ export default {
     }
   },
   computed: {
+    // only the office's store is asked (a member has no counter)
+    requestAlerts() {
+      return this.isOffice && getActivePinia() ? usePointRequestAlerts() : null;
+    },
+    pendingRequests() {
+      return this.requestAlerts ? this.requestAlerts.count : 0;
+    },
+    pendingTitle() {
+      return this.requestAlerts ? this.requestAlerts.title : "";
+    },
     visibleTabs() {
       return TABS.filter(tab => (!tab.staff || this.isStaff) && (!tab.office || this.isOffice));
     }
@@ -51,5 +68,18 @@ export default {
 <style scoped>
 .routes-tabs {
   margin-bottom: 1.25rem;
+}
+.tab-badge {
+  margin-left: .375rem;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 .375rem;
+  border-radius: 999px;
+  background: var(--a-neg);
+  color: #fff;
+  font-size: .6875rem;
+  font-weight: 800;
+  line-height: 1.25rem;
+  text-align: center;
 }
 </style>

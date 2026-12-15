@@ -106,7 +106,8 @@ const menu = [
   "Rutes i punts",
   [
     // one entry for the routes screens, the others are its tabs (RoutesTabs, issues/353)
-    { to: "/poblacions-rutes", icon: "city-variant-outline", label: "Poblacions i rutes", permission: ["orders", "orders_admin"], activeWhen: "routes-screens" },
+    // the red counter: requests for a new delivery point to decide (issues/490, the office only)
+    { to: "/poblacions-rutes", icon: "city-variant-outline", label: "Poblacions i rutes", permission: ["orders", "orders_admin"], activeWhen: "routes-screens", badge: "pointRequests" },
     { to: "/clientes", icon: "store-outline", label: "Punts d'entrega", permission: ["orders", "orders_admin", "orders_delivery"] },
     { to: "/punts-recollida", icon: "basket-outline", label: "Punts de consum", permission: ["orders", "orders_admin"] },
     { to: "/usuaries", icon: "account-group-outline", label: "Sòcies", permission: "orders_admin" },

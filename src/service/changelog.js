@@ -57,6 +57,11 @@ export const CHANGELOG = [
   date: "2026.12.15",
   items: [
     {
+      type: "Millores",
+      modules: ["Logística"],
+      text: ["Un número vermell al costat de «Poblacions i rutes» i de la pestanya ", { to: "/consulta-punt-entrega", label: "Consulta i autorització nou punt d'entrega" }, " compta les consultes de punt d'entrega que encara cal aprovar o rebutjar. No marxa fins que cada consulta s'ha decidit."]
+    },
+    {
       type: "Novetats",
       modules: ["Logística"],
       text: ["A ", { to: "/clientes", label: "Punts d'entrega" }, ", nova pestanya «Impuls comercialització»: els punts on s'ha lliurat les últimes setmanes, amb el dia de repartiment, la comarca, la zona, la recurrència (setmanal, quinzenal o ocasional) i les sòcies que hi han lliurat, en vista reduïda o completa i per descarregar. La coordinació hi dona accés a cada sòcia i li tria els filtres (dies, sectors, recurrència i comarques); les setmanes i els llindars de recurrència es canvien a ", { to: "/administracio/impuls-comercialitzacio", label: "Taules auxiliars › Impuls de la comercialització" }, ". La pestanya de sempre es diu «Els teus punts» (sòcies) o «Tots els punts» (coordinació)."]
