@@ -63,6 +63,7 @@ describe('Hores dedicades table rows', () => {
       }],
       colorType: 'project'
     }
+    ctx.entryRef = a => DedicationInput.methods.entryRef.call(ctx, a)
     ctx.entryColor = a => DedicationInput.methods.entryColor.call(ctx, a)
     const days = DedicationInput.computed.tableDays.call(ctx)
     expect(days).toHaveLength(1)

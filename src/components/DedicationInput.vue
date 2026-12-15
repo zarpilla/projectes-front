@@ -201,11 +201,9 @@
                 tag tag-hours
               "
               :class="[attr.customData ? attr.customData.class : null, { 'is-draggable': isDraggableEntry(attr) }]"
-              :style="{
-                backgroundColor: attr.customData
-                  ? attr.customData.bg_project
-                  : 'transparent'
-              }"
+              :style="attr.customData && attr.customData.tint
+                ? { ...attr.customData.tint, borderLeft: '3px solid var(--c)' }
+                : { backgroundColor: attr.customData ? attr.customData.bg_project : 'transparent' }"
               :draggable="isDraggableEntry(attr) ? 'true' : null"
               :title="isDraggableEntry(attr) ? 'Arrossega-ho a un altre dia per moure-ho (amb Alt, per copiar-ho)' : null"
               @dragstart="dragStartEntry($event, attr)"
@@ -397,7 +395,7 @@ import { parseHours } from "@/domain/hoursInput";
 import { festiveTaken, festiveRangeDates } from "@/domain/workdayLog.js";
 import { dedicatedHoursFields } from "@/domain/hoursExport.js";
 import { dropAction, copyActivityPayload, HOURS_CLOCK_EVENT } from "@/domain/hoursCalendar.js";
-import { entryColor as entryColorOf } from "@/domain/entryColors.js";
+import { entryColor as entryColorOf, entryTint } from "@/domain/entryColors.js";
 
 window.setImmediate = window.setTimeout;
 // import WeekCalendar from "./week-calendar.vue"
@@ -789,6 +787,7 @@ export default {
               customData: {
                 a: a,
                 bg_project: this.entryColor(a),
+                tint: this.entryTint(a),
                 class: "tag zis-primary",
                 project: a.project ? a.project.name : "",
                 username: a.users_permissions_user ? a.users_permissions_user.username : "",
@@ -1881,9 +1880,16 @@ export default {
     },
     // the same colour for a project (or person) every month and on the week /
     // day grid (domain/entryColors.js, issues/492)
-    entryColor(a) {
+    entryRef(a) {
       const ref = this.colorType === "user" ? a.users_permissions_user : a.project;
-      return entryColorOf(ref && typeof ref === "object" ? ref.id : ref);
+      return ref && typeof ref === "object" ? ref.id : ref;
+    },
+    entryColor(a) {
+      return entryColorOf(this.entryRef(a));
+    },
+    // the light look of the entry, as the blocks of the week / day grid
+    entryTint(a) {
+      return entryTint(this.entryRef(a));
     },
     // «1,00 h», as the calendar view (issues/127)
     hoursLabel(hours) {

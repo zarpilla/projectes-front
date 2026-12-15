@@ -188,19 +188,11 @@ import {
 } from '@/domain/hoursCalendar.js'
 import { saveSlot, deleteSlot, placeActivity, carveFreeSlots, mergeFreeSlots, createFreeSlots } from '@/service/workdaySlots.js'
 import { formatNumber } from '@/helpers/format-number'
-import { entryColor } from '@/domain/entryColors.js'
+import { entryTint } from '@/domain/entryColors.js'
 
 const WEEK_DAYS_KEY = 'hours-week-days'
 const PX_PER_HOUR = 48
 
-// a project's colour as a light background (amount of colour) or dark text
-const mix = (hex, amount, base) => {
-  const c = parseInt(hex.slice(1), 16)
-  const ch = [c >> 16, (c >> 8) & 255, c & 255].map(v => Math.round(v * amount + base * (1 - amount)))
-  return `rgb(${ch.join(',')})`
-}
-// the colour of the month view, as it is there: solid, white text, a darker edge
-const tint = hex => ({ '--c': mix(hex, 0.7, 0), background: hex, color: '#fff' })
 
 const readWeekDays = () => {
   try {
@@ -356,7 +348,7 @@ export default {
           tray: this.unslotted.filter(a => a.date === date).map(a => ({
             ...a,
             label: a.project && a.project.name ? a.project.name : 'Sense projecte',
-            style: tint(this.colorOf(a.project && a.project.id))
+            style: entryTint(a.project && a.project.id)
           }))
         }
       })
@@ -433,9 +425,7 @@ export default {
       const base = Math.max(this.expectedMinutes, this.clockMinutes, this.projectMinutes, 1)
       return Math.min(100, Math.round((minutes / base) * 100)) + '%'
     },
-    colorOf (projectId) {
-      return entryColor(projectId)
-    },
+
     top (minutes) {
       return ((minutes - this.range.start) / 60) * PX_PER_HOUR
     },
@@ -466,7 +456,7 @@ export default {
         tiny,
         style: {
           ...this.boxStyle(b.start, b.end, b.col || 0, b.cols || 1),
-          ...(project ? tint(this.colorOf(project.id)) : {}),
+          ...(project ? entryTint(project.id) : {}),
           flexDirection: short ? 'row' : 'column'
         }
       }
