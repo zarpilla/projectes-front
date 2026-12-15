@@ -95,8 +95,8 @@ describe('annualCalendar (issues/479)', () => {
   it('gives warm colours to holidays and cool ones to absences', () => {
     const colors = festiveTypeColors(TYPES)
     expect(new Set(colors.values()).size).toBe(4)
-    expect(colors.get('Festiu estatal')).toBe('#FFE066')
-    expect(colors.get('Vacances')).toBe('#74C0FC')
+    expect(colors.get('Festiu estatal')).toBe('#F2DFA7')
+    expect(colors.get('Vacances')).toBe('#BFE3DA')
   })
 })
 

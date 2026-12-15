@@ -570,7 +570,8 @@ export default {
   text-align: center;
   vertical-align: top;
   line-height: 1.1;
-  color: #212529;
+  /* the type colours are light in both themes */
+  color: #1A2426;
 }
 .calendar-grid td.is-work {
   background: var(--a-surface);
@@ -579,7 +580,10 @@ export default {
 }
 .calendar-grid td.is-off,
 .swatch.is-off {
-  background: #FFC9C9;
+  background: var(--a-seg);
+}
+.calendar-grid td.is-off {
+  color: var(--a-muted);
 }
 .calendar-grid td.is-none,
 .swatch.is-none {

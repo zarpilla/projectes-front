@@ -12,11 +12,11 @@ import { periodHours } from './workdayLog'
 const MONTHS = ['Gener', 'Febrer', 'Març', 'Abril', 'Maig', 'Juny', 'Juliol', 'Agost', 'Setembre', 'Octubre', 'Novembre', 'Desembre']
 export const WEEKDAYS = ['dl', 'dt', 'dc', 'dj', 'dv', 'ds', 'dg']
 
-// Light backgrounds that keep dark text readable. Holidays take the warm ones,
-// absences (vacances, lliure elecció, permisos, baixes) the cool ones, so the
-// two families read apart whatever names a tenant gives its types.
-const FESTIVE_COLORS = ['#FFE066', '#FFC078', '#FFD8A8', '#F5D90A', '#FCC2D7', '#E9C46A']
-const ABSENCE_COLORS = ['#74C0FC', '#8CE99A', '#B197FC', '#63E6BE', '#A5D8FF', '#C0EB75', '#E599F7', '#96F2D7']
+// Soft tones that match the app (redesign palette) and keep its dark text
+// readable. Holidays take muted ochres, absences the app's soft green and blue
+// first, so the two families read apart whatever names a tenant gives its types.
+const FESTIVE_COLORS = ['#F2DFA7', '#EAC9A0', '#E3D3B0', '#F1E6C8', '#EDD5C5', '#DCCB9A']
+const ABSENCE_COLORS = ['#BFE3DA', '#C9DCF2', '#DAD3EE', '#D3E5C4', '#C6DEE3', '#E9D3DC', '#CBE7D3', '#D9E2E5']
 
 const isAbsence = type => type && type.kind === 'absence'
 
@@ -95,7 +95,7 @@ export function annualCalendar ({ year, periods = [], festives = [], festiveType
       weekday: (day + 6) % 7,
       kind,
       type,
-      color: type ? colors.get(type) || '#DEE2E6' : null,
+      color: type ? colors.get(type) || '#E3E8E9' : null,
       hours,
       jornada: owed
     })
@@ -106,7 +106,7 @@ export function annualCalendar ({ year, periods = [], festives = [], festiveType
     .filter(ft => ft && counts.has(ft.name))
     .map(ft => ({ name: ft.name, kind: isAbsence(ft) ? 'absence' : 'festive', color: colors.get(ft.name), days: counts.get(ft.name) }))
   for (const [name, days] of counts) {
-    if (!legend.some(l => l.name === name)) legend.push({ name: name || 'Sense tipus', kind: 'festive', color: '#DEE2E6', days })
+    if (!legend.some(l => l.name === name)) legend.push({ name: name || 'Sense tipus', kind: 'festive', color: '#E3E8E9', days })
   }
 
   return {
