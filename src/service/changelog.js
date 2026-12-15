@@ -57,6 +57,11 @@ export const CHANGELOG = [
   date: "2026.12.15",
   items: [
     {
+      type: "Novetats",
+      modules: ["Logística"],
+      text: ["A ", { to: "/clientes", label: "Punts d'entrega" }, ", nova pestanya «Impuls comercialització»: els punts on s'ha lliurat les últimes setmanes, amb el dia de repartiment, la comarca, la zona, la recurrència (setmanal, quinzenal o ocasional) i les sòcies que hi han lliurat, en vista reduïda o completa i per descarregar. La coordinació hi dona accés a cada sòcia i li tria els filtres (dies, sectors, recurrència i comarques); les setmanes i els llindars de recurrència es canvien a ", { to: "/administracio/impuls-comercialitzacio", label: "Taules auxiliars › Impuls de la comercialització" }, ". La pestanya de sempre es diu «Els teus punts» (sòcies) o «Tots els punts» (coordinació)."]
+    },
+    {
       type: "Millores",
       modules: ["Hores"],
       text: ["A ", { to: "/resum-hores", label: "Hores anuals" }, ", la targeta «Saldo anual» ara diu si l'any queda dins del conveni: «Marge de jornada anual» en verd (hores per sota del màxim del conveni) o «Excés de jornada anual» en vermell (hores de jornada a compensar). El càlcul és el mateix."]

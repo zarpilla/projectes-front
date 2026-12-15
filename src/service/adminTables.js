@@ -2,7 +2,8 @@ import { entityPath } from '@/router/paths'
 
 // The auxiliary tables of the administration (the lists behind the app's selects),
 // grouped as in "Taules auxiliars". Each is edited with AdminEntityList/Form at
-// /administracio/<segment> (router/paths.js ENTITY_SLUGS).
+// /administracio/<segment> (router/paths.js ENTITY_SLUGS); `page: true` is a
+// screen of its own at that address, not a list of the API's entity-metadata.
 export const ADMIN_TABLE_GROUPS = [
   {
     title: 'Projectes',
@@ -72,11 +73,19 @@ export const ADMIN_TABLE_GROUPS = [
       // issues/431: admins only (not in OFFICE_TABLES)
       { entity: 'incidence-category', label: "Categories d'incidència" }
     ]
+  },
+  {
+    // issues/489: settings, not a list (views/AdminCommercialImpulse.vue)
+    title: 'Rutes i punts',
+    permissions: ['orders', 'orders_admin', 'orders_delivery'],
+    items: [
+      { entity: 'commercial-impulse', label: 'Impuls de la comercialització', page: true }
+    ]
   }
 ]
 
 // What the logistics office (orders_admin) opens without being an admin (issues/159)
-export const OFFICE_TABLES = ['pickup', 'delivery-type', 'city', 'route-rate', 'route-pickup-notice']
+export const OFFICE_TABLES = ['pickup', 'delivery-type', 'city', 'route-rate', 'route-pickup-notice', 'commercial-impulse']
 
 // The groups a person with these app permissions sees: an admin all of them
 // (Logística with logistics), the office only the Logística tables
