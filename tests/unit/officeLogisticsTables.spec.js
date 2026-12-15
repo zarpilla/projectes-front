@@ -23,10 +23,12 @@ describe('Taules de logística for the office (issues/159)', () => {
     expect(canOpen(record('/administracio/:entityName'), ['admin'], { entityName: 'product' })).toBe(true)
   })
 
-  it('shows her only the Logística group', () => {
+  it('shows her only the Logística and Rutes i punts groups', () => {
     const groups = adminTableGroupsFor(OFFICE)
-    expect(groups.map(g => g.title)).toEqual(['Logística'])
+    // and «Rutes i punts › Impuls de la comercialització» (issues/489)
+    expect(groups.map(g => g.title)).toEqual(['Logística', 'Rutes i punts'])
     expect(groups[0].items.map(t => t.entity)).toEqual(['pickup', 'delivery-type', 'city', 'route-rate', 'route-pickup-notice'])
+    expect(groups[1].items.map(t => t.entity)).toEqual(['commercial-impulse'])
     expect(adminTableGroupsFor(['orders'])).toEqual([])
     expect(adminTableGroupsFor(['admin']).map(g => g.title)).not.toContain('Logística')
   })

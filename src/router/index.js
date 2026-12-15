@@ -933,6 +933,18 @@ const routes = [
       requiresPermission: "admin"
     }
   },
+  // Taules auxiliars › Rutes i punts › Impuls de la comercialització (issues/489):
+  // settings, not a list; the office opens it too (routeAccess OFFICE_TABLES)
+  {
+    path: "/administracio/impuls-comercialitzacio",
+    name: "admin.commercial-impulse",
+    component: () =>
+      import("../views/AdminCommercialImpulse.vue"),
+    meta: {
+      title: "Impuls de la comercialització",
+      requiresAuth: true
+    }
+  },
   // Admin entity management routes: `entityName` in the URL is the entity's
   // Catalan segment (router/paths.js ENTITY_SLUGS); the views get the API name
   {

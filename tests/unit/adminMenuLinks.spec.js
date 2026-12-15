@@ -50,7 +50,8 @@ describe('admin menu links', () => {
   })
 
   it('"Taules auxiliars" lists every entity the backend serves', () => {
-    expect(ADMIN_TABLES.map(t => t.entity).sort()).toEqual([...BACKEND_ENTITIES].sort())
+    // a `page` has its own screen (issues/489), not the generic list
+    expect(ADMIN_TABLES.filter(t => !t.page).map(t => t.entity).sort()).toEqual([...BACKEND_ENTITIES].sort())
   })
 
   // issues/139, issues/140

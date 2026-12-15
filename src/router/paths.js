@@ -108,7 +108,9 @@ export const ENTITY_SLUGS = {
   city: 'poblacions',
   'route-rate': 'tarifes-ruta',
   'route-pickup-notice': 'avisos-diposit',
-  'incidence-category': 'categories-incidencia'
+  'incidence-category': 'categories-incidencia',
+  // issues/489: settings, not a list
+  'commercial-impulse': 'impuls-comercialitzacio'
 }
 
 const SLUG_ENTITIES = Object.fromEntries(Object.entries(ENTITY_SLUGS).map(([entity, slug]) => [slug, entity]))
