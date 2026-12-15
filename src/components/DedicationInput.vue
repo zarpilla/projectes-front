@@ -397,6 +397,7 @@ import { parseHours } from "@/domain/hoursInput";
 import { festiveTaken, festiveRangeDates } from "@/domain/workdayLog.js";
 import { dedicatedHoursFields } from "@/domain/hoursExport.js";
 import { dropAction, copyActivityPayload, HOURS_CLOCK_EVENT } from "@/domain/hoursCalendar.js";
+import { entryColor as entryColorOf } from "@/domain/entryColors.js";
 
 window.setImmediate = window.setTimeout;
 // import WeekCalendar from "./week-calendar.vue"
@@ -787,18 +788,7 @@ export default {
               key: i + 1,
               customData: {
                 a: a,
-                bg_project:
-                  this.colorType === "user"
-                    ? this.getChartColor(
-                        this.distinctUsers.findIndex(
-                          p => p === (a.users_permissions_user && a.users_permissions_user.username)
-                        )
-                      )
-                    : this.getChartColor(
-                        this.distinctProjects.findIndex(
-                          p => a.project && p === a.project.name
-                        )
-                      ),
+                bg_project: this.entryColor(a),
                 class: "tag zis-primary",
                 project: a.project ? a.project.name : "",
                 username: a.users_permissions_user ? a.users_permissions_user.username : "",
@@ -1889,16 +1879,11 @@ export default {
       const person = !this.user && a.users_permissions_user ? a.users_permissions_user.username : "";
       return [person, this.entryType(a)].filter(Boolean).join(" · ");
     },
+    // the same colour for a project (or person) every month and on the week /
+    // day grid (domain/entryColors.js, issues/492)
     entryColor(a) {
-      return this.colorType === "user"
-        ? this.getChartColor(
-            this.distinctUsers.findIndex(
-              p => p === (a.users_permissions_user && a.users_permissions_user.username)
-            )
-          )
-        : this.getChartColor(
-            this.distinctProjects.findIndex(p => a.project && p === a.project.name)
-          );
+      const ref = this.colorType === "user" ? a.users_permissions_user : a.project;
+      return entryColorOf(ref && typeof ref === "object" ? ref.id : ref);
     },
     // «1,00 h», as the calendar view (issues/127)
     hoursLabel(hours) {

@@ -188,10 +188,10 @@ import {
 } from '@/domain/hoursCalendar.js'
 import { saveSlot, deleteSlot, placeActivity, carveFreeSlots, mergeFreeSlots, createFreeSlots } from '@/service/workdaySlots.js'
 import { formatNumber } from '@/helpers/format-number'
+import { entryColor } from '@/domain/entryColors.js'
 
 const WEEK_DAYS_KEY = 'hours-week-days'
 const PX_PER_HOUR = 48
-const COLORS = ['#2F6FD0', '#7A4FC9', '#B5651D', '#2E7D4F', '#C2417A', '#1F8A9A', '#8A6D1E', '#5A6B7B']
 
 // a project's colour as a light background (amount of colour) or dark text
 const mix = (hex, amount, base) => {
@@ -199,7 +199,8 @@ const mix = (hex, amount, base) => {
   const ch = [c >> 16, (c >> 8) & 255, c & 255].map(v => Math.round(v * amount + base * (1 - amount)))
   return `rgb(${ch.join(',')})`
 }
-const tint = hex => ({ '--c': hex, background: mix(hex, 0.14, 255), color: mix(hex, 0.7, 0) })
+// the colour of the month view, as it is there: solid, white text, a darker edge
+const tint = hex => ({ '--c': mix(hex, 0.7, 0), background: hex, color: '#fff' })
 
 const readWeekDays = () => {
   try {
@@ -269,10 +270,6 @@ export default {
     filteredProjects () {
       const q = (this.form.projectSearch || '').toLowerCase()
       return this.projects.filter(p => (p.name || '').toLowerCase().includes(q)).slice(0, 50)
-    },
-    projectColors () {
-      const ids = [...new Set(this.activities.map(a => a.project && a.project.id).filter(Boolean))].sort((a, b) => a - b)
-      return new Map(ids.map((id, i) => [id, COLORS[i % COLORS.length]]))
     },
     allBlocks () {
       return slotBlocks(this.logs, { today: this.today, nowMinutes: this.nowMinutes })
@@ -437,7 +434,7 @@ export default {
       return Math.min(100, Math.round((minutes / base) * 100)) + '%'
     },
     colorOf (projectId) {
-      return projectId ? this.projectColors.get(projectId) || COLORS[0] : '#8A8A84'
+      return entryColor(projectId)
     },
     top (minutes) {
       return ((minutes - this.range.start) / 60) * PX_PER_HOUR
