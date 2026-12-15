@@ -91,17 +91,23 @@
               <template v-if="props.row.state === 'pending'">
                 <b-button size="is-small" type="is-primary" icon-left="file-document-edit-outline" tag="router-link"
                   :to="reviewPath(props.row, props.row.kind)">Revisa</b-button>
-                <b-dropdown position="is-bottom-left" aria-role="list">
+                <!-- on the body: the table scrolls sideways and would cut it -->
+                <b-dropdown position="is-bottom-left" aria-role="list" append-to-body>
                   <template #trigger>
-                    <b-button size="is-small" icon-right="menu-down" title="Revisa com a…" aria-label="Revisa com a…" />
+                    <b-button size="is-small" icon-right="menu-down" :loading="reparsing === props.row.id"
+                      title="Més accions" aria-label="Més accions" />
                   </template>
                   <b-dropdown-item v-for="k in kinds" :key="k" aria-role="listitem" has-link>
                     <router-link :to="reviewPath(props.row, k)">Revisa com a {{ kindLabel(k).toLowerCase() }}</router-link>
                   </b-dropdown-item>
+                  <hr class="dropdown-divider">
+                  <b-dropdown-item v-if="props.row.parse_error" aria-role="listitem" @click="reparse(props.row)">
+                    <b-icon icon="refresh" size="is-small" /> Torna a llegir
+                  </b-dropdown-item>
+                  <b-dropdown-item aria-role="listitem" @click="setState(props.row, 'discarded')">
+                    <b-icon icon="close" size="is-small" /> Descarta
+                  </b-dropdown-item>
                 </b-dropdown>
-                <b-button v-if="props.row.parse_error" size="is-small" icon-left="refresh" :loading="reparsing === props.row.id"
-                  @click="reparse(props.row)">Torna a llegir</b-button>
-                <b-button size="is-small" icon-left="close" @click="setState(props.row, 'discarded')">Descarta</b-button>
               </template>
               <template v-else-if="props.row.state === 'done'">
                 <router-link v-if="props.row.received_invoice" :to="`/document/${props.row.received_invoice.id}/received-invoices`">
