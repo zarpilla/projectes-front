@@ -179,6 +179,45 @@ export function planCarve (free, start, end) {
   return plan
 }
 
+/**
+ * Clocked time without a project kept in one piece: free slots of a day that
+ * touch or overlap are merged into the first one (dragging them used to leave
+ * a row of 15-minute pieces). free: [{ id, start, end }] of the same day.
+ * Returns { updates: [{ id, start, end }], deletes: [id] }.
+ */
+export function planMerge (free) {
+  const plan = { updates: [], deletes: [] }
+  const sorted = [...free].sort((a, b) => a.start - b.start || a.end - b.end)
+  let cur = null
+  for (const f of sorted) {
+    if (cur && f.start <= cur.end) {
+      plan.deletes.push(f.id)
+      if (f.end > cur.end) {
+        cur.end = f.end
+        cur.changed = true
+      }
+      continue
+    }
+    if (cur && cur.changed) plan.updates.push({ id: cur.id, start: cur.start, end: cur.end })
+    cur = { ...f, changed: false }
+  }
+  if (cur && cur.changed) plan.updates.push({ id: cur.id, start: cur.start, end: cur.end })
+  return plan
+}
+
+/**
+ * A slot without a project given a project for only part of its time (its
+ * entry / exit narrowed in the panel): the rest stays clocked without one.
+ * Returns the pieces of [old.start, old.end] outside [start, end].
+ */
+export function remainderPieces (old, start, end) {
+  const pieces = []
+  if (old.end === null || old.end === undefined) return pieces
+  if (start > old.start) pieces.push({ start: old.start, end: Math.min(start, old.end) })
+  if (end !== null && end < old.end) pieces.push({ start: Math.max(end, old.start), end: old.end })
+  return pieces.filter(p => p.end > p.start)
+}
+
 // ---- month view: drag and drop ------------------------------------------------
 
 const isWorkingDay = (date, festives) =>
@@ -227,3 +266,22 @@ export function copyActivityPayload (a, date) {
   if (a.invoice_hours_price !== undefined && a.invoice_hours_price !== null) payload.invoice_hours_price = a.invoice_hours_price
   return payload
 }
+
+// ---- the clock: «Fitxa l'entrada» / «Fitxa la sortida» ------------------------
+// One button on the four views (components/HoursClock.vue) for the person
+// logged in. It replaces «Comptador» (month view) and «Fitxa l'entrada»
+// (register): the running slot of the register is the counter, and a project
+// chosen for it makes its time hours dedicated to that project.
+
+// sent on window when the clock opens or closes a slot, so the view reloads
+export const HOURS_CLOCK_EVENT = 'hours-clock-changed'
+
+/** The slot of `date` still open (an entry, no exit), the latest one; or null. */
+export function openSlotOf (logs, date) {
+  const open = (logs || []).filter(l => l.date === date && l.hour_in && !l.hour_out)
+  if (!open.length) return null
+  return open.reduce((a, b) => (timeToMinutes(b.hour_in) >= timeToMinutes(a.hour_in) ? b : a))
+}
+
+/** The exit for a slot clocked out at `now` (minutes): never before its entry. */
+export const clockOutMinutes = (start, now) => Math.max(start, now)

@@ -1,7 +1,7 @@
 // issues/492 — the hours calendar saves slots like the workday register:
 // one slot = one activity (hours = exit − entry); no project, no activity.
 import { describe, it, expect, vi } from 'vitest'
-import { saveSlot, deleteSlot, placeActivity } from '@/service/workdaySlots.js'
+import { saveSlot, deleteSlot, placeActivity, clockIn, clockOut, mergeFreeSlots } from '@/service/workdaySlots.js'
 
 const fakeApi = () => {
   let next = 100
@@ -67,5 +67,30 @@ describe('carveFreeSlots', () => {
     await carveFreeSlots(api, [{ id: 1, start: 480, end: 960 }], { date: '2026-07-20', start: 600, end: 720, user: 7 })
     expect(api.put).toHaveBeenCalledWith('workday-logs/1', { date: '2026-07-20', hour_in: '08:00:00.000', hour_out: '10:00:00.000' })
     expect(api.post).toHaveBeenCalledWith('workday-logs', { date: '2026-07-20', hour_in: '12:00:00.000', hour_out: '16:00:00.000', users_permissions_user: 7, activity: null })
+  })
+})
+
+describe('the clock', () => {
+  it('«Fitxa l\'entrada» opens a slot with no exit and no project', async () => {
+    const api = fakeApi()
+    await clockIn(api, { date: '2026-12-15', start: 545, user: 7 })
+    expect(api.post).toHaveBeenCalledTimes(1)
+    expect(api.post).toHaveBeenCalledWith('workday-logs', { date: '2026-12-15', hour_in: '09:05:00.000', hour_out: null, users_permissions_user: 7, activity: null })
+  })
+
+  it('«Fitxa la sortida» closes it, and its project gets the hours of the slot', async () => {
+    const api = fakeApi()
+    await clockOut(api, { id: 8, activityId: 4, date: '2026-12-15', start: 540, end: null, user: 7, project: 3, description: 'Web' }, 630)
+    expect(api.put).toHaveBeenCalledWith('activities/4', expect.objectContaining({ hours: 1.5, project: 3, description: 'Web' }))
+    expect(api.put).toHaveBeenCalledWith('workday-logs/8', expect.objectContaining({ hour_in: '09:00:00.000', hour_out: '10:30:00.000', activity: 4 }))
+  })
+})
+
+describe('mergeFreeSlots', () => {
+  it('stretches the first free slot and deletes the pieces it swallows', async () => {
+    const api = fakeApi()
+    await mergeFreeSlots(api, [{ id: 1, start: 765, end: 780 }, { id: 2, start: 780, end: 930 }], { date: '2026-07-20' })
+    expect(api.put).toHaveBeenCalledWith('workday-logs/1', { date: '2026-07-20', hour_in: '12:45:00.000', hour_out: '15:30:00.000' })
+    expect(api.delete).toHaveBeenCalledWith('workday-logs/2')
   })
 })

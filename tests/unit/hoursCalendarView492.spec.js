@@ -79,6 +79,37 @@ describe('Hores, week view (issues/492)', () => {
     expect(put).toHaveBeenCalledWith('workday-logs/1', expect.objectContaining({ hour_in: '10:00:00.000', hour_out: '12:00:00.000', activity: 900 }))
   })
 
+  it('a project for part of the free time leaves the rest clocked without one', async () => {
+    const w = await open()
+    w.vm.select(w.vm.allBlocks.find(b => b.id === 1))
+    w.vm.form.in = '10:00'
+    w.vm.form.out = '12:00'
+    w.vm.form.project = 4
+    await w.vm.saveForm()
+    const freeCreated = post.mock.calls.filter(([url, data]) => url === 'workday-logs' && data.activity === null).map(([, d]) => [d.hour_in, d.hour_out])
+    expect(freeCreated).toEqual([['08:00:00.000', '10:00:00.000'], ['12:00:00.000', '16:00:00.000']])
+  })
+
+  it('dragging a slot without a project moves it, it is not cut', async () => {
+    const w = await open()
+    const free = w.vm.allBlocks.find(b => b.id === 1)
+    w.vm.onBlockDown({ button: 0, clientX: 0, clientY: 0, preventDefault () {}, pointerType: 'mouse' }, free, 'move')
+    expect(w.vm.drag.kind).toBe('move')
+    w.vm.stopDrag()
+  })
+
+  it('a slot drawn on the grid is a draft until «Desa»', async () => {
+    const w = await open()
+    w.vm.drag = { kind: 'create', moved: true, index: 0, current: { date: '2026-07-22', start: 600, end: 660 } }
+    await w.vm.onUp()
+    expect(post).not.toHaveBeenCalled()
+    expect(w.vm.selected.draft).toBe(true)
+    expect(w.text()).toContain('Nova franja')
+    w.vm.form.project = 3
+    await w.vm.saveForm()
+    expect(post).toHaveBeenCalledWith('workday-logs', expect.objectContaining({ date: '2026-07-22', hour_in: '10:00:00.000', hour_out: '11:00:00.000' }))
+  })
+
   it('refuses an exit before the entry', async () => {
     const w = await open()
     const toast = vi.spyOn(w.vm.$buefy.toast, 'open').mockImplementation(() => {})
@@ -93,8 +124,20 @@ describe('Hores, week view (issues/492)', () => {
 describe('the hours view switch (issues/492)', () => {
   it('remembers the view shown, for «Hores» in the menu', () => {
     mount(HoursViewSwitch, {
-      global: { mocks: { $route: { path: '/hores/dia' } }, stubs: { 'router-link': { template: '<a><slot /></a>' } } }
+      global: { plugins: [createPinia(), Buefy], mocks: { $route: { path: '/hores/dia' } }, stubs: { 'router-link': { template: '<a><slot /></a>' } } }
     })
     expect(localStorage.getItem('hours-view')).toBe('dia')
+  })
+
+  it('carries one «Fitxa l\'entrada» for the person logged in, which opens a slot now', async () => {
+    const w = mount(HoursViewSwitch, {
+      global: { plugins: [createPinia(), Buefy], mocks: { $route: { path: '/dedicacio' } }, stubs: { 'router-link': { template: '<a><slot /></a>' } } }
+    })
+    await flushPromises()
+    const button = w.findAll('button').find(b => b.text().includes("Fitxa l'entrada"))
+    expect(button).toBeTruthy()
+    await button.trigger('click')
+    await flushPromises()
+    expect(post).toHaveBeenCalledWith('workday-logs', expect.objectContaining({ users_permissions_user: 5, hour_out: null, activity: null }))
   })
 })

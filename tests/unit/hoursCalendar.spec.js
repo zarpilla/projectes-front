@@ -4,7 +4,8 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import {
   HOURS_VIEW_KEY, rememberHoursView, rememberedHoursPath, hoursViewOfPath, isHoursScreenPath,
   timeToMinutes, minutesToTime, snap, gridRange, viewDates, slotBlocks, layoutDay,
-  unslottedActivities, dragTimes, repeatDates, dropAction, copyActivityPayload
+  unslottedActivities, dragTimes, repeatDates, dropAction, copyActivityPayload,
+  planMerge, remainderPieces, openSlotOf, clockOutMinutes
 } from '@/domain/hoursCalendar.js'
 
 describe('the remembered hours view', () => {
@@ -130,5 +131,47 @@ describe('a slot placed over clocked time without a project', () => {
     expect(planCarve(day, 900, 1000)).toEqual({ updates: [{ id: 1, start: 480, end: 900 }], creates: [], deletes: [] })
     expect(planCarve(day, 480, 960)).toEqual({ updates: [], creates: [], deletes: [1] })
     expect(planCarve(day, 1000, 1100)).toEqual({ updates: [], creates: [], deletes: [] })
+  })
+})
+
+describe('free time kept in one piece (dragging it cut it in 15-minute pieces)', () => {
+  it('merges free slots that touch or overlap into the first one', () => {
+    const plan = planMerge([
+      { id: 5, start: 13 * 60 + 45, end: 15 * 60 + 30 },
+      { id: 1, start: 12 * 60 + 45, end: 13 * 60 },
+      { id: 2, start: 13 * 60, end: 13 * 60 + 15 },
+      { id: 3, start: 13 * 60 + 15, end: 13 * 60 + 30 },
+      { id: 4, start: 13 * 60 + 30, end: 13 * 60 + 45 }
+    ])
+    expect(plan.updates).toEqual([{ id: 1, start: 12 * 60 + 45, end: 15 * 60 + 30 }])
+    expect(plan.deletes.sort()).toEqual([2, 3, 4, 5])
+  })
+
+  it('leaves apart slots with a gap between them, and one inside another just goes', () => {
+    expect(planMerge([{ id: 1, start: 480, end: 600 }, { id: 2, start: 660, end: 720 }])).toEqual({ updates: [], deletes: [] })
+    expect(planMerge([{ id: 1, start: 480, end: 960 }, { id: 2, start: 600, end: 660 }])).toEqual({ updates: [], deletes: [2] })
+  })
+
+  it('gives back the part of a free slot outside the time given to a project', () => {
+    expect(remainderPieces({ start: 480, end: 960 }, 600, 720)).toEqual([{ start: 480, end: 600 }, { start: 720, end: 960 }])
+    expect(remainderPieces({ start: 480, end: 960 }, 480, 960)).toEqual([])
+    expect(remainderPieces({ start: 480, end: 960 }, 420, 600)).toEqual([{ start: 600, end: 960 }])
+  })
+})
+
+describe('the clock (Fitxa l\'entrada / la sortida)', () => {
+  it('finds today\'s open slot, the latest one', () => {
+    const logs = [
+      { id: 1, date: '2026-12-15', hour_in: '08:00:00.000', hour_out: '09:00:00.000' },
+      { id: 2, date: '2026-12-15', hour_in: '09:30:00.000', hour_out: null },
+      { id: 3, date: '2026-12-14', hour_in: '10:00:00.000', hour_out: null }
+    ]
+    expect(openSlotOf(logs, '2026-12-15').id).toBe(2)
+    expect(openSlotOf(logs, '2026-12-16')).toBeNull()
+  })
+
+  it('never clocks out before the entry', () => {
+    expect(clockOutMinutes(600, 650)).toBe(650)
+    expect(clockOutMinutes(600, 590)).toBe(600)
   })
 })

@@ -104,7 +104,8 @@
         <b-button size="is-small" title="Afegir festiu" icon-left="calendar-star" @click="showModalFestive(null)">Festiu</b-button>
         <!-- vacances, permisos, baixes… (issues/477) -->
         <b-button size="is-small" title="Afegir absència" icon-left="calendar-remove" @click="showModalFestive(null, 'absence')">Absència</b-button>
-        <b-button id="time-counter-button" size="is-small" title="Començar dedicació" icon-left="clock-outline" @click="showModalCounter">Comptador</b-button>
+        <!-- «Comptador» is now «Fitxa l'entrada» at the top (HoursClock, issues/492);
+             a counter started before still shows below and stops as it did -->
         <b-button type="is-primary" title="Afegir dedicació" icon-left="plus" @click="showModal(null)">Afegeix hores</b-button>
       </div>
     </div>
@@ -395,7 +396,7 @@ import { hoursAgenda } from "@/domain/hoursAgenda";
 import { parseHours } from "@/domain/hoursInput";
 import { festiveTaken, festiveRangeDates } from "@/domain/workdayLog.js";
 import { dedicatedHoursFields } from "@/domain/hoursExport.js";
-import { dropAction, copyActivityPayload } from "@/domain/hoursCalendar.js";
+import { dropAction, copyActivityPayload, HOURS_CLOCK_EVENT } from "@/domain/hoursCalendar.js";
 
 window.setImmediate = window.setTimeout;
 // import WeekCalendar from "./week-calendar.vue"
@@ -622,7 +623,12 @@ export default {
       deep: 1
     }
   },
+  beforeUnmount() {
+    window.removeEventListener(HOURS_CLOCK_EVENT, this.getActivities);
+  },
   async mounted() {
+    // a slot clocked out with a project adds hours (HoursClock, issues/492)
+    window.addEventListener(HOURS_CLOCK_EVENT, this.getActivities);
     this.getActivities();
     // this.users = (await service({ requiresAuth: true, cached: true }).get('users')).data.filter(u => u.hidden !== true)
     this.festiveTypes = (

@@ -97,7 +97,7 @@
                   :key="b.key"
                   type="button"
                   class="hc-block"
-                  :class="{ 'is-free': !b.project, 'is-open': b.open, 'is-selected': selected && selected.id === b.id, 'is-dragging': b.dragging }"
+                  :class="{ 'is-free': !b.project, 'is-open': b.open, 'is-selected': selected && selected.id === b.id, 'is-dragging': b.dragging, 'is-tiny': b.tiny }"
                   :style="b.style"
                   :aria-label="b.aria"
                   @pointerdown.stop="onBlockDown($event, b, 'move')"
@@ -122,7 +122,7 @@
           <aside v-if="selected" class="hc-panel" aria-label="Franja seleccionada">
             <div class="hc-panel-head">
               <div>
-                <small>Franja</small>
+                <small>{{ selected.draft ? 'Nova franja' : 'Franja' }}</small>
                 <h2>{{ selectedDayLabel }}</h2>
               </div>
               <button type="button" class="delete" aria-label="Tanca" @click="selected = null" />
@@ -154,13 +154,15 @@
             <p class="hc-panel-note">{{ panelNote }}</p>
             <div class="hc-panel-actions">
               <b-button type="is-primary" :loading="saving" @click="saveForm">Desa</b-button>
-              <b-button type="is-danger" outlined :disabled="saving" @click="confirmDelete">Elimina</b-button>
+              <b-button v-if="selected.draft" :disabled="saving" @click="selected = null">Descarta</b-button>
+              <b-button v-else type="is-danger" outlined :disabled="saving" @click="confirmDelete">Elimina</b-button>
             </div>
           </aside>
         </div>
         <p class="hc-help">
           Arrossega en un espai buit per crear una franja; arrossega una franja per moure-la d'hora o de dia, o estira-la per dalt o per baix.
-          Les franges ratllades són temps fitxat sense projecte: arrossega-hi a dins per marcar-ne una part per a un projecte, o arrossega-hi les hores «Sense hora».
+          Les franges ratllades són temps fitxat sense projecte: per donar-ne una part a un projecte, fes-hi clic, tria el projecte i ajusta l'entrada i la sortida (la resta continua sense projecte),
+          o arrossega-hi les hores «Sense hora». Amb Alt o Maj premuda, arrossegar a dins d'una franja ratllada en dibuixa una de nova.
           Cada franja amb projecte compta com les seves hores dedicades.
         </p>
       </template>
@@ -182,9 +184,9 @@ import { canPickPerson, storedPermissions } from '@/domain/routeAccess'
 import { expectedHours, festiveOn, festivesBetween, formatDuration } from '@/domain/workdayLog.js'
 import {
   viewDates, slotBlocks, layoutDay, gridRange, unslottedActivities, dragTimes,
-  timeToMinutes, minutesLabel, snap, SNAP
+  timeToMinutes, minutesLabel, snap, SNAP, remainderPieces, HOURS_CLOCK_EVENT
 } from '@/domain/hoursCalendar.js'
-import { saveSlot, deleteSlot, placeActivity, carveFreeSlots } from '@/service/workdaySlots.js'
+import { saveSlot, deleteSlot, placeActivity, carveFreeSlots, mergeFreeSlots, createFreeSlots } from '@/service/workdaySlots.js'
 import { formatNumber } from '@/helpers/format-number'
 
 const WEEK_DAYS_KEY = 'hours-week-days'
@@ -323,6 +325,13 @@ export default {
         if (drag && drag.moved && !drag.block && drag.current.date === date) {
           const label = drag.kind === 'place' ? drag.activity.label : `${minutesLabel(drag.current.start)} – ${minutesLabel(drag.current.end)}`
           ghost = { label, style: this.boxStyle(drag.current.start, drag.current.end, 0, 1) }
+        } else if (this.selected && this.selected.draft && this.selected.date === date) {
+          // a new slot not saved yet: it is saved with «Desa» in the panel
+          const s = timeToMinutes(this.form.in)
+          const e = timeToMinutes(this.form.out)
+          const start = s === null ? this.selected.start : s
+          const end = e === null || e <= start ? start + SNAP : e
+          ghost = { label: `Nova franja · ${minutesLabel(start)} – ${minutesLabel(end)}`, style: this.boxStyle(start, end, 0, 1) }
         }
         let counter = null
         if (this.counterBlock && this.counterBlock.date === date) {
@@ -378,7 +387,7 @@ export default {
       const project = this.projects.find(p => p.id === this.form.project)
       return project
         ? `Compta ${this.hoursLabel((e - s) / 60)} h a «${project.name}» aquest dia.`
-        : `${formatDuration(e - s)} fitxades sense projecte: tria'n un perquè comptin com a hores dedicades.`
+        : `${formatDuration(e - s)} fitxades sense projecte: tria'n un perquè comptin com a hores dedicades. Si només n'hi va una part, ajusta l'entrada i la sortida.`
     }
   },
   watch: {
@@ -399,6 +408,7 @@ export default {
   },
   async mounted () {
     this.tick = setInterval(() => { this.now = moment() }, 60 * 1000)
+    window.addEventListener(HOURS_CLOCK_EVENT, this.clockChanged)
     service({ requiresAuth: true, cached: true }).get('projects/basic?_limit=-1').then(r => { this.projects = r.data })
     const r = await service({ requiresAuth: true, cached: true }).get('users')
     this.users = r.data.filter(u => !u.hidden)
@@ -412,6 +422,7 @@ export default {
   },
   beforeUnmount () {
     clearInterval(this.tick)
+    window.removeEventListener(HOURS_CLOCK_EVENT, this.clockChanged)
     this.stopListening()
   },
   methods: {
@@ -433,7 +444,8 @@ export default {
     },
     boxStyle (start, end, col, cols) {
       const top = this.top(start)
-      const height = Math.max(((end - start) / 60) * PX_PER_HOUR, 14)
+      // a 15-minute slot is 12 px: a taller minimum spilled over the next one
+      const height = Math.max(((end - start) / 60) * PX_PER_HOUR - 1, 8)
       return {
         top: top + 'px',
         height: height + 'px',
@@ -445,6 +457,7 @@ export default {
       const project = b.project
       const activity = b.activity ? this.activityById.get(b.activity.id) || b.activity : null
       const short = b.end - b.start < 45
+      const tiny = b.end - b.start <= 20
       const time = b.open ? `${minutesLabel(b.start)} – sense sortida` : `${minutesLabel(b.start)} – ${minutesLabel(b.end)}`
       const desc = activity && activity.description ? ` · ${activity.description}` : ''
       return {
@@ -453,6 +466,7 @@ export default {
         title: project ? project.name : 'Sense projecte',
         sub: short ? time : `${time} · ${formatDuration(b.end - b.start)}${desc}`,
         aria: `${project ? project.name : 'Sense projecte'}, ${time}`,
+        tiny,
         style: {
           ...this.boxStyle(b.start, b.end, b.col || 0, b.cols || 1),
           ...(project ? tint(this.colorOf(project.id)) : {}),
@@ -550,7 +564,9 @@ export default {
         this.touchTap = true
         return
       }
-      if (kind === 'move' && !block.project && !block.open) {
+      // dragged with Alt or Shift, clocked time without a project gets a new
+      // slot drawn inside it; a plain drag moves it like any other slot
+      if (kind === 'move' && !block.project && !block.open && (event.altKey || event.shiftKey)) {
         const index = this.dates.indexOf(block.date)
         const at = Math.floor(this.minutesAt(event.clientY, index) / SNAP) * SNAP
         this.begin(event, { kind: 'create', free: block, index, anchor: at, current: { date: block.date, start: at, end: at + SNAP } })
@@ -564,7 +580,8 @@ export default {
     onMove (event) {
       const d = this.drag
       if (!d) return
-      if (!d.moved && Math.hypot(event.clientX - d.x, event.clientY - d.y) < 4) return
+      // a click that wobbles a little is still a click (it used to cut 15 minutes)
+      if (!d.moved && Math.hypot(event.clientX - d.x, event.clientY - d.y) < 6) return
       d.moved = true
       if (d.kind === 'create') {
         const m = snap(this.minutesAt(event.clientY, d.index))
@@ -595,21 +612,17 @@ export default {
       try {
         const api = service({ requiresAuth: true })
         if (d.kind === 'create') {
-          const r = await saveSlot(api, { date: d.current.date, start: d.current.start, end: d.current.end, user: this.user })
-          await this.carve(api, { ...d.current, id: r.id })
+          // nothing is saved until «Desa»: closing the panel drops it
           this.drag = null
-          await this.load()
-          const b = this.allBlocks.find(x => x.id === r.id)
-          if (b) {
-            this.select(b)
-            this.$nextTick(() => this.$refs.projectInput && this.$refs.projectInput.focus())
-          }
+          this.select({ id: null, draft: true, date: d.current.date, start: d.current.start, end: d.current.end, open: false, project: null, activity: null })
+          this.$nextTick(() => this.$refs.projectInput && this.$refs.projectInput.focus())
         } else if (d.kind === 'place') {
           const id = await placeActivity(api, d.activity, { date: d.current.date, start: d.current.start, user: this.user })
           const length = Math.max(SNAP, Math.round((Number(d.activity.hours) || 0) * 60))
           await this.carve(api, { date: d.current.date, start: d.current.start, end: Math.min(24 * 60, d.current.start + length), id })
           this.drag = null
           await this.load()
+          await this.tidy([d.current.date])
         } else {
           const b = d.block
           const c = d.current
@@ -630,6 +643,7 @@ export default {
           }
           this.drag = null
           await this.load()
+          await this.tidy([b.date, c.date])
         }
       } catch (error) {
         this.drag = null
@@ -649,6 +663,28 @@ export default {
         .filter(b => b.date === date && !b.project && !b.open && b.id !== id)
         .map(b => ({ id: b.id, start: b.start, end: b.end }))
       return carveFreeSlots(api, free, { date, start, end, user: this.user })
+    },
+    // after a change: the free slots of those days that touch are one again
+    async tidy (dates) {
+      const api = service({ requiresAuth: true })
+      let changed = false
+      for (const date of [...new Set(dates)]) {
+        const free = this.allBlocks
+          .filter(b => b.date === date && !b.project && !b.open)
+          .map(b => ({ id: b.id, start: b.start, end: b.end }))
+        const plan = await mergeFreeSlots(api, free, { date })
+        if (plan.updates.length || plan.deletes.length) changed = true
+      }
+      if (changed) await this.load()
+      this.notifyClock()
+    },
+    // the clock at the top (HoursClock) follows the slots changed here
+    notifyClock () {
+      window.dispatchEvent(new CustomEvent(HOURS_CLOCK_EVENT, { detail: { source: this } }))
+    },
+    clockChanged (event) {
+      if (event && event.detail && event.detail.source === this) return
+      this.load()
     },
 
     // ---- the panel ----
@@ -673,7 +709,8 @@ export default {
       }
       this.saving = true
       try {
-        await saveSlot(service({ requiresAuth: true }), {
+        const api = service({ requiresAuth: true })
+        const r = await saveSlot(api, {
           id: b.id,
           activityId: b.activity ? b.activity.id : null,
           date: b.date,
@@ -683,8 +720,15 @@ export default {
           project: this.form.project,
           description: this.form.description
         })
-        if (this.form.project && end !== null) await this.carve(service({ requiresAuth: true }), { date: b.date, start, end, id: b.id })
+        if (this.form.project && end !== null) {
+          await this.carve(api, { date: b.date, start, end, id: r.id })
+          // part of clocked time without a project given to one: the rest stays clocked
+          if (!b.draft && !b.project && !b.open) await createFreeSlots(api, remainderPieces(b, start, end), { date: b.date, user: this.user })
+        }
         await this.load()
+        await this.tidy([b.date])
+        const saved = this.allBlocks.find(x => x.id === r.id)
+        if (saved) this.select(saved)
         this.$buefy.snackbar.open({ message: 'Desat', queue: false })
       } catch (error) {
         this.failed(error)
@@ -706,6 +750,7 @@ export default {
             await deleteSlot(service({ requiresAuth: true }), { id: b.id, activityId: b.activity ? b.activity.id : null })
             this.selected = null
             await this.load()
+            this.notifyClock()
           } catch (error) {
             this.failed(error)
           }
@@ -813,6 +858,9 @@ export default {
 .hc-block.is-counter { cursor: default; background: var(--a-accent-soft); color: var(--a-fg); border-left-color: var(--a-accent); border-bottom: 2px dashed var(--a-accent); }
 .hc-title { font-size: .8125rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .hc-sub { font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.hc-block.is-tiny { padding: 0 6px; align-items: center; }
+.hc-block.is-tiny .hc-title, .hc-block.is-tiny .hc-sub { font-size: .6875rem; line-height: 1; }
+.hc-block.is-tiny .hc-handle { height: 3px; }
 .hc-handle { position: absolute; left: 0; right: 0; height: 6px; cursor: ns-resize; }
 .hc-handle.is-top { top: 0; }
 .hc-handle.is-bottom { bottom: 0; }

@@ -5,7 +5,7 @@
 // `api` is service({ requiresAuth: true }), passed in for the tests
 // (tests/unit/workdaySlots.spec.js).
 import { slotActivityHours } from '@/domain/workdayLog.js'
-import { minutesToTime, planCarve } from '@/domain/hoursCalendar.js'
+import { minutesToTime, planCarve, planMerge, clockOutMinutes } from '@/domain/hoursCalendar.js'
 
 /**
  * slot: { id?, date, start, end (minutes), user, project (id|null),
@@ -94,4 +94,39 @@ export async function placeActivity (api, activity, { date, start, user }) {
     activity: activity.id
   }
   return (await api.post('workday-logs', log)).data.id
+}
+
+/**
+ * «Fitxa l'entrada» (issues/492): a slot from `start` with no exit yet. With a
+ * project its activity starts at 0 h, as in the register.
+ */
+export function clockIn (api, { date, start, user, project = null, description = '' }) {
+  return saveSlot(api, { date, start, end: null, user, project, description, activityId: null })
+}
+
+/**
+ * «Fitxa la sortida»: closes the open slot at `now` (minutes); its project, if
+ * any, gets the hours of the slot.
+ */
+export function clockOut (api, slot, now) {
+  return saveSlot(api, { ...slot, end: clockOutMinutes(slot.start, now) })
+}
+
+/** Merges the free slots of a day that touch or overlap (planMerge). */
+export async function mergeFreeSlots (api, free, { date }) {
+  const plan = planMerge(free)
+  for (const u of plan.updates) {
+    await api.put(`workday-logs/${u.id}`, { date, hour_in: minutesToTime(u.start), hour_out: minutesToTime(u.end) })
+  }
+  for (const id of plan.deletes) {
+    await api.delete(`workday-logs/${id}`)
+  }
+  return plan
+}
+
+/** The pieces of a free slot left without a project (remainderPieces), as new free slots. */
+export async function createFreeSlots (api, pieces, { date, user }) {
+  for (const p of pieces) {
+    await api.post('workday-logs', { date, hour_in: minutesToTime(p.start), hour_out: minutesToTime(p.end), users_permissions_user: user, activity: null })
+  }
 }

@@ -18,7 +18,7 @@ El **registre de jornada** és l'horari d'entrada i sortida de cada dia de feina
 guardar. A ESSTRAPIS cada persona **fitxa** l'entrada i la sortida (o les escriu a mà), i la pantalla compara
 les hores fetes amb la jornada prevista. És a **Projectes › Hores**, vista **Registre**.
 
-Les vistes **Setmana** i **Dia** mostren els mateixos trams en un horari: arrossegueu en un espai buit per crear-ne un, arrossegueu-lo per moure'l d'hora o de dia, o estireu-lo per dalt o per baix per canviar l'entrada o la sortida. Els trams ratllats són temps fitxat sense projecte; si hi arrossegueu a dins, en marqueu una part per a un projecte. Les hores apuntades sense hora surten a la fila «Sense hora» i es poden arrossegar a l'horari. Cada tram amb projecte compta com a hores dedicades d'aquell projecte.
+Les vistes **Setmana** i **Dia** mostren els mateixos trams en un horari: arrossegueu en un espai buit per crear-ne un, arrossegueu-lo per moure'l d'hora o de dia, o estireu-lo per dalt o per baix per canviar l'entrada o la sortida. Els trams ratllats són temps fitxat sense projecte: per donar-ne una part a un projecte, cliqueu-hi, trieu el projecte i ajusteu l'entrada i la sortida (la resta continua sense projecte). Els trams sense projecte que es toquen s'ajunten sols. Un tram nou no es desa fins que es clica **Desa**. Les hores apuntades sense hora surten a la fila «Sense hora» i es poden arrossegar a l'horari. Cada tram amb projecte compta com a hores dedicades d'aquell projecte.
 
 No és el mateix que les **hores dedicades** (vegeu [13. Imputar hores dedicades](13-imputar-hores.md)): el
 registre diu quan s'ha treballat; les hores dedicades, a quins projectes. Es poden lligar (vegeu el pas 3).
@@ -36,8 +36,9 @@ registre diu quan s'ha treballat; les hores dedicades, a quins projectes. Es pod
   veure el seu registre*.
 - Les fletxes canvien de mes (o d'any); **Mes** / **Any sencer** canvia el període.
 - **Descarrega PDF**: el registre del període en PDF, per arxivar-lo o donar-lo a qui el demani.
-- **Avui**: quan es mira el mes en curs, la franja de dalt mostra el dia d'avui, els trams i les hores fetes, i
-  el botó **Fitxa l'entrada** (o **Fitxa la sortida** si hi ha un tram obert).
+- **Avui**: quan es mira el mes en curs, la franja de dalt mostra el dia d'avui, els trams i les hores fetes.
+- **Fitxa l'entrada** (o **Fitxa la sortida** si hi ha un tram obert), a dalt al costat de les vistes: és el
+  mateix botó a les quatre vistes d'Hores i fitxa sempre la persona que ha entrat.
 - Xifres: **Hores treballades**, **Jornada prevista** (i els dies laborables), **Diferència** respecte a la
   jornada fins avui (en verd si se'n fan més, en vermell si menys) i **Dies registrats** (amb els festius del
   període).

@@ -43,8 +43,9 @@ tothom), **Projecte**, les dates d'inici i final i **Últimes modificades** (les
 - **Tipus**: **Festius**, **Absències** i **Projectes**, que es poden encendre i apagar per separat per veure
   només una part (per exemple, només les absències per veure les vacances de tothom d'un cop d'ull). Les hores
   totals no canvien, i l'elecció es recorda en aquest navegador.
-- **Exporta**: les hores en un full de càlcul. **Importa .ics**, **Mou hores**, **Festiu**, **Absència** i
-  **Comptador**: vegeu més avall. **Afegeix hores**: una entrada nova.
+- **Exporta**: les hores en un full de càlcul. **Importa .ics**, **Mou hores**, **Festiu** i **Absència**:
+  vegeu més avall. **Afegeix hores**: una entrada nova.
+- **Fitxa l'entrada**, a dalt al costat de les vistes: vegeu *Comptador de temps* més avall.
 
 Al calendari, cada dia mostra les seves entrades (*projecte - persona - hores*) i, a dalt a la dreta, la
 suma del dia. A diumenge hi ha la suma de la setmana. Els festius surten en vermell. Les fletxes canvien de
@@ -95,16 +96,17 @@ o **Esborra** per treure-la.
 
 ### 4. Comptador de temps
 
-Per cronometrar una feina mentre es fa:
+Per cronometrar una feina mentre es fa, hi ha un sol botó a dalt de les quatre vistes d'**Hores** (Mes,
+Setmana, Dia i Registre), sempre per a la persona que ha entrat:
 
-1. **Comptador** comença a comptar des d'aquest moment i obre la finestra amb el **Començament**. A dalt
-   de la pantalla surt la barra **Activitat actual** mentre el comptador corre.
-2. Es pot triar ja el **Projecte**, la **Descripció** i el **Tipus dedicació**, i clicar **Continua** per
-   tancar la finestra sense aturar-lo.
-3. Quan s'acaba, tornar-la a obrir i clicar **Fi de l'activitat**: es crea l'entrada amb el **Temps
-   dedicat**. **Elimina Comptador** l'atura sense crear-ne cap.
+1. **Fitxa l'entrada** obre un tram del [registre de jornada](14-registre-jornada.md) amb l'hora d'ara. El
+   botó passa a mostrar el temps que porta i el projecte.
+2. Clicant el temps es pot triar el **Projecte** i la **Descripció** (i canviar-los mentre corre).
+3. **Fitxa la sortida** tanca el tram. Si té projecte, aquell temps queda com a hores dedicades al projecte;
+   si no, queda com a temps fitxat sense projecte.
 
-![El comptador en marxa](img/13-imputar-hores/07-comptador.png)
+(Abans hi havia el botó **Comptador**. Un comptador que ja estigués en marxa encara surt a la vista **Mes**
+com a **Activitat actual** i s'acaba com abans, amb **Fi de l'activitat**.)
 
 ### 5. Moure hores d'un projecte a un altre
 

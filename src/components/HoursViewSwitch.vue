@@ -1,6 +1,7 @@
 <template>
   <!-- Mes · Setmana · Dia · Registre: the views behind «Hores» (issues/492).
        The one shown is remembered, so «Hores» in the menu opens it next time. -->
+  <hours-clock />
   <nav class="segmented hours-views" aria-label="Vista d'hores">
     <router-link
       v-for="v in views"
@@ -15,9 +16,11 @@
 
 <script>
 import { HOURS_VIEWS, hoursViewOfPath, rememberHoursView } from '@/domain/hoursCalendar'
+import HoursClock from '@/components/HoursClock.vue'
 
 export default {
   name: 'HoursViewSwitch',
+  components: { HoursClock },
   data () {
     return { views: HOURS_VIEWS }
   },

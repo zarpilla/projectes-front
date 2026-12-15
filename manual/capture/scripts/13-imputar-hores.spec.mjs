@@ -73,16 +73,7 @@ test('13-imputar-hores', async ({ page }) => {
   await shot(page, 'moure')
   await cancel(page)
 
-  // «Comptador» starts a timer right away (a record): delete it after the picture
-  await page.getByRole('button', { name: 'Comptador' }).click()
-  await settle(page, 800)
-  await blur(page)
-  await shot(page, 'comptador')
-  await modal(page).getByRole('button', { name: 'Elimina Comptador' }).click()
-  await settle(page, 400)
-  const confirm = page.locator('.modal.is-active').last().getByRole('button', { name: /Esborra|Elimina|D'acord|OK/ }).last()
-  if (await confirm.count()) await confirm.click()
-  await settle(page, 800)
+  // «Comptador» is gone: «Fitxa l'entrada» at the top clocks in (issues/492), no picture (it would leave a record)
 
   await page.getByRole('button', { name: 'Festiu' }).click()
   await settle(page, 800)
