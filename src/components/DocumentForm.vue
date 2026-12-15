@@ -20,6 +20,7 @@
       :quotes="quotes"
       :current-user="user"
       :only-me="dietWorker"
+      :preset="inboxDietPreset"
       @submit="handleDietSubmit"
       @cancel="handleDietModalCancel"
     ></modal-box-diet>
@@ -227,7 +228,7 @@
             <b-icon icon="email-arrow-right-outline" custom-size="default" />
             <span>
               <b>De la safata de factures:</b> correu de {{ inboxItem.from_email }}<span v-if="inboxItem.subject">, «{{ inboxItem.subject }}»</span>.
-              El fitxer ja hi és adjunt; revisa les dades i assigna la factura a una línia del projecte abans de desar.
+              El fitxer ja hi és adjunt; revisa les dades i assigna-ho a una línia del projecte abans de desar.
               <span v-if="inboxItem.parse_error" class="has-text-danger"><br>{{ inboxItem.parse_error }}</span>
               <span v-if="inboxItem.project_code && !inboxItem.project"><br>No s'ha trobat el projecte «{{ inboxItem.project_code }}» del correu.</span>
             </span>
@@ -1298,6 +1299,7 @@ export default {
       invoiceCreatingVendor: false,
       // the invoice inbox item this new invoice comes from (issues/493)
       inboxItem: null,
+      inboxDietPreset: null,
       toReal: false,
       exitAfterSave: false,
       minEmittedDate: moment()
@@ -1996,6 +1998,15 @@ export default {
           this.form.verifactu = true;
         }
 
+        // from the invoice inbox (issues/493): before the diet dialog opens,
+        // which takes the sender, project and date from it
+        if (
+          (this.type === "received-invoices" || this.type === "received-expenses") &&
+          this.$route.query.safata
+        ) {
+          await this.loadInboxItem(this.$route.query.safata, this.$route.query.document_type === "4");
+        }
+
         // Check if document_type=4 (diet) is specified in query parameters
         if (
           this.$route.query.document_type === "4" &&
@@ -2008,9 +2019,6 @@ export default {
           });
         }
 
-        if (this.type === "received-invoices" && this.$route.query.safata) {
-          await this.loadInboxItem(this.$route.query.safata);
-        }
 
         this.isLoading = false;
       }
@@ -3444,7 +3452,7 @@ export default {
     // «Revisa» on the invoice inbox (issues/493): what the parser read, the
     // vendor and project it suggested and the file, as if the PDF had been
     // picked with «Omple dades a partir de PDF o foto».
-    async loadInboxItem(id) {
+    async loadInboxItem(id, diet = false) {
       let item;
       try {
         item = (await service({ requiresAuth: true }).get(`invoice-inboxes/${id}?populate=*`)).data;
@@ -3460,8 +3468,18 @@ export default {
       }
       this.inboxItem = item;
       if (item.file) this.form.documents = [item.file];
-      if (item.project) await this.projectSelected(item.project);
       const parsed = item.parsed;
+      if (diet) {
+        // the diet dialog does the rest: whose it is, the project, the day
+        const day = parsed && parsed.invoice_date && moment(parsed.invoice_date, ["YYYY-MM-DD", "DD/MM/YYYY", "DD-MM-YYYY"], true);
+        this.inboxDietPreset = {
+          userId: item.sender_user_id || null,
+          project: item.project || null,
+          date: day && day.isValid() ? day.toDate() : null
+        };
+        return;
+      }
+      if (item.project) await this.projectSelected(item.project);
       if (parsed) {
         this.parsedInvoice = parsed;
         const suggested = item.contact && this.clients.find(c => c.id === item.contact.id);
@@ -3472,9 +3490,10 @@ export default {
     },
     async markInboxItemDone(invoiceId) {
       try {
+        const link = this.type === "received-expenses" ? "received_expense" : "received_invoice";
         await service({ requiresAuth: true }).put(`invoice-inboxes/${this.inboxItem.id}`, {
           state: "done",
-          received_invoice: invoiceId
+          [link]: invoiceId
         });
       } catch (error) {
         console.error("Inbox item done", error);
