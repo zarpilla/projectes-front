@@ -8,7 +8,7 @@ order: 100
 roles: []
 routes: []
 lang: ca
-updated: 2026-11-06
+updated: 2026-12-15
 ---
 # Glossari
 
@@ -106,6 +106,8 @@ local, administració) que no són de cap projecte concret.
 **Recollida** — On la sòcia deixa la comanda perquè la transportin: un magatzem o la seva finca (recollida en finca).
 
 **Ruta** — Recorregut de repartiment que es fa uns dies fixos de la setmana i passa per unes poblacions. En depenen la data d'entrega i la tarifa. Vegeu [30. Poblacions, rutes i dies](30-poblacions-rutes-dies.md).
+
+**Safata de factures** — On arriben les factures, els tiquets i els justificants de dietes enviats per correu a l'adreça de l'entitat (`factures+entitat@esstrapis.org`), fins que algú els revisa i en fa la factura, la despesa o la dieta. Vegeu [42. Safata de factures](42-safata-factures.md).
 
 **Sèrie** — Numeració de les factures o pressupostos (per exemple, una sèrie per a cada any o per a les
 factures rectificatives).

@@ -30,6 +30,12 @@ describe('Safata de factures', () => {
     expect(c.counts.pending).toBe(2)
   })
 
+  it('changing tab loads the items of that state', async () => {
+    const load = vi.fn()
+    InvoiceInbox.watch.tab.call({ load })
+    expect(load).toHaveBeenCalled()
+  })
+
   it('discarding takes the item off the list', async () => {
     const c = view()
     c.items = [{ id: 1, state: 'pending' }, { id: 2, state: 'pending' }]

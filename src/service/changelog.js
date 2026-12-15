@@ -57,6 +57,16 @@ export const CHANGELOG = [
   date: "2026.12.15",
   items: [
     {
+      type: "Novetats",
+      modules: ["Diners"],
+      text: ["Factures per correu: cada entitat té una adreça del tipus factures+entitat@esstrapis.org. Les factures, els tiquets i els justificants de dietes (PDF o foto) que s'hi envien arriben a la ", { to: "/safata-factures", label: "Safata de factures" }, " (botó «Safata» de Despeses), ja llegits. «Revisa» obre la factura, la despesa o la dieta omplerta i amb el fitxer adjunt. Al text del correu, «projecte: 2026-001» proposa el projecte i «tipus: despesa» o «tipus: dieta» el tipus. Hi poden enviar les persones usuàries i els remitents de «Qui pot enviar»."]
+    },
+    {
+      type: "Millores",
+      modules: ["Diners"],
+      text: "A les factures i despeses rebudes noves, el PDF o la foto llegits amb «Omple dades a partir de PDF o foto» s'afegeixen sols als Adjunts en aplicar les dades (es pot desmarcar)."
+    },
+    {
       type: "Millores",
       modules: ["Diners"],
       text: ["A les factures i despeses rebudes, «Omple dades a partir de PDF o foto» també llegeix fotos fetes amb el mòbil (JPG o PNG) i PDFs escanejats, i ara troba millor la proveïdora, el NIF, la data i els totals quan no es veuen bé."]
