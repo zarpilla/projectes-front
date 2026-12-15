@@ -14,10 +14,12 @@
       <!-- Redesign A: figures, holidays and absences, how the balance is computed
            and the holiday and free-choice days. Same figures as before (summary). -->
       <div class="doc-kpis">
-        <div class="doc-kpi">
-          <span>Saldo anual</span>
-          <b :class="'has-text-' + sign(balance.hours)">{{ signed(balance.hours) }} h</b>
-          <small>laborables − màxim del conveni ({{ signed(balance.days, 1) }} {{ Math.abs(balance.days) === 1 ? "dia" : "dies" }})</small>
+        <!-- issues/487: «Saldo anual» +5,58 h in green read as hours in favour;
+             one card that says whether the year is within the agreement -->
+        <div class="doc-kpi balance-kpi" :class="balanceCard.over ? 'is-over' : 'is-within'">
+          <span>{{ balanceCard.label }}</span>
+          <b :class="balanceCard.over ? 'has-text-neg' : 'has-text-pos'">{{ hours(balanceCard.hours) }} h</b>
+          <small>{{ balanceCard.note }} ({{ formatNumber(balanceCard.days, 1) }} {{ balanceCard.days === 1 ? "dia" : "dies" }})</small>
         </div>
         <div class="doc-kpi">
           <span>Hores laborables</span>
@@ -98,8 +100,8 @@
             <dd>{{ formatNumber(summary["Màxim Conveni"].days, 1) }} dies</dd>
             <dd>{{ hours(summary["Màxim Conveni"].hours) }} h</dd>
             <dt class="is-strong is-line">Saldo anual</dt>
-            <dd class="is-strong is-line" :class="'has-text-' + sign(balance.days)">{{ signed(balance.days, 1) }} dies</dd>
-            <dd class="is-strong is-line" :class="'has-text-' + sign(balance.hours)">{{ signed(balance.hours) }} h</dd>
+            <dd class="is-strong is-line" :class="balanceCard.over ? 'has-text-neg' : 'has-text-pos'">{{ signed(balance.days, 1) }} dies</dd>
+            <dd class="is-strong is-line" :class="balanceCard.over ? 'has-text-neg' : 'has-text-pos'">{{ signed(balance.hours) }} h</dd>
             <dt class="is-line">Hores treballades (registrades)</dt>
             <dd class="is-line">{{ summary["Treballades"].days }} dies</dd>
             <dd class="is-line">{{ hours(summary["Treballades"].hours) }} h</dd>
@@ -172,7 +174,7 @@ import CardComponent from "@/components/CardComponent.vue";
 import { startLoad } from "@/domain/latestLoad.js";
 import { agreementYear } from "@/domain/agreementHours.js";
 import { fullTimeSettings } from "@/domain/fullTimeHours.js";
-import { formatNumber, sign } from "@/helpers/format-number";
+import { formatNumber } from "@/helpers/format-number";
 
 moment.locale("ca");
 
@@ -232,6 +234,20 @@ export default {
       const b = this.summary["Saldo anual d'hores (Laborables - Conveni)"] || {};
       return { hours: Number(b.hours) || 0, days: Number(b.days) || 0 };
     },
+    // issues/487: the balance is laborables − màxim del conveni; above 0 the
+    // person has more working hours than the agreement allows (red, to make
+    // up), at 0 or below it is the margin left (green). Same formula.
+    balanceCard() {
+      const over = Math.round(this.balance.hours * 100) > 0;
+      const margin = Math.round(this.balance.hours * 100) < 0;
+      return {
+        over,
+        label: over ? "Excés de jornada anual" : "Marge de jornada anual",
+        note: over ? "Hores de jornada a compensar" : margin ? "Per sota del màxim del conveni" : "Just al màxim del conveni",
+        hours: Math.abs(this.balance.hours),
+        days: Math.abs(Math.round(this.balance.days * 10) / 10)
+      };
+    },
     isCurrentYear() {
       return Number(this.year) === moment().year();
     },
@@ -279,7 +295,6 @@ export default {
 
   },
   methods: {
-    sign,
     formatNumber,
     hours(value) {
       return formatNumber(Number(value) || 0, 2, 2);
