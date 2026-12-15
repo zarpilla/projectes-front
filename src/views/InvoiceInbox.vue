@@ -9,8 +9,9 @@
             <a :href="`mailto:${settings.address}`"><b>{{ settings.address }}</b></a>
             <b-button size="is-small" icon-left="content-copy" @click="copyAddress">Copia</b-button>
             <p class="has-text-muted">
-              Es llegeixen cada 5 minuts. Si al cos del correu hi escrius <code>projecte: 2026-001</code>
-              (el codi del projecte), la factura ja hi quedarà assignada.
+              Factures, tiquets de despeses i justificants de dietes. Es llegeixen cada 5 minuts.
+              Al cos del correu, <code>projecte: 2026-001</code> (el codi del projecte) hi deixa el projecte, i
+              <code>tipus: despesa</code> o <code>tipus: dieta</code> diu què és (si no, és una factura).
             </p>
           </template>
           <p v-else class="has-text-muted">La bústia de factures per correu encara no està activada per a aquesta entitat.</p>
@@ -41,6 +42,11 @@
         <b-table :data="items" :loading="isLoading" :striped="false" hoverable default-sort="received_at" default-sort-direction="desc">
           <b-table-column label="Rebuda" field="received_at" sortable v-slot="props">
             {{ formatDateTime(props.row.received_at) }}
+          </b-table-column>
+          <b-table-column label="Tipus" field="kind" sortable v-slot="props">
+            <b-tag :type="props.row.kind === 'diet' ? 'is-info' : props.row.kind === 'expense' ? 'is-warning' : null">
+              {{ kindLabel(props.row.kind) }}
+            </b-tag>
           </b-table-column>
           <b-table-column label="Remitent" field="from_email" sortable v-slot="props">
             <div>{{ props.row.from_email }}</div>
@@ -84,7 +90,15 @@
             <div class="buttons is-right is-flex-wrap-nowrap">
               <template v-if="props.row.state === 'pending'">
                 <b-button size="is-small" type="is-primary" icon-left="file-document-edit-outline" tag="router-link"
-                  :to="`/document/0/received-invoices?safata=${props.row.id}`">Revisa</b-button>
+                  :to="reviewPath(props.row, props.row.kind)">Revisa</b-button>
+                <b-dropdown position="is-bottom-left" aria-role="list">
+                  <template #trigger>
+                    <b-button size="is-small" icon-right="menu-down" title="Revisa com a…" aria-label="Revisa com a…" />
+                  </template>
+                  <b-dropdown-item v-for="k in kinds" :key="k" aria-role="listitem" has-link>
+                    <router-link :to="reviewPath(props.row, k)">Revisa com a {{ kindLabel(k).toLowerCase() }}</router-link>
+                  </b-dropdown-item>
+                </b-dropdown>
                 <b-button v-if="props.row.parse_error" size="is-small" icon-left="refresh" :loading="reparsing === props.row.id"
                   @click="reparse(props.row)">Torna a llegir</b-button>
                 <b-button size="is-small" icon-left="close" @click="setState(props.row, 'discarded')">Descarta</b-button>
@@ -92,6 +106,9 @@
               <template v-else-if="props.row.state === 'done'">
                 <router-link v-if="props.row.received_invoice" :to="`/document/${props.row.received_invoice.id}/received-invoices`">
                   {{ props.row.received_invoice.code || `Factura ${props.row.received_invoice.id}` }}
+                </router-link>
+                <router-link v-else-if="props.row.received_expense" :to="`/document/${props.row.received_expense.id}/received-expenses`">
+                  {{ props.row.received_expense.code || `Despesa ${props.row.received_expense.id}` }}
                 </router-link>
               </template>
               <b-button v-else size="is-small" icon-left="undo" @click="setState(props.row, 'pending')">Recupera</b-button>
@@ -127,6 +144,7 @@ export default {
       sendersText: "",
       savingSenders: false,
       reparsing: null,
+      kinds: ["invoice", "expense", "diet"],
       apiUrl: ""
     };
   },
@@ -211,6 +229,15 @@ export default {
     async copyAddress() {
       await navigator.clipboard.writeText(this.settings.address);
       this.$buefy.snackbar.open({ message: "Adreça copiada", queue: false });
+    },
+    kindLabel(kind) {
+      return { expense: "Despesa", diet: "Dieta" }[kind] || "Factura";
+    },
+    // the form that turns the item into a document (issues/493)
+    reviewPath(row, kind) {
+      if (kind === "diet") return `/document/0/received-expenses?document_type=4&safata=${row.id}`;
+      if (kind === "expense") return `/document/0/received-expenses?safata=${row.id}`;
+      return `/document/0/received-invoices?safata=${row.id}`;
     },
     parsed(row) {
       return row.parsed || {};
