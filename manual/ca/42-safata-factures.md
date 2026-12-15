@@ -1,6 +1,6 @@
 ---
 title: "Safata de factures"
-description: "Enviar factures, tiquets i justificants de dietes per correu a l'adreça de l'entitat, i revisar-los a la safata per convertir-los en factures rebudes, despeses o dietes."
+description: "Enviar factures i tiquets per correu a l'adreça de l'entitat, i revisar-los a la safata per convertir-los en factures rebudes o despeses."
 product: esstrapis
 manual: usuari
 module: diners
@@ -8,14 +8,14 @@ order: 42
 roles: [projects]
 routes: ["/safata-factures", "/factures-rebudes", "/document/:id/:type"]
 lang: ca
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 # 42. Safata de factures
 
 > Permís necessari: `projects` (qui veu **Diners › Despeses**)
 
 Cada entitat té una **adreça de correu per a les factures**, del tipus `factures+entitat@esstrapis.org`.
-Una factura, un tiquet o el justificant d'una dieta que s'hi envia (en PDF o en foto) no es converteix en una despesa
+Una factura o un tiquet que s'hi envia (en PDF o en foto) no es converteix en una despesa
 de cop: va a la **Safata de factures**, on espera que algú la revisi. En revisar-la s'obre el formulari de sempre,
 ja omplert amb el que s'ha llegit del fitxer i amb el fitxer adjunt. Fins que no es desa, no compta enlloc: ni a la
 Tresoreria, ni a l'IVA, ni als projectes.
@@ -49,10 +49,12 @@ Al **text del correu** es poden afegir dues indicacions, cadascuna en una línia
 |---|---|
 | `projecte: 2026-001` | Proposa el projecte. Val el codi del projecte (el que va entre claudàtors, si l'entitat fa servir [sèries de projecte](35-taules-auxiliars.md#les-sèries-de-projecte)) o el nom sencer. |
 | `tipus: despesa` | Proposa una **despesa** en comptes d'una factura (un tiquet, una quota…). |
-| `tipus: dieta` | Proposa una **dieta** de la persona que envia el correu. |
 
-Sense `tipus:`, l'entrada és una **factura** rebuda. Les dues indicacions només proposen: a la safata es pot
-canviar tot abans de desar.
+Sense `tipus:`, l'entrada és una **factura** rebuda. Els tiquets d'àpats de dietes (un dinar, un
+sopar) són **despeses**: `tipus: dieta` també en fa una despesa. Les **dietes** de l'aplicació són de
+quilometratge i es fan a mà amb **Nova dieta** (vegeu [19](19-factures-rebudes.md#4-altres-despeses-i-dietes)).
+
+Les dues indicacions només proposen: a la safata es pot canviar tot abans de desar.
 
 Els correus arriben a la safata al cap de **5 minuts** com a molt.
 
@@ -68,7 +70,8 @@ Després, **Desa**.
 Els correus que no compleixen alguna d'aquestes condicions no s'importen, i no s'avisa ningú:
 
 - el remitent no és a la llista;
-- no porten cap PDF ni cap foto;
+- no porten cap PDF ni cap foto (es mira el contingut del fitxer, no el nom);
+- fan més de 30 MB;
 - el servei de correu els ha marcat com a correu brossa;
 - l'adreça del remitent no està verificada: el correu ha de venir de debò del domini que diu (signatura DKIM o
   SPF). Els correus de Gmail, Outlook, Proton i la majoria de proveïdors ja ho estan.
@@ -84,7 +87,7 @@ Té tres pestanyes: **Pendents**, **Revisades** i **Descartades**. Per a cada en
 | Columna | Què és |
 |---|---|
 | **Rebuda** | Quan va arribar el correu. |
-| **Tipus** | **Factura**, **Despesa** o **Dieta**, segons la línia `tipus:` del correu. |
+| **Tipus** | **Factura** o **Despesa**, segons la línia `tipus:` del correu. |
 | **Remitent** | Qui l'ha enviat i l'assumpte del correu. |
 | **Fitxer** | El fitxer adjunt; es pot obrir per veure'l. |
 | **Proveïdora**, **Núm.**, **Data**, **Total** | El que s'ha llegit del fitxer. «(nova)» vol dir que la proveïdora no és als contactes. |
@@ -112,21 +115,16 @@ Cal revisar les dades i assignar la factura a una línia de despesa del projecte
 Si no es desa (perquè falta alguna dada o es tanca la pàgina), l'entrada continua a **Pendents** i es pot tornar a
 revisar més tard.
 
-### 5. Una despesa o una dieta
+### 5. Una despesa
 
-Les entrades de tipus **Despesa** obren una despesa nova en comptes d'una factura, amb les dades i el fitxer igual.
-
-Les de tipus **Dieta** obren el diàleg **Nova Dieta** amb la persona que ha enviat el correu, el projecte i la data
-del tiquet ja posats. Només cal afegir el concepte (i els quilòmetres, si n'hi ha). El tiquet queda adjunt a la
-dieta.
-
-![Una dieta a partir d'un tiquet enviat per correu](img/42-safata-factures/07-dieta.png)
+Les entrades de tipus **Despesa** obren una despesa nova en comptes d'una factura, amb les dades llegides, el
+projecte i el fitxer igual. Els tiquets d'àpats de dietes es registren així.
 
 ### 6. Canviar el tipus, tornar a llegir o descartar
 
 El menú del costat de **Revisa** permet:
 
-- **Revisa com a factura / despesa / dieta**: si la línia `tipus:` faltava o era equivocada.
+- **Revisa com a factura / despesa**: si la línia `tipus:` faltava o era equivocada.
 - **Torna a llegir**: només surt si no s'han pogut llegir les dades. Torna a enviar el fitxer al lector, per
   exemple si el servei no responia.
 - **Descarta**: per a correus que no són factures (un pressupost, una factura duplicada…). L'entrada passa a
@@ -136,10 +134,10 @@ El menú del costat de **Revisa** permet:
 
 ### 7. Les revisades
 
-A **Revisades** hi ha les entrades que ja s'han convertit en factura, despesa o dieta. L'enllaç de la dreta obre
+A **Revisades** hi ha les entrades que ja s'han convertit en factura o despesa. L'enllaç de la dreta obre
 el document creat.
 
-![Les entrades revisades](img/42-safata-factures/08-revisades.png)
+![Les entrades revisades](img/42-safata-factures/07-revisades.png)
 
 ## També sense la safata: el fitxer llegit queda adjunt
 
@@ -147,18 +145,20 @@ Quan es fa una factura o una despesa nova a mà i es fa servir **Omple dades a p
 [19](19-factures-rebudes.md#2-omplir-les-dades-a-partir-del-pdf-o-duna-foto)), la finestra **Factura extreta**
 porta la casella **Adjunta … al document**, marcada.
 
-![La casella per adjuntar el fitxer llegit](img/42-safata-factures/09-omple-dades-adjunta.png)
+![La casella per adjuntar el fitxer llegit](img/42-safata-factures/08-omple-dades-adjunta.png)
 
 Amb la casella marcada, **Aplica les dades** també afegeix el fitxer als **Adjunts**. Ja no cal pujar-lo una
 altra vegada després de desar.
 
-![El fitxer llegit, ja adjunt](img/42-safata-factures/10-omple-dades-adjunt.png)
+![El fitxer llegit, ja adjunt](img/42-safata-factures/09-omple-dades-adjunt.png)
 
 ## Errors freqüents
 
 - **La factura no arriba.** El remitent no és a **Qui pot enviar**, el correu no portava el fitxer adjunt (un
-  enllaç de descàrrega no serveix) o era un fitxer d'un altre tipus (un Word, un ZIP). També cal esperar fins a 5
-  minuts.
+  enllaç de descàrrega no serveix), era un fitxer d'un altre tipus (un Word, un ZIP) o feia més de 30 MB. També
+  cal esperar fins a 5 minuts.
+- **Avís «no s'ha pogut treure de la safata» en desar.** La factura s'ha desat, però l'entrada continua a
+  **Pendents**: cal descartar-la a mà, perquè no es registri dues vegades.
 - **El projecte surt en vermell.** El codi de la línia `projecte:` no és de cap projecte. Es tria el projecte al
   formulari en revisar-la.
 - **Una factura enviada dues vegades.** Si és el mateix correu (reenviat pel servidor), només s'importa una

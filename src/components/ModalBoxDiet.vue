@@ -151,12 +151,6 @@ export default {
     onlyMe: {
       type: Boolean,
       default: false
-    },
-    // from the invoice inbox (issues/493): { userId, project, date } of the
-    // e-mail it came in, picked instead of the current user
-    preset: {
-      type: Object,
-      default: null
     }
   },
   data() {
@@ -256,23 +250,10 @@ export default {
       // Load users that have permission (users_permissions_user)
       await this.loadAvailableUsers();
       
-      this.applyPreset();
-
       // Calculate IRPF for default user if set
       if (this.form.user) {
         await this.calculateUserIRPF(this.form.user);
       }
-    },
-    applyPreset() {
-      const preset = this.preset;
-      if (!preset) return;
-      const user = preset.userId && this.availableUsers.find(u => u.id === preset.userId);
-      if (user) {
-        this.form.user = user.id;
-        this.userSearch = user.username || user.name;
-      }
-      if (preset.project) this.projectSelected(preset.project);
-      if (preset.date) this.form.date = preset.date;
     },
     async loadAvailableUsers() {
       try {

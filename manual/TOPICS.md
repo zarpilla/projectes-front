@@ -51,7 +51,7 @@ Dades per a les captures: **resilience** i **arrandeterra** (projectes, fases, h
 | 22 | Tresoreria | Previsió de tresoreria, comptes bancaris, anotacions manuals, validació (el check marca cobrat/pagat). | `/tresoreria` | projects | done (2026-11-06) |
 | 23 | Importar, exportar i Contasol | Importar dades (CSV), exportar, enviar clients/proveïdors/factures a Contasol. | `/import-export`, `/contasol` | projects | done (2026-10-18) |
 | 39 | Conciliació bancària | Pujar l'extracte (Norma 43), conciliació automàtica, propostes, triar línies, parcials, traspassos, operacions i despeses des d'un moviment, desfer, regles, extractes. Pestanya de Tresoreria. | `/tresoreria?pestanya=conciliacio` | projects | done (2026-11-06) |
-| 42 | Safata de factures | Adreça de correu per a factures, tiquets i dietes (`projecte:`, `tipus:`), qui pot enviar, què es rebutja, revisar com a factura/despesa/dieta, tornar a llegir, descartar; el fitxer llegit amb «Omple dades» queda adjunt. | `/safata-factures` | projects | done (2026-12-15) |
+| 42 | Safata de factures | Adreça de correu per a factures, tiquets i dietes (`projecte:`, `tipus:`), qui pot enviar, què es rebutja, revisar com a factura o despesa (els tiquets de dietes, despesa), tornar a llegir, descartar; el fitxer llegit amb «Omple dades» queda adjunt. | `/safata-factures` | projects | done (2026-12-15) |
 
 ## E. Consulta de dades (informes)
 

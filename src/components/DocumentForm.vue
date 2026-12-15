@@ -20,7 +20,6 @@
       :quotes="quotes"
       :current-user="user"
       :only-me="dietWorker"
-      :preset="inboxDietPreset"
       @submit="handleDietSubmit"
       @cancel="handleDietModalCancel"
     ></modal-box-diet>
@@ -1308,7 +1307,6 @@ export default {
       invoiceAttachFile: true,
       // the invoice inbox item this new invoice comes from (issues/493)
       inboxItem: null,
-      inboxDietPreset: null,
       toReal: false,
       exitAfterSave: false,
       minEmittedDate: moment()
@@ -2007,13 +2005,12 @@ export default {
           this.form.verifactu = true;
         }
 
-        // from the invoice inbox (issues/493): before the diet dialog opens,
-        // which takes the sender, project and date from it
+        // from the invoice inbox (issues/493)
         if (
           (this.type === "received-invoices" || this.type === "received-expenses") &&
           this.$route.query.safata
         ) {
-          await this.loadInboxItem(this.$route.query.safata, this.$route.query.document_type === "4");
+          await this.loadInboxItem(this.$route.query.safata);
         }
 
         // Check if document_type=4 (diet) is specified in query parameters
@@ -3463,7 +3460,7 @@ export default {
     // «Revisa» on the invoice inbox (issues/493): what the parser read, the
     // vendor and project it suggested and the file, as if the PDF had been
     // picked with «Omple dades a partir de PDF o foto».
-    async loadInboxItem(id, diet = false) {
+    async loadInboxItem(id) {
       let item;
       try {
         item = (await service({ requiresAuth: true }).get(`invoice-inboxes/${id}?populate=*`)).data;
@@ -3480,16 +3477,6 @@ export default {
       this.inboxItem = item;
       if (item.file) this.form.documents = [item.file];
       const parsed = item.parsed;
-      if (diet) {
-        // the diet dialog does the rest: whose it is, the project, the day
-        const day = parsed && parsed.invoice_date && moment(parsed.invoice_date, ["YYYY-MM-DD", "DD/MM/YYYY", "DD-MM-YYYY"], true);
-        this.inboxDietPreset = {
-          userId: item.sender_user_id || null,
-          project: item.project || null,
-          date: day && day.isValid() ? day.toDate() : null
-        };
-        return;
-      }
       if (item.project) await this.projectSelected(item.project);
       if (parsed) {
         this.parsedInvoice = parsed;
@@ -3532,7 +3519,15 @@ export default {
           [link]: invoiceId
         });
       } catch (error) {
+        // saved, but the item stays pending: say so, or it would be reviewed
+        // (and the document created) twice
         console.error("Inbox item done", error);
+        this.$buefy.snackbar.open({
+          message: "Desat, però no s'ha pogut treure de la safata: descarta-la a mà a «Safata de factures»",
+          type: "is-warning",
+          queue: false,
+          duration: 10000
+        });
       }
       this.inboxItem = null;
     },

@@ -1,12 +1,12 @@
 // 42. Safata de factures — invoices and tickets sent by e-mail to factures+<entitat>@esstrapis.org
 // (issues/493): the Despeses «Safata» button, the inbox, who may send, the actions menu, reviewing an
-// invoice (the read data and the attached file), a diet, the reviewed tab; plus «Omple dades a partir
+// invoice (the read data and the attached file), the reviewed tab; plus «Omple dades a partir
 // de PDF o foto» attaching the file it read (chapter 19).
 //
 // Data: projectes_v5_493 (copy of the anonymized resilience copy). The inbox items were made by
 // posting four e-mails from persona2@exemple.coop to POST /invoice-inboxes/email with generated
 // one-page PDFs (factura-2026-0187.pdf: project «Pla de transició energètica», vendor Cooperativa Riu
-// Clar SCCL; tiquet-papereria.pdf: «tipus: despesa»; tiquet-restaurant.pdf: «tipus: dieta»;
+// Clar SCCL; tiquet-papereria.pdf: «tipus: despesa»; tiquet-restaurant.pdf: «tipus: dieta», an expense since 2026-12-16;
 // factura-sala.pdf: unknown project and a read error), then setting their `parsed` data by hand: the
 // local parser has no key. «Qui pot enviar» holds gestoria@exemple.coop and @proveidora-demo.coop.
 // The parser answer of the last step is mocked (route.fulfill), nothing is sent to z.ai.
@@ -64,17 +64,6 @@ test('42-safata-factures', async ({ page }) => {
   await page.getByRole('button', { name: 'Aplica les dades' }).click()
   await settle(page, 1200)
   await shot(page, 'factura-revisada')
-
-  // a diet
-  await page.goto('/safata-factures')
-  await page.getByText('tiquet-restaurant.pdf').waitFor({ timeout: 60_000 })
-  await settle(page, 600)
-  await page.locator('tr', { hasText: 'tiquet-restaurant.pdf' }).locator('a', { hasText: 'Revisa' }).first().click()
-  await page.getByText('Nova Dieta').waitFor({ timeout: 60_000 })
-  await settle(page, 1000)
-  await shot(page, 'dieta')
-  await page.keyboard.press('Escape')
-  await settle(page, 400)
 
   // the reviewed tab
   await page.goto('/safata-factures')
