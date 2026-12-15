@@ -63,6 +63,8 @@ export const ROUTE_PERMISSIONS = {
   '/resum-hores': [...HOURS, ...PROJECTS],
   // Despeses: a worker's own diets (issues/476); the other documents stay PROJECTS
   '/factures-rebudes': [...PROJECTS, ...HOURS],
+  // invoices sent by e-mail, waiting for review (issues/493)
+  '/safata-factures': PROJECTS,
   // logistics
   '/comandes': LOGISTICS,
   '/comanda/veure/:id': LOGISTICS,

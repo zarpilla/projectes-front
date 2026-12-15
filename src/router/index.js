@@ -364,6 +364,17 @@ const routes = [
     props: true,
   },
   {
+    // issues/493: invoices sent by e-mail, waiting for review
+    meta: {
+      title: "Safata de factures",
+      requiresAuth: true
+    },
+    path: "/safata-factures",
+    name: "invoice.inbox.view",
+    component: () =>
+      import("../views/InvoiceInbox.vue"),
+  },
+  {
     meta: {
       title: "Pressupostos",
       requiresAuth: true
