@@ -162,7 +162,7 @@ import { canPickPerson, storedPermissions } from '@/domain/routeAccess'
 import { expectedHours, festiveOn, festivesBetween, formatDuration } from '@/domain/workdayLog.js'
 import {
   viewDates, slotBlocks, layoutDay, gridRange, unslottedActivities, dragTimes,
-  timeToMinutes, minutesLabel, snap, SNAP, remainderPieces, HOURS_CLOCK_EVENT
+  timeToMinutes, minutesLabel, snap, SNAP, DAY_END, remainderPieces, HOURS_CLOCK_EVENT
 } from '@/domain/hoursCalendar.js'
 import { saveSlot, deleteSlot, placeActivity, carveFreeSlots, mergeFreeSlots, createFreeSlots } from '@/service/workdaySlots.js'
 import { formatNumber } from '@/helpers/format-number'
@@ -563,7 +563,7 @@ export default {
         const index = this.dayAt(event.clientX, d.index)
         const start = snap(this.minutesAt(event.clientY, index))
         const length = Math.max(SNAP, Math.round((Number(d.activity.hours) || 0) * 60))
-        d.current = { date: this.dates[index], start, end: Math.min(24 * 60, start + length) }
+        d.current = { date: this.dates[index], start, end: Math.min(DAY_END, start + length) }
       } else {
         const delta = ((event.clientY - d.y) / PX_PER_HOUR) * 60
         const times = dragTimes(d.block, delta, d.kind)
@@ -593,7 +593,7 @@ export default {
         } else if (d.kind === 'place') {
           const id = await placeActivity(api, d.activity, { date: d.current.date, start: d.current.start, user: this.user })
           const length = Math.max(SNAP, Math.round((Number(d.activity.hours) || 0) * 60))
-          await this.carve(api, { date: d.current.date, start: d.current.start, end: Math.min(24 * 60, d.current.start + length), id })
+          await this.carve(api, { date: d.current.date, start: d.current.start, end: Math.min(DAY_END, d.current.start + length), id })
           this.drag = null
           await this.load()
           await this.tidy([d.current.date])
@@ -617,7 +617,7 @@ export default {
           }
           this.drag = null
           await this.load()
-          await this.tidy([b.date, c.date])
+          await this.tidy([b.date, c.date], [b.id])
         }
       } catch (error) {
         this.drag = null
@@ -639,14 +639,16 @@ export default {
       return carveFreeSlots(api, free, { date, start, end, user: this.user })
     },
     // after a change: the free slots of those days that touch are one again
-    async tidy (dates) {
+    // touched: the slots just moved or saved, the only ones that join a free
+    // slot they merely touch (planMerge)
+    async tidy (dates, touched = []) {
       const api = service({ requiresAuth: true })
       let changed = false
       for (const date of [...new Set(dates)]) {
         const free = this.allBlocks
           .filter(b => b.date === date && !b.project && !b.open)
           .map(b => ({ id: b.id, start: b.start, end: b.end }))
-        const plan = await mergeFreeSlots(api, free, { date })
+        const plan = await mergeFreeSlots(api, free, { date, touched })
         if (plan.updates.length || plan.deletes.length) changed = true
       }
       if (changed) await this.load()
@@ -697,7 +699,7 @@ export default {
           if (!b.draft && !b.project && !b.open) await createFreeSlots(api, remainderPieces(b, start, end), { date: b.date, user: this.user })
         }
         await this.load()
-        await this.tidy([b.date])
+        await this.tidy([b.date], [r.id])
         const saved = this.allBlocks.find(x => x.id === r.id)
         if (saved) this.select(saved)
         this.$buefy.snackbar.open({ message: 'Desat', queue: false })

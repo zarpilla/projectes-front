@@ -1,14 +1,22 @@
 // 13. Imputar hores dedicades — the hours calendar, adding and editing an entry, the table and
 // full views, moving hours between projects, the timer and holidays.
 // Data: anonymized copy of resilience (projectes_v5_manual), seen on 17/06/2026. Read-only:
-// every dialog is cancelled, and the timer «Comptador» starts is deleted. Clara Puig (8) has a full May 2026 of hours; project 642
+// every dialog is cancelled («Comptador» is gone: «Fitxa l'entrada» at the top, not captured). Clara Puig (8) has a full May 2026 of hours; project 642
 // («Jornades de consum responsable Riudemostra») is one of hers.
 import { test } from '@playwright/test'
 import { start, login, settle, shot } from '../helpers.mjs'
 
 const blur = page => page.evaluate(() => document.activeElement && document.activeElement.blur())
 const modal = page => page.locator('.modal.is-active')
+// «Entrada hores» is a side panel next to the calendar at this width (issues/492)
+const entryPanel = page => page.locator('.dedication-panel')
 const cancel = async page => {
+  const panel = entryPanel(page)
+  if (await panel.count()) {
+    await panel.getByRole('button', { name: 'Cancel·la' }).first().click()
+    await settle(page, 400)
+    return
+  }
   const m = modal(page)
   const btn = m.getByRole('button', { name: /Cancel·la/ })
   if (await btn.count()) await btn.first().click()
@@ -40,7 +48,7 @@ test('13-imputar-hores', async ({ page }) => {
   // editing an entry: click it
   // the first entry of Monday 4 May (entries further down a day are hidden by its scroll)
   await page.locator('.vc-day.id-2026-05-04 .tag-hours > span').first().click({ position: { x: 10, y: 5 } })
-  await modal(page).getByText('Entrada hores').waitFor()
+  await entryPanel(page).getByText('Entrada hores').waitFor()
   await settle(page, 600)
   await blur(page)
   await shot(page, 'editar')
@@ -48,7 +56,7 @@ test('13-imputar-hores', async ({ page }) => {
 
   // a new entry
   await page.getByRole('button', { name: 'Afegeix hores' }).click()
-  await modal(page).getByText('Entrada hores').waitFor()
+  await entryPanel(page).getByText('Entrada hores').waitFor()
   await settle(page, 600)
   await blur(page)
   await shot(page, 'nova')

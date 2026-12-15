@@ -8,15 +8,18 @@
     <template v-if="open">
       <b-dropdown ref="dropdown" position="is-bottom-left" :close-on-click="false" :mobile-modal="false" trap-focus aria-role="dialog" @active-change="onDropdown">
         <template #trigger>
-          <button type="button" class="button hc-running" :title="`Entrada a les ${openLabel}`">
+          <button type="button" class="button hc-running" :class="{ 'is-earlier': earlier }" :title="`Entrada ${earlier ? earlierLabel + ' ' : ''}a les ${openLabel}`">
             <span class="hc-dot" aria-hidden="true" />
-            <b>{{ elapsed }}</b>
+            <b>{{ earlier ? `${earlierLabel} ${openLabel}` : elapsed }}</b>
             <span class="hc-project">{{ projectName || 'Sense projecte' }}</span>
             <b-icon icon="chevron-down" size="is-small" />
           </button>
         </template>
         <div class="hc-clock-form" @keydown.enter.prevent="saveProject">
-          <p class="hc-clock-note">Entrada a les {{ openLabel }}. Amb un projecte, aquest temps compta com a hores dedicades en fitxar la sortida.</p>
+          <p class="hc-clock-note">
+            Entrada {{ earlier ? earlierLabel + ' ' : '' }}a les {{ openLabel }}. Amb un projecte, aquest temps compta com a hores dedicades en fitxar la sortida.
+            <template v-if="earlier"> Es va quedar oberta: en fitxar la sortida es tancarà a les 23:59 d'aquell dia.</template>
+          </p>
           <b-field label="Projecte">
             <b-autocomplete
               ref="projectInput"
@@ -47,7 +50,7 @@
 import moment from 'moment'
 import service from '@/service/index'
 import { currentUserId } from '@/domain/currentUser'
-import { openSlotOf, timeToMinutes, minutesLabel, HOURS_CLOCK_EVENT } from '@/domain/hoursCalendar.js'
+import { clockSlotOf, timeToMinutes, minutesLabel, HOURS_CLOCK_EVENT } from '@/domain/hoursCalendar.js'
 import { formatDuration } from '@/domain/workdayLog.js'
 import { saveSlot, clockIn as clockInSlot, clockOut as clockOutSlot } from '@/service/workdaySlots.js'
 
@@ -66,12 +69,20 @@ export default {
       projects: [],
       form: { project: null, projectSearch: '', description: '' },
       busy: false,
-      now: nowMinutes()
+      now: nowMinutes(),
+      // read again on every tick: a page left open past midnight clocked in on the day before
+      today: moment().format('YYYY-MM-DD')
     }
   },
   computed: {
-    today () {
-      return moment().format('YYYY-MM-DD')
+    // the open slot is of an earlier day (a forgotten «Fitxa la sortida»)
+    earlier () {
+      return !!this.open && this.open.date < this.today
+    },
+    earlierLabel () {
+      if (!this.open) return ''
+      const days = moment(this.today).diff(moment(this.open.date), 'days')
+      return days === 1 ? 'ahir' : moment(this.open.date).format('D/M')
     },
     openStart () {
       return this.open ? timeToMinutes(this.open.hour_in) : null
@@ -94,12 +105,17 @@ export default {
     },
     filteredProjects () {
       const q = (this.form.projectSearch || '').toLowerCase()
-      return this.projects.filter(p => (p.name || '').toLowerCase().includes(q)).slice(0, 50)
+      // the projects open to hours, as in the panel; the slot's own one stays
+      const own = this.form.project
+      return this.projects
+        .filter(p => p.id === own || (p.project_state && p.project_state.can_assign_activities === true && !p.is_mother))
+        .filter(p => (p.name || '').toLowerCase().includes(q))
+        .slice(0, 50)
     }
   },
   async mounted () {
     this.user = currentUserId()
-    this.tick = setInterval(() => { this.now = nowMinutes() }, 30 * 1000)
+    this.tick = setInterval(this.onTick, 30 * 1000)
     window.addEventListener(HOURS_CLOCK_EVENT, this.onChanged)
     service({ requiresAuth: true, cached: true }).get('projects/basic?_limit=-1').then(r => { this.projects = r.data }).catch(() => {})
     await this.load()
@@ -110,13 +126,24 @@ export default {
     window.removeEventListener(HOURS_CLOCK_EVENT, this.onChanged)
   },
   methods: {
+    onTick () {
+      this.now = nowMinutes()
+      const today = moment().format('YYYY-MM-DD')
+      // past midnight: a slot of yesterday is now an earlier one
+      if (today !== this.today) {
+        this.today = today
+        this.load()
+      }
+    },
+    // today and the day before: a slot left open yesterday still shows
     async load () {
       if (!this.user) return
-      const d = this.today
+      this.today = moment().format('YYYY-MM-DD')
+      const from = moment(this.today).subtract(1, 'day').format('YYYY-MM-DD')
       const r = await service({ requiresAuth: true }).get(
-        `workday-logs?_where[date_gte]=${d}&[date_lte]=${d}&[users_permissions_user.id]=${this.user}&_limit=-1`
+        `workday-logs?_where[date_gte]=${from}&[date_lte]=${this.today}&[users_permissions_user.id]=${this.user}&_limit=-1`
       )
-      this.open = openSlotOf(r.data, d)
+      this.open = clockSlotOf(r.data, this.today)
       this.now = nowMinutes()
     },
     // a slot opened or closed elsewhere (the register's own rows, the grid)
@@ -159,17 +186,20 @@ export default {
     },
     clockIn () {
       return this.run(
-        api => clockInSlot(api, { date: this.today, start: nowMinutes(), user: this.user }),
+        api => clockInSlot(api, { date: moment().format('YYYY-MM-DD'), start: nowMinutes(), user: this.user }),
         `Entrada fitxada a les ${minutesLabel(nowMinutes())}`
       )
     },
     clockOut () {
       const slot = this.slotOf(this.open)
       const project = this.projectName
-      return this.run(
-        api => clockOutSlot(api, slot, nowMinutes()),
-        project ? `Sortida fitxada: ${formatDuration(Math.max(0, nowMinutes() - slot.start))} a «${project}»` : 'Sortida fitxada'
-      )
+      const today = moment().format('YYYY-MM-DD')
+      const message = slot.date !== today
+        ? `Sortida del ${moment(slot.date).format('D/M')} fitxada a les 23:59: corregeix-la a Registre si no era aquesta hora`
+        : project
+          ? `Sortida fitxada: ${formatDuration(Math.max(0, nowMinutes() - slot.start))} a «${project}»`
+          : 'Sortida fitxada'
+      return this.run(api => clockOutSlot(api, slot, nowMinutes(), today), message)
     },
     onDropdown (active) {
       if (!active || !this.open) return
@@ -204,6 +234,7 @@ export default {
 }
 .hc-running b { font-variant-numeric: tabular-nums; }
 .hc-project { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--a-fg-2); }
+.hc-running.is-earlier { border-color: var(--a-warn-fg, #b45309); background: var(--a-warn-bg, #fef3c7); }
 .hc-dot { width: .5rem; height: .5rem; border-radius: 50%; background: #C2410C; animation: hc-pulse 1.6s ease-in-out infinite; }
 @keyframes hc-pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .hc-dot { animation: none; } }

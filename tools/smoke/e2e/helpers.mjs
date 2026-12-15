@@ -226,13 +226,18 @@ export async function hoursListView () {
   await page.waitForTimeout(300)
 }
 // a row of that list (the redesigned «Taula»: one tr.hours-entry per activity);
-// a click on its project/description cell opens it in "Entrada hores"
+// a click on its project/description cell opens it in "Entrada hores" (entryBox)
 export const hoursEntry = description => page.locator('tr.hours-entry', { hasText: description }).first()
 export const openHoursEntry = description => hoursEntry(description).locator('td').nth(1).click()
 // a titled box: an old .card or a redesign box (.report-box, .a-box); the title matches case-insensitively
 export const card = title => page.locator('.card, .report-box, .a-box')
   .filter({ has: page.locator('.card-header-title, .report-box-head h2, .box-head h2', { hasText: title }) }).first()
 export const modal = title => page.locator('.modal.is-active').filter({ hasText: title }).last()
+// «Entrada hores» of #/dedicacio: a side panel next to the calendar on a wide screen,
+// a dialog on a narrow one (issues/492). Its save button is «Desa» in the panel, «D'acord» in the dialog.
+export const entryBox = () => page.locator('.dedication-panel, .modal.is-active')
+  .filter({ hasText: 'Entrada hores' }).filter({ visible: true }).last()
+export const saveEntry = box => box.locator('footer button[type="submit"]').filter({ visible: true }).first().click()
 
 // accepts the Buefy confirm dialog that reads `text`
 export async function confirmDialog (text) {
@@ -388,7 +393,7 @@ export async function calendarMonth (isoDate) {
 export async function addActivity ({ project, hours, description, day }) {
   if (day) await page.locator(`.vc-day.id-${day} .day-label`).first().click()
   else await visible('button[title="Afegir dedicació"], a[title="Afegir dedicació"]').click()
-  const box = modal('Entrada hores')
+  const box = entryBox()
   await expect(box).toBeVisible()
   await field('Hores', box).locator('input').fill(String(hours))
   const input = field('Projecte', box).locator('input')
@@ -398,7 +403,7 @@ export async function addActivity ({ project, hours, description, day }) {
   // name can be the start of another's ("E2E <stamp>" / "E2E <stamp> hores A")
   await box.locator('.autocomplete .dropdown-item', { hasText: new RegExp(`^\\s*${escapeRegExp(project)}\\s*$`) }).first().click()
   await field('Descripció', box).locator('input').fill(description)
-  await button("D'acord", box).click()
+  await saveEntry(box)
   await expectSnackbar('Guardat')
   await expect(box).toBeHidden()
   await settle()

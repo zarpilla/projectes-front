@@ -78,7 +78,7 @@
               :open-on-focus="true"
               :data="filteredProjects"
               field="name"
-              @select="option => (form.project = option ? option.id : null)"
+              @select="selectProject"
               @update:model-value="projectChanged()"
               :clearable="true"
             >
@@ -554,6 +554,24 @@ export default {
     },
     // Picking a Funció only filters the tasks: it must not reset the
     // dedication type to the project's default (issues/051)
+    // Another project picked: the task (and the Funció, if the new project has
+    // not got it) belonged to the old one. Kept, the hours of project B were saved
+    // with a task of project A, now that saved hours can change project
+    // (issues/492). Only on a pick: opening an entry keeps what it has.
+    selectProject(option) {
+      const next = option ? option.id : null;
+      if (next !== this.form.project) {
+        this.form.task = null;
+        const project = this.projects.find(p => p.id === next);
+        const types = ((project && project.global_activity_types) || []).map(a => a.id);
+        if (this.form.activity_type && !types.includes(this.form.activity_type)) {
+          this.form.activity_type = null;
+        }
+      }
+      this.form.project = next;
+      // the new project's Funció and tasks (the name typed may come first)
+      this.projectChanged();
+    },
     activityTypeChanged() {
       return this.projectChanged({ applyDefaultDedication: false });
     },

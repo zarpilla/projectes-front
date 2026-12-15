@@ -58,9 +58,15 @@ export const timeToMinutes = time => {
   return Number.isNaN(minutes) ? null : minutes
 }
 
-/** 570 → '09:30:00.000', the format the workday log stores. */
-export const minutesToTime = minutes =>
-  `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}:00.000`
+// The last minute a slot can reach: the backend refuses «24:00» (Strapi's time
+// is 00:00–23:59), so a slot stretched to midnight ends at 23:59.
+export const DAY_END = 24 * 60 - 1
+
+/** 570 → '09:30:00.000', the format the workday log stores; never past 23:59. */
+export const minutesToTime = minutes => {
+  const m = Math.min(Math.max(0, Math.round(minutes)), DAY_END)
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:00.000`
+}
 
 export const minutesLabel = minutes =>
   `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`
@@ -148,13 +154,13 @@ export function unslottedActivities (activities, logs) {
 export function dragTimes ({ start, end }, delta, mode) {
   const length = end - start
   if (mode === 'move') {
-    const s = Math.min(Math.max(0, snap(start + delta)), 24 * 60 - length)
+    const s = Math.min(Math.max(0, snap(start + delta)), DAY_END - length)
     return { start: s, end: s + length }
   }
   if (mode === 'top') {
     return { start: Math.min(Math.max(0, snap(start + delta)), end - SNAP), end }
   }
-  return { start, end: Math.max(Math.min(24 * 60, snap(end + delta)), start + SNAP) }
+  return { start, end: Math.min(DAY_END, Math.max(snap(end + delta), start + SNAP)) }
 }
 
 /**
@@ -180,18 +186,26 @@ export function planCarve (free, start, end) {
 }
 
 /**
- * Clocked time without a project kept in one piece: free slots of a day that
- * touch or overlap are merged into the first one (dragging them used to leave
- * a row of 15-minute pieces). free: [{ id, start, end }] of the same day.
+ * Clocked time without a project kept in one piece. Free slots of a day that
+ * overlap count the same minutes twice: they are always merged. Slots that only
+ * touch (8–13 and 13–17) are two entries of the workday register someone may
+ * have meant, so they are merged only when one of them is the slot just moved
+ * or saved (`touched` ids): dragging pieces together joins them, the register
+ * left alone stays as it was. Merged into the first one.
+ * free: [{ id, start, end }] of the same day.
  * Returns { updates: [{ id, start, end }], deletes: [id] }.
  */
-export function planMerge (free) {
+export function planMerge (free, touched = []) {
   const plan = { updates: [], deletes: [] }
+  const wanted = new Set(touched)
   const sorted = [...free].sort((a, b) => a.start - b.start || a.end - b.end)
   let cur = null
   for (const f of sorted) {
-    if (cur && f.start <= cur.end) {
+    const overlaps = cur && f.start < cur.end
+    const joins = cur && f.start === cur.end && (wanted.has(f.id) || cur.ids.some(id => wanted.has(id)))
+    if (overlaps || joins) {
       plan.deletes.push(f.id)
+      cur.ids.push(f.id)
       if (f.end > cur.end) {
         cur.end = f.end
         cur.changed = true
@@ -199,7 +213,7 @@ export function planMerge (free) {
       continue
     }
     if (cur && cur.changed) plan.updates.push({ id: cur.id, start: cur.start, end: cur.end })
-    cur = { ...f, changed: false }
+    cur = { ...f, changed: false, ids: [f.id] }
   }
   if (cur && cur.changed) plan.updates.push({ id: cur.id, start: cur.start, end: cur.end })
   return plan
@@ -283,5 +297,22 @@ export function openSlotOf (logs, date) {
   return open.reduce((a, b) => (timeToMinutes(b.hour_in) >= timeToMinutes(a.hour_in) ? b : a))
 }
 
-/** The exit for a slot clocked out at `now` (minutes): never before its entry. */
-export const clockOutMinutes = (start, now) => Math.max(start, now)
+/**
+ * The slot the clock shows: today's open one, else one left open on an earlier
+ * day of `logs` (someone forgot «Fitxa la sortida»), the latest; or null.
+ */
+export function clockSlotOf (logs, today) {
+  const todays = openSlotOf(logs, today)
+  if (todays) return todays
+  const earlier = (logs || []).filter(l => l.date < today && l.hour_in && !l.hour_out)
+  if (!earlier.length) return null
+  const last = earlier.map(l => l.date).sort().pop()
+  return openSlotOf(earlier, last)
+}
+
+/**
+ * The exit for a slot clocked out at `now` (minutes): never before its entry.
+ * A slot of an earlier day closes at the end of its day (23:59): a slot of the
+ * register does not run past midnight; the person corrects it in Registre.
+ */
+export const clockOutMinutes = (start, now, sameDay = true) => (sameDay ? Math.max(start, now) : DAY_END)

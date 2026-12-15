@@ -70,6 +70,14 @@ describe('carveFreeSlots', () => {
   })
 })
 
+describe('a slot dropped late in the day', () => {
+  it('ends at 23:59, not 24:00 (the backend refuses it)', async () => {
+    const api = fakeApi()
+    await placeActivity(api, { id: 4, date: '2026-12-15', hours: 8 }, { date: '2026-12-15', start: 20 * 60, user: 7 })
+    expect(api.post).toHaveBeenCalledWith('workday-logs', expect.objectContaining({ hour_in: '20:00:00.000', hour_out: '23:59:00.000' }))
+  })
+})
+
 describe('the clock', () => {
   it('«Fitxa l\'entrada» opens a slot with no exit and no project', async () => {
     const api = fakeApi()
@@ -84,12 +92,19 @@ describe('the clock', () => {
     expect(api.put).toHaveBeenCalledWith('activities/4', expect.objectContaining({ hours: 1.5, project: 3, description: 'Web' }))
     expect(api.put).toHaveBeenCalledWith('workday-logs/8', expect.objectContaining({ hour_in: '09:00:00.000', hour_out: '10:30:00.000', activity: 4 }))
   })
+
+  it('a slot of an earlier day closes at 23:59 of its own day, not at the time now', async () => {
+    const api = fakeApi()
+    await clockOut(api, { id: 8, activityId: 4, date: '2026-12-14', start: 1200, end: null, user: 7, project: 3 }, 30, '2026-12-15')
+    expect(api.put).toHaveBeenCalledWith('activities/4', expect.objectContaining({ date: '2026-12-14', hours: 4 - 1 / 60 }))
+    expect(api.put).toHaveBeenCalledWith('workday-logs/8', expect.objectContaining({ date: '2026-12-14', hour_out: '23:59:00.000' }))
+  })
 })
 
 describe('mergeFreeSlots', () => {
   it('stretches the first free slot and deletes the pieces it swallows', async () => {
     const api = fakeApi()
-    await mergeFreeSlots(api, [{ id: 1, start: 765, end: 780 }, { id: 2, start: 780, end: 930 }], { date: '2026-07-20' })
+    await mergeFreeSlots(api, [{ id: 1, start: 765, end: 780 }, { id: 2, start: 780, end: 930 }], { date: '2026-07-20', touched: [2] })
     expect(api.put).toHaveBeenCalledWith('workday-logs/1', { date: '2026-07-20', hour_in: '12:45:00.000', hour_out: '15:30:00.000' })
     expect(api.delete).toHaveBeenCalledWith('workday-logs/2')
   })

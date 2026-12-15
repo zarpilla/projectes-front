@@ -1271,6 +1271,7 @@ export default {
         return;
       }
       const api = service({ requiresAuth: true });
+      let failed = false;
       try {
         if (action.type === "move") {
           // with the person, the lifecycle recomputes the cost of the new day;
@@ -1283,6 +1284,7 @@ export default {
           }
         }
       } catch (err) {
+        failed = true;
         const data = err && err.response && err.response.data;
         const reason = data && data.error && data.error.message;
         this.$buefy.snackbar.open({
@@ -1291,7 +1293,10 @@ export default {
           queue: false
         });
       }
+      // what did get saved (a repeat can stop half way)
       await this.getActivities();
+      // the error stays on screen: «Hores mogudes» came right after it and hid it
+      if (failed) return;
       this.$buefy.snackbar.open({
         message: action.type === "move"
           ? "Hores mogudes"

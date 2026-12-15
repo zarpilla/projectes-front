@@ -59,3 +59,40 @@ describe('the entry panel (issues/492)', () => {
     expect(w.text()).toContain('2 h 30 fitxades sense projecte')
   })
 })
+
+describe('another project picked for saved hours (issues/492)', () => {
+  const projects = [
+    { id: 3, name: 'Web', project_state: { can_assign_activities: true }, global_activity_types: [{ id: 21, name: 'Disseny' }] },
+    { id: 4, name: 'Fira', project_state: { can_assign_activities: true }, global_activity_types: [{ id: 21, name: 'Disseny' }] },
+    { id: 8, name: 'Altres', project_state: { can_assign_activities: true }, global_activity_types: [] }
+  ]
+  const saved = { id: 9, date: '2026-12-15', hours: 3, project: { id: 3, name: 'Web' }, users_permissions_user: { id: 5 }, task: { id: 11 }, activity_type: { id: 21 } }
+
+  it('opening the entry keeps its task and Funció', async () => {
+    const w = await mountPanel({ projects, dedicationObject: saved })
+    expect(w.vm.form.task).toBe(11)
+    expect(w.vm.form.activity_type).toBe(21)
+  })
+
+  it('drops the task (of the old project) and keeps a Funció the new one has', async () => {
+    const w = await mountPanel({ projects, dedicationObject: saved })
+    w.vm.selectProject(projects[1])
+    expect(w.vm.form.project).toBe(4)
+    expect(w.vm.form.task).toBeNull()
+    expect(w.vm.form.activity_type).toBe(21)
+  })
+
+  it('drops a Funció the new project does not have', async () => {
+    const w = await mountPanel({ projects, dedicationObject: saved })
+    w.vm.selectProject(projects[2])
+    expect(w.vm.form.task).toBeNull()
+    expect(w.vm.form.activity_type).toBeNull()
+  })
+
+  it('the same project picked again changes nothing', async () => {
+    const w = await mountPanel({ projects, dedicationObject: saved })
+    w.vm.selectProject(projects[0])
+    expect(w.vm.form.task).toBe(11)
+    expect(w.vm.form.activity_type).toBe(21)
+  })
+})
