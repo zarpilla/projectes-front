@@ -101,6 +101,43 @@
             />
           </b-field>
 
+          <!-- retribució flexible (issues/480): a part of the base salary
+               exempt from IRPF in full or in part; ordinary = as before -->
+          <b-field label="Retribució" horizontal>
+            <b-radio v-model="form.remuneration" name="remuneration" native-value="ordinaria">
+              Retribució ordinària
+            </b-radio>
+            <b-radio v-model="form.remuneration" name="remuneration" native-value="flexible">
+              Retribució flexible
+            </b-radio>
+          </b-field>
+
+          <b-field
+            v-if="form.remuneration === 'flexible'"
+            label="Retribució flexible"
+            horizontal
+            :message="flexibleMessage"
+          >
+            <b-field label="Import mensual (€)" label-position="on-border">
+              <b-input
+                :model-value="decimalText(form.flexible_amount)"
+                placeholder="Import de retribució flexible (€)"
+                name="flexible_amount"
+                aria-label="Import de retribució flexible"
+                @update:model-value="v => fixDecimals('flexible_amount', v)"
+              />
+            </b-field>
+            <b-field label="% exempt d'IRPF" label-position="on-border">
+              <b-input
+                :model-value="decimalText(form.pct_flexible_exempt)"
+                placeholder="% exempt d'IRPF"
+                name="pct_flexible_exempt"
+                aria-label="% exempt d'IRPF"
+                @update:model-value="v => fixDecimals('pct_flexible_exempt', v)"
+              />
+            </b-field>
+          </b-field>
+
           <b-field label="Seguretat Social" horizontal>
             <b-radio
               v-model="form.scheme"
@@ -154,7 +191,7 @@
           <b-field
             label="% IRPF"
             horizontal
-            message="Percentatge sobre el salari base mensual"
+            :message="irpfMessage"
           >
             <b-input
               :model-value="decimalText(form.pct_irpf)"
@@ -234,6 +271,7 @@ import moment from "moment";
 import { formatMoney } from "@/helpers/format-number";
 import { FALLBACK, yearHoursFor } from "@/domain/fullTimeHours.js";
 import { periodPayments, newPeriodPayments } from "@/domain/payments.js";
+import { annualIrpf, flexibleBase, isFlexible } from "@/domain/flexiblePay.js";
 
 // the Seguretat Social scheme of a new period, until another radio is picked
 const DEFAULT_SCHEME = "autonoma";
@@ -298,6 +336,9 @@ export default {
         full_time_hours: null,
         work_schedule: null,
         payments: 12,
+        remuneration: "ordinaria",
+        flexible_amount: null,
+        pct_flexible_exempt: null,
       },
       trashObject: null,
       isDeleteModalActive: false,
@@ -352,6 +393,18 @@ export default {
     extraMonthsText() {
       const names = ["gener", "febrer", "març", "abril", "maig", "juny", "juliol", "agost", "setembre", "octubre", "novembre", "desembre"];
       return ((this.payments && this.payments.months) || [6, 12]).map(m => names[m - 1]).join(" i ");
+    },
+    // the flexible part of each payment and the year's IRPF (issues/480)
+    flexibleMessage() {
+      const { payments } = annualIrpf(this.form);
+      const base = flexibleBase(this.form);
+      const each = payments === 14 && base ? ` (${formatMoney(base)} a cada una de les 14 pagues)` : "";
+      return "Part del salari base exempta d'IRPF del tot o en part: no redueix el salari brut ni la base de la Seguretat Social, només la retribució subjecta a IRPF" + each + ".";
+    },
+    irpfMessage() {
+      if (!isFlexible(this.form) || !Number(this.form.pct_irpf)) return "Percentatge sobre el salari base mensual";
+      const year = annualIrpf(this.form);
+      return `Percentatge sobre el salari base mensual. Amb la retribució flexible, a jornada completa: ${formatMoney(year.perPayment)} per paga, ${formatMoney(year.flexible)} l'any (ordinària: ${formatMoney(year.ordinary)}).`;
     },
     costByHourDisplay() {
       return this.form.costByHour.toFixed(2);
@@ -449,6 +502,10 @@ export default {
         this.form.work_schedule = schedule ? (schedule.id || schedule) : null;
         // saved before issues/474: none, 12
         this.form.payments = isNew ? newPeriodPayments(this.payments) : periodPayments(this.dedicationObject._dedication);
+        // saved before issues/480: none, ordinary
+        this.form.remuneration = this.dedicationObject._dedication.remuneration === "flexible" ? "flexible" : "ordinaria";
+        this.form.flexible_amount = this.dedicationObject._dedication.flexible_amount ?? null;
+        this.form.pct_flexible_exempt = this.dedicationObject._dedication.pct_flexible_exempt ?? null;
       } else {
         this.form.from = null;
         this.form.to = null;
@@ -467,6 +524,9 @@ export default {
         this.form.full_time_hours = this.fullTime.defaultHours;
         this.form.work_schedule = null;
         this.form.payments = newPeriodPayments(this.payments);
+        this.form.remuneration = "ordinaria";
+        this.form.flexible_amount = null;
+        this.form.pct_flexible_exempt = null;
       }
 
       this.initializing = false;
@@ -558,6 +618,17 @@ export default {
     periodError() {
       if (!this.form.from || !this.form.to) {
         return "Cal indicar l'inici i el final del període";
+      }
+      // retribució flexible (issues/480), as the API refuses it
+      if (this.form.remuneration === "flexible") {
+        const amount = this.form.flexible_amount;
+        if (amount !== null && amount !== undefined && amount !== "" && !(Number(amount) >= 0)) {
+          return "L'import de retribució flexible ha de ser 0 o més";
+        }
+        const exempt = this.form.pct_flexible_exempt;
+        if (exempt !== null && exempt !== undefined && exempt !== "" && !(Number(exempt) >= 0 && Number(exempt) <= 100)) {
+          return "El % exempt d'IRPF ha de ser entre 0 i 100";
+        }
       }
       if (moment(this.form.to).format("YYYY-MM-DD") < moment(this.form.from).format("YYYY-MM-DD")) {
         return "El final del període no pot ser anterior a l'inici";
