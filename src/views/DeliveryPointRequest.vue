@@ -140,6 +140,7 @@
 </template>
 
 <script>
+import { usePointRequestAlerts } from "@/stores/pointRequestAlerts";
 import moment from "moment";
 import service from "@/service/index";
 import TitleBar from "@/components/TitleBar.vue";
@@ -248,6 +249,8 @@ export default {
           answer: text || null,
           answered_date: saved.answered_date !== undefined ? saved.answered_date : (status ? new Date().toISOString() : null)
         });
+        // the menu's counter of the requests to decide (issues/490)
+        usePointRequestAlerts().refresh();
         if (status) {
           this.$buefy.snackbar.open({ message: `Consulta ${status === "approved" ? "aprovada" : "rebutjada"}: la sòcia en rebrà un correu`, queue: false });
         }

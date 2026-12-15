@@ -17,6 +17,7 @@ import FooterBar from "@/components/FooterBar.vue";
 import { mapState } from "pinia"
 import { useMainStore } from "@/stores/main.js";
 import { useTaskAlerts } from "@/stores/taskAlerts";
+import { usePointRequestAlerts } from "@/stores/pointRequestAlerts";
 
 const TASK_ALERTS_EVERY_MS = 5 * 60 * 1000;
 import service from "@/service/index";
@@ -66,6 +67,8 @@ export default {
     },
     // the Tasques menu dot: opening Tasques sees what was new; leaving it recounts
     "$route.path"(path, from) {
+      // the requests to decide: leaving their screen recounts (issues/490)
+      if (this.hasPointRequestAlerts && from === "/consulta-punt-entrega") usePointRequestAlerts().refresh();
       if (!this.hasTaskAlerts) return;
       if (path === "/tasques") useTaskAlerts().markSeen();
       else if (from === "/tasques") useTaskAlerts().refreshSoon();
@@ -76,6 +79,7 @@ export default {
     window.addEventListener("focus", this.refreshUserData);
     this.taskAlertsTimer = setInterval(() => {
       if (this.hasTaskAlerts && !document.hidden) useTaskAlerts().refresh();
+      if (this.hasPointRequestAlerts && !document.hidden) usePointRequestAlerts().refresh();
     }, TASK_ALERTS_EVERY_MS);
   },
   beforeUnmount() {
@@ -96,7 +100,9 @@ export default {
       invoices: [],
       lastRefresh: 0,
       // people with the projects permission see the Tasques entry and its dot
-      hasTaskAlerts: false
+      hasTaskAlerts: false,
+      // the office decides the requests for a new delivery point (issues/490)
+      hasPointRequestAlerts: false
     };
   },
   async created() {
@@ -211,6 +217,9 @@ export default {
 
             // the stars of the menu: this person's pins (another one may have logged in)
             useHomePins().load();
+
+            this.hasPointRequestAlerts = userPermissions.includes("orders_admin");
+            if (this.hasPointRequestAlerts) usePointRequestAlerts().refresh();
 
             this.hasTaskAlerts = userPermissions.includes("projects");
             if (this.hasTaskAlerts) {
