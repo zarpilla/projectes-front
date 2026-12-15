@@ -113,47 +113,50 @@
         </section>
       </div>
 
-      <section class="report-box">
+      <!-- the whole year at a glance, as the Excel calendars people keep (issues/479) -->
+      <section v-if="calendar" class="report-box annual-calendar">
         <header class="report-box-head">
-          <h2>Dies de vacances i lliure elecció</h2>
-          <span class="legend"><span class="tag is-success is-light">Vacances</span> <span class="tag is-warning is-light">Lliure elecció</span></span>
+          <h2>Calendari de l'any</h2>
+          <span v-if="calendar.totals.until" class="calendar-totals">
+            <span>Hores treballades<template v-if="!calendarIsFullYear"> fins avui</template>: <b>{{ hours(calendar.totals.worked) }} h</b></span>
+            <span>Hores de jornada: <b>{{ hours(calendar.totals.expected) }} h</b></span>
+            <span>Diferència: <b :class="'has-text-' + sign(calendar.totals.difference)">{{ signed(calendar.totals.difference) }} h</b></span>
+          </span>
         </header>
-        <p v-if="!personalDaysList.length" class="report-note">Cap dia registrat.</p>
-        <div v-else class="table-wrap">
-          <table class="table is-fullwidth annual-table">
+        <div class="table-wrap">
+          <table class="calendar-grid" aria-label="Calendari de l'any">
             <thead>
               <tr>
-                <th>Mes</th>
-                <th>Dies</th>
-                <th class="has-text-right">Vacances</th>
-                <th class="has-text-right">Lliure elecció</th>
+                <th scope="col"><span class="is-sr-only">Mes</span></th>
+                <th v-for="(w, i) in calendarColumns" :key="i" scope="col" :class="{ 'is-weekend': i % 7 > 4 }">{{ w }}</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="m in personalMonths" :key="m.key">
+              <tr v-for="m in calendar.months" :key="m.month">
                 <th scope="row">{{ m.name }}</th>
-                <td>
-                  <span
-                    v-for="d in m.days"
-                    :key="d.date"
-                    class="tag day-chip"
-                    :class="d.type === 'Vacances' ? 'is-success is-light' : 'is-warning is-light'"
-                    :title="formatDMYDate(d.date) + ' · ' + d.type"
-                  >{{ d.date.slice(8, 10) }}</span>
+                <td v-for="i in m.offset" :key="'b' + i" class="is-blank"></td>
+                <td
+                  v-for="d in m.days"
+                  :key="d.date"
+                  :class="'is-' + d.kind"
+                  :style="d.color ? { background: d.color } : null"
+                  :title="dayTitle(d)"
+                >
+                  <span class="day-number">{{ d.day }}</span>
+                  <span class="day-hours">{{ d.hours ? formatNumber(d.hours, 2) : "" }}</span>
                 </td>
-                <td class="has-text-right">{{ m.holidays }}</td>
-                <td class="has-text-right">{{ m.free }}</td>
+                <td v-for="i in calendarColumns.length - m.offset - m.days.length" :key="'a' + i" class="is-blank"></td>
               </tr>
             </tbody>
-            <tfoot>
-              <tr>
-                <th>Total {{ year }}</th>
-                <th></th>
-                <th class="has-text-right">{{ personalMonths.reduce((a, m) => a + m.holidays, 0) }}</th>
-                <th class="has-text-right">{{ personalMonths.reduce((a, m) => a + m.free, 0) }}</th>
-              </tr>
-            </tfoot>
           </table>
+        </div>
+        <div class="calendar-legend">
+          <span class="legend-item"><i class="swatch is-off"></i>Sense jornada (ds-dg)</span>
+          <span v-for="l in calendar.legend" :key="l.name" class="legend-item">
+            <i class="swatch" :style="{ background: l.color }"></i>{{ l.name }} <small>{{ l.days }} {{ l.days === 1 ? "dia" : "dies" }}</small>
+          </span>
+          <span v-if="calendarHasNone" class="legend-item"><i class="swatch is-none"></i>Sense jornada definida</span>
+          <span class="legend-item has-text-muted">El número petit: hores registrades a Hores dedicades.</span>
         </div>
       </section>
 
@@ -173,8 +176,9 @@ import moment from "moment";
 import CardComponent from "@/components/CardComponent.vue";
 import { startLoad } from "@/domain/latestLoad.js";
 import { agreementYear } from "@/domain/agreementHours.js";
+import { annualCalendar, WEEKDAYS } from "@/domain/annualCalendar.js";
 import { fullTimeSettings } from "@/domain/fullTimeHours.js";
-import { formatNumber } from "@/helpers/format-number";
+import { formatNumber, sign } from "@/helpers/format-number";
 
 moment.locale("ca");
 
@@ -220,7 +224,9 @@ export default {
       warn: false,
       // the festive types, and the steps of the calculation (for "Com es calcula")
       festiveNames: [],
-      calc: null
+      calc: null,
+      // «Calendari de l'any» (issues/479)
+      calendar: null
     };
   },
   computed: {
@@ -251,22 +257,15 @@ export default {
     isCurrentYear() {
       return Number(this.year) === moment().year();
     },
-    personalMonths() {
-      const months = [];
-      this.personalDaysList.forEach(d => {
-        const key = d.date.slice(0, 7);
-        let m = months.find(x => x.key === key);
-        if (!m) {
-          const name = moment(key + "-01").format("MMMM");
-          m = { key, name: name.charAt(0).toUpperCase() + name.slice(1), days: [], holidays: 0, free: 0 };
-          months.push(m);
-        }
-        m.days.push(d);
-        if (d.type === "Vacances") m.holidays++;
-        else m.free++;
-      });
-      months.forEach(m => m.days.sort((a, b) => (a.date < b.date ? -1 : 1)));
-      return months.sort((a, b) => (a.key < b.key ? -1 : 1));
+    // 37 columns: a month starting on Sunday spans 6 + 31 days
+    calendarColumns() {
+      return Array.from({ length: 37 }, (_, i) => WEEKDAYS[i % 7]);
+    },
+    calendarHasNone() {
+      return !!this.calendar && this.calendar.months.some(m => m.days.some(d => d.kind === "none"));
+    },
+    calendarIsFullYear() {
+      return !!this.calendar && this.calendar.totals.until === `${this.year}-12-31`;
     },
     trashObjectName() {
       if (this.trashObject) {
@@ -295,6 +294,8 @@ export default {
 
   },
   methods: {
+    // the colour of the calendar's difference (issues/479)
+    sign,
     formatNumber,
     hours(value) {
       return formatNumber(Number(value) || 0, 2, 2);
@@ -407,6 +408,14 @@ export default {
           this.activities = loadedActivities;
           this.festiveNames = festiveTypes.map(ft => ft.name);
           this.personalDaysList = figures.personalDaysList;
+          this.calendar = annualCalendar({
+            year: this.year,
+            periods: dailyDedications,
+            festives,
+            festiveTypes,
+            activities: loadedActivities,
+            today: moment().format("YYYY-MM-DD")
+          });
           this.warn = figures.warn;
           this.summary = summary;
           this.calc = calc;
@@ -418,6 +427,15 @@ export default {
             this.isLoading = false;
           }
         });
+    },
+    dayTitle(d) {
+      const what = {
+        festive: d.type,
+        off: "Sense jornada",
+        none: "Sense jornada definida",
+        work: d.jornada ? `Jornada de ${this.hours(d.jornada)} h` : ""
+      }[d.kind];
+      return [this.formatDMYDate(d.date), what, `${this.hours(d.hours)} h registrades`].filter(Boolean).join(" · ");
     },
     formatDMYDate(val) {
       if (!val) {
@@ -517,14 +535,115 @@ export default {
   padding-top: .5rem;
   border-top: 1px solid var(--a-line);
 }
-.day-chip {
-  margin: .125rem .25rem .125rem 0;
-  min-width: 2rem;
-  font-variant-numeric: tabular-nums;
-}
 .report-note {
   padding: .875rem 1.25rem;
   color: var(--a-muted);
+}
+.annual-calendar .report-box-head {
+  flex-wrap: wrap;
+}
+.annual-calendar .report-box-head h2 {
+  white-space: nowrap;
+}
+.calendar-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.calendar-grid {
+  border-collapse: separate;
+  border-spacing: 2px;
+  margin: .75rem .75rem;
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+.calendar-grid thead th {
+  text-align: center;
+  font-weight: 600;
+  color: var(--a-muted);
+  padding: 0 0 .125rem;
+}
+.calendar-grid thead th.is-weekend {
+  color: var(--a-fg-2);
+}
+.calendar-grid tbody th {
+  /* the month stays in view while the grid scrolls sideways on a phone */
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--a-surface);
+  padding-right: .5rem;
+  font-weight: 700;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.calendar-grid td {
+  width: 1.625rem;
+  min-width: 1.625rem;
+  height: 2.25rem;
+  padding: .125rem 0;
+  border-radius: 4px;
+  text-align: center;
+  vertical-align: top;
+  line-height: 1.1;
+  /* the type colours are light in both themes */
+  color: #1A2426;
+}
+.calendar-grid td.is-work {
+  background: var(--a-surface);
+  box-shadow: inset 0 0 0 1px var(--a-line);
+  color: var(--a-fg);
+}
+.calendar-grid td.is-off,
+.swatch.is-off {
+  background: var(--a-seg);
+}
+.calendar-grid td.is-off {
+  color: var(--a-muted);
+}
+.calendar-grid td.is-none,
+.swatch.is-none {
+  background: repeating-linear-gradient(45deg, var(--a-chip), var(--a-chip) 3px, transparent 3px, transparent 6px);
+}
+.calendar-grid td.is-none {
+  color: var(--a-muted);
+}
+.calendar-grid td.is-blank {
+  background: transparent;
+}
+.day-number {
+  display: block;
+  font-weight: 700;
+}
+.day-hours {
+  display: block;
+  font-size: .625rem;
+  min-height: .75rem;
+  letter-spacing: -.02em;
+  opacity: .85;
+}
+.calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .375rem 1.25rem;
+  padding: 0 1.25rem .875rem;
+  font-size: .8125rem;
+}
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+}
+.legend-item small {
+  color: var(--a-muted);
+}
+.swatch {
+  display: inline-block;
+  width: .875rem;
+  height: .875rem;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12);
 }
 @media screen and (max-width: 1023px) {
   .report-columns {

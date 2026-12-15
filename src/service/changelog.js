@@ -80,6 +80,11 @@ export const CHANGELOG = [
       type: "Correccions",
       modules: ["Projectes"],
       text: "Al pressupost d'un projecte, una línia d'ingrés o de despesa nova afegida després d'esborrar-ne una ja es veu de seguida, sense haver de desar. I amb més de 10 línies, els botons d'esborrar, dividir i assignar de la segona pàgina actuen sobre la línia correcta."
+    },
+    {
+      type: "Novetats",
+      modules: ["Informes", "Hores"],
+      text: ["Calendari de l'any a ", { to: "/resum-hores", label: "Hores anuals" }, ": tot l'any d'una persona d'un cop d'ull, amb els festius i les absències d'Hores dedicades acolorits per tipus, les hores registrades de cada dia i les hores treballades davant de les de jornada. Substitueix la taula «Dies de vacances i lliure elecció»."]
     }
   ]
 },

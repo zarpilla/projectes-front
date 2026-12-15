@@ -65,9 +65,10 @@ describe('Hores anuals festives (issues/246)', () => {
     await flushPromises()
     await flushPromises()
     const vacances = w.vm.summary.Vacances
-    const table = w.vm.personalMonths.reduce((a, m) => a + m.holidays, 0)
+    // the table became the year's calendar (issues/479): same count
+    const calendar = w.vm.calendar.legend.find(l => l.name === 'Vacances').days
     expect(vacances.days).toBe(1)
-    expect(table).toBe(vacances.days)
+    expect(calendar).toBe(vacances.days)
     expect(w.vm.summary['Festiu Estatal']).toMatchObject({ days: 3, hours: 16 })
   })
 })
