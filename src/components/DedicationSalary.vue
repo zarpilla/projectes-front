@@ -126,6 +126,7 @@ import sumBy from "lodash/sumBy";
 import moment from "moment";
 import { countedFestiveOn, festivesBetween, periodHours } from "@/domain/workdayLog.js";
 import { isSalaryDay, periodMonthlySalary, extraPay } from "@/domain/payrollSalary.js";
+import { flexiblePayroll } from "@/domain/flexiblePay.js";
 import { paymentsSettings, periodPayments, accrualMonths } from "@/domain/payments.js";
 import { periodFullTime } from "@/domain/fullTimeHours.js";
 
@@ -553,6 +554,10 @@ export default {
           .endOf("month")
           .format("YYYY-MM-DD")
       };
+      // «Retribució flexible» (issues/480): its part pays less IRPF; an
+      // ordinary period's advance stays as it was
+      const flexible = flexiblePayroll(total, dailyDedication);
+      if (flexible) Object.assign(payroll, flexible);
 
       payroll.net_base =
         parseFloat(payroll.total) -

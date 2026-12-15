@@ -1002,6 +1002,22 @@
               />
             </b-field>
 
+            <!-- retribució flexible (issues/480): from the person's period,
+                 editable; changing it recomputes the IRPF, which stays editable -->
+            <b-field
+              v-if="showFlexibleBase"
+              label="Base de retribució flexible"
+              horizontal
+              :message="flexibleBaseMessage"
+            >
+              <b-input
+                v-model="form.flexible_base"
+                type="numeric"
+                :placeholder="flexibleBaseDefault ? String(flexibleBaseDefault).replace('.', ',') : ''"
+                @update:model-value="flexibleBaseChanged"
+              />
+            </b-field>
+
             <b-field
               v-if="form.irpf_base"
               :label="payrollLabel('IRPF a càrrec de la treballadora', dedication.pct_irpf)"
@@ -1190,6 +1206,7 @@ import { isHoursWorker, storedPermissions } from "@/domain/routeAccess";
 import { matchVendorContact, newVendorContact, linesFromParsedInvoice, parsedInvoiceWarnings } from "@/service/parsedInvoice.js";
 import getConfig from "@/config";
 import { netDateFollowsPayment, payrollCode, payrollLabel, payrollTotal } from "@/domain/payrollForm";
+import { flexibleBase, isFlexible, payrollIrpf } from "@/domain/flexiblePay";
 import { upperCase } from "lodash";
 
 export default {
@@ -1296,6 +1313,20 @@ export default {
     },
     invoiceWarnings() {
       return parsedInvoiceWarnings(this.parsedInvoice);
+    },
+    // retribució flexible (issues/480): a bestreta of a flexible period, or
+    // one that has a flexible base; an ordinary one doesn't show it
+    showFlexibleBase() {
+      return this.type === "payrolls" && (isFlexible(this.dedication) || Number(this.form.flexible_base) > 0);
+    },
+    flexibleBaseDefault() {
+      return flexibleBase(this.dedication);
+    },
+    flexibleBaseMessage() {
+      const d = this.dedication || {};
+      const exempt = Number(d.pct_flexible_exempt) || 0;
+      return `Exempta d'IRPF al ${String(exempt).replace(".", ",")} %` +
+        (this.flexibleBaseDefault ? ` · a Persones: ${formatMoney(this.flexibleBaseDefault)} per paga` : "");
     },
     invoiceHasIrpf() {
       return ((this.parsedInvoice && this.parsedInvoice.line_items) || []).some(l => Number(l.irpf_rate) > 0);
@@ -3143,6 +3174,14 @@ export default {
       if (value && value.toString().includes(",")) {
         this.form[field] = value.toString().replace(",", ".");
       }
+    },
+    // «Base de retribució flexible» changed (issues/480): the IRPF of the
+    // period's rule; the IRPF field can still be set by hand after
+    flexibleBaseChanged(value) {
+      this.fixDecimals("flexible_base", value);
+      const d = this.dedication || {};
+      this.form.irpf_base = payrollIrpf(this.form.total_base, d.pct_irpf, this.form.flexible_base, d.pct_flexible_exempt).toFixed(2);
+      this.fixDecimalsPayroll("irpf_base", this.form.irpf_base);
     },
     fixDecimalsPayroll(field, value) {
       this.fixDecimals(field, value);
