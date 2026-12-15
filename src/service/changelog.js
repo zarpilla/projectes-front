@@ -57,6 +57,11 @@ export const CHANGELOG = [
   date: "2026.12.15",
   items: [
     {
+      type: "Millores",
+      modules: ["Hores"],
+      text: ["A ", { to: "/resum-hores", label: "Hores anuals" }, ", la targeta «Saldo anual» ara diu si l'any queda dins del conveni: «Marge de jornada anual» en verd (hores per sota del màxim del conveni) o «Excés de jornada anual» en vermell (hores de jornada a compensar). El càlcul és el mateix."]
+    },
+    {
       type: "Correccions",
       modules: ["Projectes"],
       text: "Al pressupost d'un projecte, una línia d'ingrés o de despesa nova afegida després d'esborrar-ne una ja es veu de seguida, sense haver de desar. I amb més de 10 línies, els botons d'esborrar, dividir i assignar de la segona pàgina actuen sobre la línia correcta."
