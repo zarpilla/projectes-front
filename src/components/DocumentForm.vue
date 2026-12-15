@@ -65,6 +65,12 @@
               en aplicar les dades
             </b-checkbox>
           </b-field>
+          <!-- the PDF or photo just read goes to «Adjunts» too (issues/493) -->
+          <b-field v-if="invoiceParsedFile" class="invoice-attach-file">
+            <b-checkbox v-model="invoiceAttachFile">
+              Adjunta <strong>{{ invoiceParsedFile.name }}</strong> al document
+            </b-checkbox>
+          </b-field>
 
           <!-- the parser's own checks: lines that don't add up, missing fields -->
           <div
@@ -932,7 +938,7 @@
               :face="form.face_queue"
             />
             <card-component v-if="type !== 'payrolls'" class="tile is-child" title="Adjunts">
-              <p v-if="!form.id && !(form.documents && form.documents.length)" class="has-text-muted side-hint">Els adjunts es poden afegir un cop desat el document.</p>
+              <p v-if="!form.id && !(form.documents && form.documents.length)" class="has-text-muted side-hint">Els adjunts es poden afegir un cop desat el document. El PDF o la foto llegits amb «Omple dades a partir de PDF o foto» s'hi afegeixen sols.</p>
             <attachments-table
               v-if="!editingDocuments && form.documents && form.documents.length"
               :documents="form.documents"
@@ -1297,6 +1303,9 @@ export default {
       invoiceMatchedContact: null,
       invoiceCreateVendor: false,
       invoiceCreatingVendor: false,
+      // the file read by «Omple dades a partir de PDF o foto», to attach (issues/493)
+      invoiceParsedFile: null,
+      invoiceAttachFile: true,
       // the invoice inbox item this new invoice comes from (issues/493)
       inboxItem: null,
       inboxDietPreset: null,
@@ -3429,6 +3438,8 @@ export default {
             : data;
 
         this.parsedInvoice = invoice;
+        this.invoiceParsedFile = file;
+        this.invoiceAttachFile = true;
         // Existing contact by tax id, else by name; nobody → offer to create it
         this.invoiceMatchedContact = matchVendorContact(this.clients, invoice);
         this.invoiceCreateVendor = !this.invoiceMatchedContact;
@@ -3486,6 +3497,31 @@ export default {
         this.invoiceMatchedContact = suggested || matchVendorContact(this.clients, parsed);
         this.invoiceCreateVendor = !this.invoiceMatchedContact;
         this.isInvoiceModalActive = true;
+      }
+    },
+    // The file read by the parser into «Adjunts» (issues/493): on a saved
+    // document straight onto it, on a new one into the form, saved with it.
+    async attachParsedFile(file) {
+      const documents = this.form.documents || [];
+      // already there (the same file read twice)
+      if (documents.some(d => d && d.name === file.name)) return;
+      const formData = new FormData();
+      formData.append("files", file, file.name);
+      if (this.form.id) {
+        formData.append("ref", this.entity);
+        formData.append("refId", this.form.id);
+        formData.append("field", "documents");
+      }
+      try {
+        const uploaded = (await service({ requiresAuth: true, multipart: true }).post("upload", formData)).data || [];
+        if (this.form.id) {
+          await this.uploaded({ refId: this.form.id, documents: uploaded });
+        } else {
+          this.form.documents = [...documents, ...uploaded];
+        }
+      } catch (error) {
+        console.error("Attach parsed file", error);
+        this.$buefy.snackbar.open({ message: "No s'ha pogut adjuntar el fitxer", type: "is-danger", queue: false });
       }
     },
     async markInboxItemDone(invoiceId) {
@@ -3582,6 +3618,11 @@ export default {
       if (lines.length > 0) {
         this.form.lines = lines;
       }
+
+      if (this.invoiceParsedFile && this.invoiceAttachFile) {
+        await this.attachParsedFile(this.invoiceParsedFile);
+      }
+      this.invoiceParsedFile = null;
 
       this.isInvoiceModalActive = false;
       this.$buefy.snackbar.open({
