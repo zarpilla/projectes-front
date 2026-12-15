@@ -1,6 +1,8 @@
 <template>
   <div v-if="!isLoading">
-    <title-bar :title-stack="titleStack" />
+    <title-bar :title-stack="titleStack">
+      <hours-view-switch />
+    </title-bar>
     <section class="section is-main-section">
       <form class="filter-bar" role="search" aria-label="Filtres" @submit.prevent="submit2">
         <!-- emptied, it is «Totes» (0): everybody's hours; null (nobody picked
@@ -77,6 +79,7 @@
 <script>
 import mapValues from "lodash/mapValues";
 import TitleBar from "@/components/TitleBar.vue";
+import HoursViewSwitch from "@/components/HoursViewSwitch.vue";
 import LockedPerson from "@/components/LockedPerson.vue";
 // import HeroBar from '@/components/HeroBar.vue'
 import DedicationInput from "@/components/DedicationInput.vue";
@@ -93,6 +96,7 @@ export default {
     LockedPerson,
     // HeroBar,
     TitleBar,
+    HoursViewSwitch,
     DedicationInput,
   },
   data() {

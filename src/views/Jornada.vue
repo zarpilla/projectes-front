@@ -1,6 +1,7 @@
 <template>
   <div v-if="!isLoading">
     <title-bar :title-stack="titleStack" :subtitle="subtitle">
+      <hours-view-switch />
       <b-button icon-left="file-pdf-box" :disabled="!filters.user" @click="$refs.log && $refs.log.generatePDF()">
         Descarrega PDF
       </b-button>
@@ -50,6 +51,7 @@
 
 <script>
 import TitleBar from '@/components/TitleBar.vue'
+import HoursViewSwitch from '@/components/HoursViewSwitch.vue'
 import LockedPerson from "@/components/LockedPerson.vue";
 import CardComponent from '@/components/CardComponent.vue'
 import JornadaDiaria from '@/components/JornadaDiaria.vue'
@@ -67,6 +69,7 @@ export default {
     LockedPerson,
     CardComponent,
     TitleBar,
+    HoursViewSwitch,
     JornadaDiaria
   },
   data () {

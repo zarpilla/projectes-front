@@ -16,7 +16,9 @@ updated: 2026-10-18
 
 El **registre de jornada** és l'horari d'entrada i sortida de cada dia de feina, que la llei obliga a
 guardar. A ESSTRAPIS cada persona **fitxa** l'entrada i la sortida (o les escriu a mà), i la pantalla compara
-les hores fetes amb la jornada prevista. És a **Projectes › Registre jornades**.
+les hores fetes amb la jornada prevista. És a **Projectes › Hores**, vista **Registre**.
+
+Les vistes **Setmana** i **Dia** mostren els mateixos trams en un horari: arrossegueu en un espai buit per crear-ne un, arrossegueu-lo per moure'l d'hora o de dia, o estireu-lo per dalt o per baix per canviar l'entrada o la sortida. Els trams ratllats són temps fitxat sense projecte; si hi arrossegueu a dins, en marqueu una part per a un projecte. Les hores apuntades sense hora surten a la fila «Sense hora» i es poden arrossegar a l'horari. Cada tram amb projecte compta com a hores dedicades d'aquell projecte.
 
 No és el mateix que les **hores dedicades** (vegeu [13. Imputar hores dedicades](13-imputar-hores.md)): el
 registre diu quan s'ha treballat; les hores dedicades, a quins projectes. Es poden lligar (vegeu el pas 3).
@@ -82,7 +84,7 @@ per a cada mes.
 ## Preguntes freqüents
 
 **La jornada prevista no és la que toca.** Surt de la jornada laboral de la persona i dels seus festius.
-Reviseu-los a **Persones** i a **Hores dedicades › Festiu**.
+Reviseu-los a **Persones** i a **Hores › Mes › Festiu**.
 
 **He fitxat l'entrada i he marxat sense fitxar la sortida.** Escriviu l'hora de sortida a mà al tram obert.
 

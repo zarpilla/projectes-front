@@ -3,6 +3,7 @@ import { createRouter, createWebHistory } from "vue-router";
 import { redirectLegacyHash } from "./legacyHash";
 import { BOARD_PATH, isMemberOnly } from "@/domain/home";
 import { legacyRoutes, slugEntity } from "./paths";
+import { rememberedHoursPath } from "@/domain/hoursCalendar";
 import Home from "../views/Home.vue";
 import Login from "../views/Login.vue";
 
@@ -236,6 +237,31 @@ const routes = [
     name: "dedicacio-saldo",
     component: () =>
       import("../views/DedicacioSaldo.vue"),
+  },
+  // «Hores» in the menu: the view used last in this browser (issues/492)
+  {
+    path: "/hores",
+    redirect: () => rememberedHoursPath(),
+  },
+  {
+    meta: {
+      title: "Hores · setmana",
+      requiresAuth: true
+    },
+    path: "/hores/setmana",
+    name: "hores-setmana",
+    component: () => import("../views/HoresCalendari.vue"),
+    props: { mode: "setmana" },
+  },
+  {
+    meta: {
+      title: "Hores · dia",
+      requiresAuth: true
+    },
+    path: "/hores/dia",
+    name: "hores-dia",
+    component: () => import("../views/HoresCalendari.vue"),
+    props: { mode: "dia" },
   },
   {
     meta: {

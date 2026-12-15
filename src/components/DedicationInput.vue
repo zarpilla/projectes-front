@@ -145,7 +145,16 @@
       v-if="viewType == 'all' || viewType == 'calendar'"
     >
       <template v-slot:day-content="{ day, attributes }">
-        <div class="flex flex-col h-full z-10 overflow-hidden" @click="dayTapped(day)">
+        <!-- drop target: an entry dragged here moves (Alt / Ctrl: copies), its
+             handle repeats it on the working days up to here (issues/492) -->
+        <div
+          class="flex flex-col h-full z-10 overflow-hidden"
+          :class="{ 'is-drop-target': dropDate && dropDate === isoDay(day) }"
+          @click="dayTapped(day)"
+          @dragover="dragOverDay($event, day)"
+          @dragleave="dragLeaveDay(day)"
+          @drop.prevent="dropOnDay($event, day)"
+        >
           <span
             class="day-label text-sm text-gray-900"
             @click="dayClicked(day)"
@@ -190,12 +199,16 @@
                 mb-1
                 tag tag-hours
               "
-              :class="attr.customData ? attr.customData.class : null"
+              :class="[attr.customData ? attr.customData.class : null, { 'is-draggable': isDraggableEntry(attr) }]"
               :style="{
                 backgroundColor: attr.customData
                   ? attr.customData.bg_project
                   : 'transparent'
               }"
+              :draggable="isDraggableEntry(attr) ? 'true' : null"
+              :title="isDraggableEntry(attr) ? 'Arrossega-ho a un altre dia per moure-ho (amb Alt, per copiar-ho)' : null"
+              @dragstart="dragStartEntry($event, attr)"
+              @dragend="dragEnd"
             >
               <span
                 v-if="attr.customData && attr.customData.type === 'activity'"
@@ -204,6 +217,16 @@
                 {{ attr.customData.project }} - {{ attr.customData.username }}
                 {{ attr.customData.hours ? `- ${hoursLabel(attr.customData.hours)}` : "" }}
               </span>
+              <!-- Chrome drags the entry even from inside the handle: the
+                   pointer going down here makes that drag a repeat -->
+              <span
+                v-if="isDraggableEntry(attr)"
+                class="repeat-handle"
+                title="Arrossega fins a un altre dia per repetir-ho els dies laborables fins allà"
+                aria-hidden="true"
+                @click.stop
+                @pointerdown="repeatArmed = true"
+              >⇥</span>
               <span
                 v-if="attr.customData && attr.customData.type === 'festive'"
                 @click="showModalFestive(attr.customData.a)"
@@ -372,6 +395,7 @@ import { hoursAgenda } from "@/domain/hoursAgenda";
 import { parseHours } from "@/domain/hoursInput";
 import { festiveTaken, festiveRangeDates } from "@/domain/workdayLog.js";
 import { dedicatedHoursFields } from "@/domain/hoursExport.js";
+import { dropAction, copyActivityPayload } from "@/domain/hoursCalendar.js";
 
 window.setImmediate = window.setTimeout;
 // import WeekCalendar from "./week-calendar.vue"
@@ -421,6 +445,11 @@ export default {
   },
   data() {
     return {
+      // month drag and drop (issues/492)
+      dragEntry: null,
+      dropDate: null,
+      repeatArmed: false,
+      monthFestives: [],
       moving: false,
       lastCalendarPage: null,
       firstTime: true,
@@ -662,12 +691,12 @@ export default {
       const festives = (
         await service({ requiresAuth: true }).get(festivesQuery)
       ).data;
-      const userFestives = festives.filter(
+      const userFestives = (this.monthFestives = festives.filter(
         f =>
           f.users_permissions_user == null ||
           (f.users_permissions_user &&
             f.users_permissions_user.id === this.user)
-      );
+      ));
 
       let query = `activities/calendar?_where[date_gte]=${from}&[date_lte]=${to}`;
       if (this.last) {
@@ -1152,6 +1181,84 @@ export default {
       if (entry.type === "festive") this.showModalFestive(entry.attr.customData.a);
       else if (entry.type === "ical") this.showModalICal(entry.attr);
       else this.showModal(entry.attr.customData.a);
+    },
+    // ---- month drag and drop (issues/492) ----
+    isoDay(day) {
+      return moment(day.date).format("YYYY-MM-DD");
+    },
+    isDraggableEntry(attr) {
+      return !!(attr && attr.customData && attr.customData.type === "activity" && attr.customData.a && attr.customData.a.id);
+    },
+    dragStartEntry(event, attr) {
+      const mode = this.repeatArmed ? "repeat" : "move";
+      this.repeatArmed = false;
+      if (!this.isDraggableEntry(attr)) return;
+      this.dragEntry = { activity: attr.customData.a, mode };
+      event.dataTransfer.effectAllowed = "copyMove";
+      // Firefox drags nothing without data
+      event.dataTransfer.setData("text/plain", String(attr.customData.a.id));
+    },
+    dragOverDay(event, day) {
+      if (!this.dragEntry) return;
+      event.preventDefault();
+      const copy = this.dragEntry.mode === "repeat" || event.altKey || event.ctrlKey || event.metaKey;
+      event.dataTransfer.dropEffect = copy ? "copy" : "move";
+      this.dropDate = this.isoDay(day);
+    },
+    dragLeaveDay(day) {
+      if (this.dropDate === this.isoDay(day)) this.dropDate = null;
+    },
+    dragEnd() {
+      this.repeatArmed = false;
+      this.dragEntry = null;
+      this.dropDate = null;
+    },
+    async dropOnDay(event, day) {
+      const drag = this.dragEntry;
+      this.dragEnd();
+      if (!drag) return;
+      const a = drag.activity;
+      const action = dropAction({
+        mode: drag.mode,
+        copy: event.altKey || event.ctrlKey || event.metaKey,
+        from: a.date,
+        to: this.isoDay(day),
+        festives: this.monthFestives
+      });
+      if (!action) {
+        if (drag.mode === "repeat") {
+          this.$buefy.snackbar.open({ message: "Per repetir-ho, arrossega-ho fins a un dia laborable posterior", queue: false });
+        }
+        return;
+      }
+      const api = service({ requiresAuth: true });
+      try {
+        if (action.type === "move") {
+          // with the person, the lifecycle recomputes the cost of the new day;
+          // a slot of the workday register linked to it moves too
+          const user = a.users_permissions_user && (a.users_permissions_user.id || a.users_permissions_user);
+          await api.put(`activities/${a.id}`, user ? { date: action.date, users_permissions_user: user } : { date: action.date });
+        } else {
+          for (const date of action.dates) {
+            await api.post("activities", copyActivityPayload(a, date));
+          }
+        }
+      } catch (err) {
+        const data = err && err.response && err.response.data;
+        const reason = data && data.error && data.error.message;
+        this.$buefy.snackbar.open({
+          message: reason ? `No s'han pogut desar les hores: ${reason}` : "No s'han pogut desar les hores",
+          type: "is-danger",
+          queue: false
+        });
+      }
+      await this.getActivities();
+      this.$buefy.snackbar.open({
+        message: action.type === "move"
+          ? "Hores mogudes"
+          : action.dates.length === 1 ? "Hores copiades" : `Hores repetides en ${action.dates.length} dies`,
+        queue: false
+      });
     },
     dayClicked(day) {
       if (this.isPhone()) return;
@@ -2198,6 +2305,33 @@ export default {
   position: absolute;
   bottom: 0;
   right: 4px;
+}
+/* month drag and drop (issues/492) */
+.tag-hours.is-draggable {
+  position: relative;
+  cursor: grab;
+}
+.tag-hours .repeat-handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: ew-resize;
+  font-size: 11px;
+  background: rgba(0, 0, 0, .12);
+  border-radius: 0 2px 2px 0;
+}
+.tag-hours.is-draggable:hover .repeat-handle {
+  display: flex;
+}
+.is-drop-target {
+  outline: 2px dashed var(--a-accent);
+  outline-offset: -2px;
+  background: var(--a-accent-soft);
 }
 </style>
 

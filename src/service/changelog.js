@@ -57,6 +57,11 @@ export const CHANGELOG = [
   date: "2026.12.15",
   items: [
     {
+      type: "Novetats",
+      modules: ["Hores"],
+      text: ["Hores dedicades i Registre jornades són ara una sola entrada del menú, ", { to: "/hores", label: "Hores" }, ", amb quatre vistes: Mes, Setmana, Dia i Registre. S'obre la vista que vas fer servir l'última vegada. A ", { to: "/hores/setmana", label: "Setmana" }, " i Dia el temps es veu com a franges en un horari: arrossega en un espai buit per crear-ne una, arrossega-la per moure-la d'hora o de dia, o estira-la per canviar-ne l'entrada o la sortida. Cada franja amb projecte compta com a hores dedicades; les hores apuntades sense hora es poden arrossegar a l'horari. Al Mes, arrossega unes hores a un altre dia per moure-les (amb Alt, per copiar-les), o des de la vora dreta per repetir-les els dies laborables fins allà."]
+    },
+    {
       type: "Millores",
       modules: ["Diners"],
       text: ["A les factures i despeses rebudes, «Omple dades a partir de PDF o foto» també llegeix fotos fetes amb el mòbil (JPG o PNG) i PDFs escanejats, i ara troba millor la proveïdora, el NIF, la data i els totals quan no es veuen bé."]

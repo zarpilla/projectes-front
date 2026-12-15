@@ -47,6 +47,7 @@ import { useTaskAlerts } from '@/stores/taskAlerts'
 import { usePointRequestAlerts } from '@/stores/pointRequestAlerts'
 import { useHomePins } from '@/stores/homePins'
 import { HOME_PATH } from '@/domain/home'
+import { isHoursScreenPath } from '@/domain/hoursCalendar'
 import { isRoutesScreenPath } from '@/components/RoutesTabs.vue'
 export default {
   name: 'AsideMenuItem',
@@ -85,6 +86,7 @@ export default {
       if (this.item.activeWhen === 'logistics-tables') return isOfficeTablePath(path)
       if (this.item.activeWhen === 'routes-screens') return isRoutesScreenPath(path)
       if (this.item.activeWhen === 'energy-partners') return /^\/energia\/soci/.test(path)
+      if (this.item.activeWhen === 'hours-screens') return isHoursScreenPath(path)
       if (this.item.activeWhen === 'verifactu') return /^\/administracio\/(verifactu|verifactu-chain|face-queue)(\/|$)/.test(path)
       return false
     },

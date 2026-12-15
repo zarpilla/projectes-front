@@ -1,0 +1,134 @@
+// issues/492 — hours calendar: month drag and drop, week / day time grid over
+// the workday register, one «Hores» menu entry that opens the view used last.
+import { describe, it, expect, beforeEach } from 'vitest'
+import {
+  HOURS_VIEW_KEY, rememberHoursView, rememberedHoursPath, hoursViewOfPath, isHoursScreenPath,
+  timeToMinutes, minutesToTime, snap, gridRange, viewDates, slotBlocks, layoutDay,
+  unslottedActivities, dragTimes, repeatDates, dropAction, copyActivityPayload
+} from '@/domain/hoursCalendar.js'
+
+describe('the remembered hours view', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('opens the month when nothing was used yet', () => {
+    expect(rememberedHoursPath()).toBe('/dedicacio')
+  })
+
+  it('opens the view used last', () => {
+    rememberHoursView('setmana')
+    expect(rememberedHoursPath()).toBe('/hores/setmana')
+    rememberHoursView('registre')
+    expect(rememberedHoursPath()).toBe('/registre-jornades')
+  })
+
+  it('ignores an unknown value', () => {
+    rememberHoursView('nope')
+    expect(localStorage.getItem(HOURS_VIEW_KEY)).toBe(null)
+    localStorage.setItem(HOURS_VIEW_KEY, 'garbage')
+    expect(rememberedHoursPath()).toBe('/dedicacio')
+  })
+
+  it('knows the screens behind «Hores»', () => {
+    expect(hoursViewOfPath('/hores/dia')).toBe('dia')
+    expect(isHoursScreenPath('/dedicacio')).toBe(true)
+    expect(isHoursScreenPath('/registre-jornades')).toBe(true)
+    expect(isHoursScreenPath('/hores/setmana')).toBe(true)
+    expect(isHoursScreenPath('/dedicacio-saldo')).toBe(false)
+  })
+})
+
+describe('times and grid', () => {
+  it('converts and snaps times', () => {
+    expect(timeToMinutes('09:30:00.000')).toBe(570)
+    expect(timeToMinutes(null)).toBe(null)
+    expect(minutesToTime(570)).toBe('09:30:00.000')
+    expect(snap(578)).toBe(585)
+    expect(snap(576)).toBe(570)
+  })
+
+  it('shows 7–20 h, widened to whole hours around the blocks', () => {
+    expect(gridRange([])).toEqual({ start: 420, end: 1200 })
+    expect(gridRange([{ start: 390, end: 1230 }])).toEqual({ start: 360, end: 1260 })
+  })
+
+  it('lists the week from Monday, or the day', () => {
+    expect(viewDates('2026-12-16', 'setmana')).toEqual(['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18'])
+    expect(viewDates('2026-12-20', 'setmana', 7)[6]).toBe('2026-12-20')
+    expect(viewDates('2026-12-16', 'dia')).toEqual(['2026-12-16'])
+  })
+
+  it('draws open slots until now today, half an hour on another day', () => {
+    const logs = [
+      { id: 1, date: '2026-12-15', hour_in: '09:00:00.000', hour_out: null, activity: null },
+      { id: 2, date: '2026-12-14', hour_in: '09:00:00.000', hour_out: null, activity: null },
+      { id: 3, date: '2026-12-14', hour_in: '10:00:00.000', hour_out: '12:00:00.000', activity: { id: 9, project: { id: 4, name: 'Web' } } },
+      { id: 4, date: '2026-12-14', hour_in: null, hour_out: null }
+    ]
+    const blocks = slotBlocks(logs, { today: '2026-12-15', nowMinutes: 11 * 60 })
+    expect(blocks.map(b => [b.id, b.start, b.end, b.open])).toEqual([[1, 540, 660, true], [2, 540, 570, true], [3, 600, 720, false]])
+    expect(blocks[2].project.name).toBe('Web')
+  })
+
+  it('puts overlapping blocks side by side', () => {
+    const a = { start: 540, end: 660 }
+    const b = { start: 600, end: 720 }
+    const c = { start: 720, end: 780 }
+    const out = layoutDay([a, b, c])
+    expect(out.map(x => [x.col, x.cols])).toEqual([[0, 2], [1, 2], [0, 1]])
+  })
+
+  it('finds the hours entered without a time', () => {
+    const logs = [{ activity: { id: 1 } }, { activity: null }]
+    expect(unslottedActivities([{ id: 1 }, { id: 2 }], logs)).toEqual([{ id: 2 }])
+  })
+
+  it('moves and resizes in 15-minute steps, never shorter than 15 minutes', () => {
+    const block = { start: 540, end: 600 }
+    expect(dragTimes(block, 37, 'move')).toEqual({ start: 570, end: 630 })
+    expect(dragTimes(block, -1000, 'move')).toEqual({ start: 0, end: 60 })
+    expect(dragTimes(block, 100, 'top')).toEqual({ start: 585, end: 600 })
+    expect(dragTimes(block, 52, 'bottom')).toEqual({ start: 540, end: 645 })
+    expect(dragTimes(block, -100, 'bottom')).toEqual({ start: 540, end: 555 })
+  })
+})
+
+describe('month view drag and drop', () => {
+  const festives = [{ date: '2026-12-25' }]
+
+  it('repeats on the following working days, skipping weekends and holidays', () => {
+    expect(repeatDates('2026-12-23', '2026-12-29', festives)).toEqual(['2026-12-24', '2026-12-28', '2026-12-29'])
+  })
+
+  it('moves, copies with Alt, repeats with the handle', () => {
+    expect(dropAction({ from: '2026-12-14', to: '2026-12-16' })).toEqual({ type: 'move', date: '2026-12-16' })
+    expect(dropAction({ from: '2026-12-14', to: '2026-12-16', copy: true })).toEqual({ type: 'copy', dates: ['2026-12-16'] })
+    expect(dropAction({ mode: 'repeat', from: '2026-12-14', to: '2026-12-16', festives })).toEqual({ type: 'copy', dates: ['2026-12-15', '2026-12-16'] })
+  })
+
+  it('does nothing on the same day, or repeating backwards', () => {
+    expect(dropAction({ from: '2026-12-14', to: '2026-12-14' })).toBe(null)
+    expect(dropAction({ mode: 'repeat', from: '2026-12-14', to: '2026-12-10' })).toBe(null)
+    expect(dropAction({ mode: 'repeat', from: '2026-12-18', to: '2026-12-20' })).toBe(null)
+  })
+
+  it('copies the work of an entry, not its id', () => {
+    const a = { id: 5, date: '2026-12-14', hours: 2.5, description: 'x', project: { id: 3, name: 'P' }, users_permissions_user: { id: 7 }, task: null, activity_type: 2, dedication_type: { id: 1 }, cost_by_hour: 20 }
+    expect(copyActivityPayload(a, '2026-12-15')).toEqual({
+      date: '2026-12-15', hours: 2.5, description: 'x', project: 3, users_permissions_user: 7, task: null, activity_type: 2, dedication_type: 1
+    })
+  })
+})
+
+// issues/492: the usual register is one long slot without a project (8–16 h)
+// and the project hours apart; placing them must not count those hours twice
+describe('a slot placed over clocked time without a project', () => {
+  it('splits, trims or removes the free slots it covers', async () => {
+    const { planCarve } = await import('@/domain/hoursCalendar.js')
+    const day = [{ id: 1, start: 480, end: 960 }]
+    expect(planCarve(day, 600, 720)).toEqual({ updates: [{ id: 1, start: 480, end: 600 }], creates: [{ start: 720, end: 960 }], deletes: [] })
+    expect(planCarve(day, 420, 540)).toEqual({ updates: [{ id: 1, start: 540, end: 960 }], creates: [], deletes: [] })
+    expect(planCarve(day, 900, 1000)).toEqual({ updates: [{ id: 1, start: 480, end: 900 }], creates: [], deletes: [] })
+    expect(planCarve(day, 480, 960)).toEqual({ updates: [], creates: [], deletes: [1] })
+    expect(planCarve(day, 1000, 1100)).toEqual({ updates: [], creates: [], deletes: [] })
+  })
+})

@@ -54,7 +54,7 @@ describe('route access (issues/121)', () => {
   it('lands each user on a page she can open', () => {
     expect(landingPath(['projects', 'hours'])).toBe('/projectes')
     expect(landingPath(['orders'])).toBe('/comandes')
-    expect(landingPath(['orders_delivery', 'hours'])).toBe('/dedicacio')
+    expect(landingPath(['orders_delivery', 'hours'])).toBe('/hores')
     expect(landingPath(['orders_admin'])).toBe('/comandes')
     expect(landingPath([])).toBe('/el-meu-compte')
     for (const perms of [['orders'], ['hours'], ['orders_delivery', 'hours'], ['orders_admin'], []]) {

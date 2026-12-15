@@ -55,9 +55,9 @@ describe('Inici', () => {
 
   it('starts with four entries the person can open', () => {
     expect(defaultPrefs(paths(menuGroups(menu, ['projects', 'hours'])))).toEqual({
-      pins: ['/projectes', '/dedicacio', '/tasques', '/factures-emeses'], landing: 'home'
+      pins: ['/projectes', '/hores', '/tasques', '/factures-emeses'], landing: 'home'
     })
-    expect(defaultPrefs(paths(menuGroups(menu, ['hours']))).pins).toEqual(['/dedicacio'])
+    expect(defaultPrefs(paths(menuGroups(menu, ['hours']))).pins).toEqual(['/hores'])
     expect(defaultPrefs(paths(menuGroups(menu, ['orders_delivery']))).pins).toEqual(['/comandes', '/incidencies', '/operacions'])
   })
 
@@ -68,6 +68,13 @@ describe('Inici', () => {
     expect(readPrefs(8)).toBe(null)
     expect(parsePrefs('not json')).toBe(null)
     expect(parsePrefs({ pins: ['/iva', '/iva', 3, ''], landing: 'elsewhere' })).toEqual({ pins: ['/iva'], landing: 'home' })
+  })
+
+  // issues/492: Hores dedicades and Registre jornades are one menu entry, «Hores»
+  it('turns the old hours pins into the one «Hores» entry', () => {
+    expect(paths(menuGroups(menu, ['hours']))).toContain('/hores')
+    expect(paths(menuGroups(menu, ['hours']))).not.toContain('/dedicacio')
+    expect(parsePrefs({ pins: ['/dedicacio', '/iva', '/registre-jornades'], landing: 'first' })).toEqual({ pins: ['/hores', '/iva'], landing: 'first' })
   })
 
   it('hides the pins the person may no longer open, without forgetting them', () => {
@@ -82,7 +89,8 @@ describe('Inici', () => {
     expect(landingFor({ pins: [], landing: 'home' }, ['orders'])).toBe('/avisos')
     expect(landingFor({ pins: [], landing: 'home' }, ['orders', 'orders_admin'])).toBe(HOME_PATH)
     expect(landingFor({ pins: [], landing: 'usual' }, ['projects'])).toBe('/projectes')
-    expect(landingFor({ pins: [], landing: 'usual' }, ['hours'])).toBe('/dedicacio')
+    // «Hores» opens the hours view used last (issues/492)
+    expect(landingFor({ pins: [], landing: 'usual' }, ['hours'])).toBe('/hores')
     expect(landingFor({ pins: ['/tresoreria', '/dedicacio'], landing: 'first' }, ['hours'])).toBe('/dedicacio')
     expect(landingFor({ pins: ['/tresoreria'], landing: 'first' }, ['hours'])).toBe(HOME_PATH)
     writePrefs(3, { pins: ['/iva'], landing: 'first' })

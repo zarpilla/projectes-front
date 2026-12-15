@@ -17,16 +17,13 @@ const menu = [
       permission: "projects"
     },
     {
-      to: "/dedicacio",
-      label: "Hores dedicades",
-      icon: "calendar-blank-outline",
-      permission: "hours"
-    },
-    {
-      to: "/registre-jornades",
-      icon: "clock-outline",
-      label: "Registre jornades",
-      permission: "hours"
+      // one entry for Hores dedicades and the workday register: it opens the
+      // view used last (Mes, Setmana, Dia, Registre), issues/492
+      to: "/hores",
+      label: "Hores",
+      icon: "calendar-clock",
+      permission: "hours",
+      activeWhen: "hours-screens"
     },
     {
       to: "/jornada",

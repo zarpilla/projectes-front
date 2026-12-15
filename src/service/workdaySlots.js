@@ -1,0 +1,97 @@
+// Saving a slot of the workday register from the hours calendar (issues/492).
+// One slot = one activity: a slot with a project has its activity (date,
+// hours = exit − entry, project, description); without a project it has none.
+// The same rule as JornadaDiaria.projectChanged, for the calendar's drags.
+// `api` is service({ requiresAuth: true }), passed in for the tests
+// (tests/unit/workdaySlots.spec.js).
+import { slotActivityHours } from '@/domain/workdayLog.js'
+import { minutesToTime, planCarve } from '@/domain/hoursCalendar.js'
+
+/**
+ * slot: { id?, date, start, end (minutes), user, project (id|null),
+ *         description, activityId (id|null) }
+ * Returns { id, activityId }.
+ */
+export async function saveSlot (api, slot) {
+  const hourIn = minutesToTime(slot.start)
+  const hourOut = slot.end === null || slot.end === undefined ? null : minutesToTime(slot.end)
+  let activityId = slot.activityId || null
+
+  if (slot.project) {
+    const hours = slotActivityHours(hourIn, hourOut)
+    if (hours === null) throw new Error("La sortida és abans de l'entrada")
+    const activity = {
+      hours,
+      date: slot.date,
+      users_permissions_user: slot.user,
+      project: slot.project,
+      description: slot.description || ''
+    }
+    if (activityId) {
+      await api.put(`activities/${activityId}`, activity)
+    } else {
+      activityId = (await api.post('activities', activity)).data.id
+    }
+  } else if (activityId) {
+    await api.delete(`activities/${activityId}`)
+    activityId = null
+  }
+
+  const log = {
+    date: slot.date,
+    hour_in: hourIn,
+    hour_out: hourOut,
+    users_permissions_user: slot.user,
+    activity: activityId
+  }
+  let id = slot.id
+  if (id) {
+    await api.put(`workday-logs/${id}`, log)
+  } else {
+    id = (await api.post('workday-logs', log)).data.id
+  }
+  return { id, activityId }
+}
+
+/**
+ * Makes room for a slot in the clocked time without a project of its day
+ * (planCarve). free: [{ id, start, end }], the slot itself left out.
+ */
+export async function carveFreeSlots (api, free, { date, start, end, user }) {
+  const plan = planCarve(free, start, end)
+  for (const u of plan.updates) {
+    await api.put(`workday-logs/${u.id}`, { date, hour_in: minutesToTime(u.start), hour_out: minutesToTime(u.end) })
+  }
+  for (const c of plan.creates) {
+    await api.post('workday-logs', { date, hour_in: minutesToTime(c.start), hour_out: minutesToTime(c.end), users_permissions_user: user, activity: null })
+  }
+  for (const id of plan.deletes) {
+    await api.delete(`workday-logs/${id}`)
+  }
+  return plan
+}
+
+/** The slot and its activity, as «Elimina» in the workday register does. */
+export async function deleteSlot (api, slot) {
+  if (slot.activityId) await api.delete(`activities/${slot.activityId}`)
+  if (slot.id) await api.delete(`workday-logs/${slot.id}`)
+}
+
+/**
+ * Hours entered without a time (an activity with no slot), dropped on the
+ * grid: a slot from `start` as long as its hours, linked to it. The activity
+ * moves to that day if it was on another one.
+ */
+export async function placeActivity (api, activity, { date, start, user }) {
+  const minutes = Math.max(15, Math.round((Number(activity.hours) || 0) * 60))
+  const end = Math.min(24 * 60, start + minutes)
+  if (activity.date !== date) await api.put(`activities/${activity.id}`, { date })
+  const log = {
+    date,
+    hour_in: minutesToTime(start),
+    hour_out: minutesToTime(end),
+    users_permissions_user: user,
+    activity: activity.id
+  }
+  return (await api.post('workday-logs', log)).data.id
+}

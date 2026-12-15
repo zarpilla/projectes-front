@@ -16,7 +16,7 @@ updated: 2026-10-18
 
 Cada persona apunta les **hores** que dedica a cada projecte, dia a dia: és el que s'anomena **imputar
 hores**. Amb aquestes hores ESSTRAPIS calcula el cost real dels projectes (hores × cost per hora), el saldo
-d'hores de cada persona i els informes de dedicació. La pantalla és **Projectes › Hores dedicades**.
+d'hores de cada persona i els informes de dedicació. La pantalla és **Projectes › Hores**, vista **Mes**.
 
 ## Abans de començar
 
