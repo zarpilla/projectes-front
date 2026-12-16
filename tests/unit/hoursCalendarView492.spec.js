@@ -109,6 +109,8 @@ describe('Hores, week view (issues/492)', () => {
     await flushPromises()
     const panel = w.findComponent({ name: 'ModalBoxDedication' })
     expect(panel.props('personFixed')).toBe(true)
+    // the rest of the grid steps back while the panel shows a slot (2026-12-16)
+    expect(w.find('.hc-grid').classes()).toContain('has-focus')
     expect(panel.props('title')).toBe('Hores')
     expect(panel.vm.form.hour_in).toBe('09:00')
     expect(panel.vm.form.hour_out).toBe('11:00')

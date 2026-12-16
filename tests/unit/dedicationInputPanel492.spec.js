@@ -97,6 +97,38 @@ describe('the entry of Mes: panel or dialog (issues/492)', () => {
   })
 })
 
+// 2026-12-16: the panel is beside the calendar, not over it: the entry open
+// in it is framed and the rest of the month dimmed, as clear as the dialog was
+describe('the entry open in the panel stands out (issues/492)', () => {
+  it('the calendar dims the rest and frames the day while the panel is open', async () => {
+    screen(1440)
+    const w = await mountInput()
+    expect(w.find('.custom-calendar').classes()).not.toContain('has-focus')
+    await w.vm.showModal({ ...entry })
+    await flushPromises()
+    expect(w.vm.panelFocus).toEqual({ id: 7, date: '2026-12-22' })
+    expect(w.find('.custom-calendar').classes()).toContain('has-focus')
+    w.vm.panelCancel()
+    await flushPromises()
+    expect(w.vm.panelFocus).toBe(null)
+    expect(w.find('.custom-calendar').classes()).not.toContain('has-focus')
+  })
+
+  it('a day opened for new hours is the one framed', async () => {
+    screen(1440)
+    const w = await mountInput()
+    await w.vm.showModal({ date: '2026-12-09' })
+    expect(w.vm.panelFocus).toEqual({ id: null, date: '2026-12-09' })
+  })
+
+  it('not in the dialog, which covers the month already', async () => {
+    screen(900)
+    const w = await mountInput()
+    await w.vm.showModal({ ...entry })
+    expect(w.vm.panelFocus).toBe(null)
+  })
+})
+
 describe('a drop the API refuses (issues/492)', () => {
   it('shows the error and not «Hores mogudes»', async () => {
     screen(1440)

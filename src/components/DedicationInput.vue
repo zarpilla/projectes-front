@@ -140,6 +140,7 @@
       ref="calendar"
       locale="ca"
       class="custom-calendar max-w-full mb-5"
+      :class="{ 'has-focus': !!panelFocus }"
       :first-day-of-week="2"
       :masks="masks"
       :attributes="attributes"
@@ -154,7 +155,7 @@
              handle repeats it on the working days up to here (issues/492) -->
         <div
           class="flex flex-col h-full z-10 overflow-hidden"
-          :class="{ 'is-drop-target': dropDate && dropDate === isoDay(day) }"
+          :class="{ 'is-drop-target': dropDate && dropDate === isoDay(day), 'is-focus-day': panelFocus && panelFocus.date === isoDay(day) }"
           @click="dayTapped(day)"
           @dragover="dragOverDay($event, day)"
           @dragleave="dragLeaveDay(day)"
@@ -545,6 +546,12 @@ export default {
     };
   },
   computed: {
+    panelFocus() {
+      if (!this.isModalEditActive || !this.usePanel) return null;
+      const o = this.dedicationObject;
+      const date = o && o.date ? moment(o.date).format("YYYY-MM-DD") : null;
+      return { id: o && o.id ? o.id : null, date };
+    },
     // the entry opens in the side panel, not in a dialog
     usePanel() {
       return this.wide && !this.counterClicked;
@@ -1229,6 +1236,8 @@ export default {
     panelCancel() {
       if (this.usePanel) this.modalCancel();
     },
+    // the entry (or the day) open in the side panel: the rest of the month is
+    // dimmed, as the dialog did (issues/492)
     isOpenEntry(attr) {
       const a = attr && attr.customData && attr.customData.a;
       return !!(this.isModalEditActive && this.usePanel && a && a.id && this.dedicationObject && this.dedicationObject.id === a.id);
@@ -2111,8 +2120,21 @@ export default {
   cursor: pointer;
   color: #fff;
 }
+.tag-hours {
+  transition: opacity .15s ease;
+}
 .tag-hours.is-selected {
-  box-shadow: 0 0 0 2px var(--a-focus);
+  box-shadow: 0 0 0 2px var(--a-fg);
+  position: relative;
+  z-index: 1;
+}
+/* an entry open in the side panel: the rest of the month steps back */
+.custom-calendar.has-focus .tag-hours:not(.is-selected) {
+  opacity: .35;
+}
+.custom-calendar .is-focus-day {
+  box-shadow: inset 0 0 0 2px var(--a-focus);
+  background: var(--a-accent-soft);
 }
 .hours-body {
   display: flex;

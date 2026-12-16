@@ -68,7 +68,9 @@
               />
             </b-field>
           </b-field>
-          <b-field label="Projecte" :horizontal="!panel">
+          <!-- Enter picks from the open list, and saves once it is closed: the
+               autocomplete swallows every Enter (issues/492) -->
+          <b-field label="Projecte" :horizontal="!panel" @keydown.enter.capture="enterOnPicker('projectInput')">
             <b-autocomplete
               ref="projectInput"
               v-model="projectNameSearch"
@@ -83,8 +85,9 @@
             >
             </b-autocomplete>
           </b-field>
-          <b-field v-if="canPickPerson && !personFixed" label="Persona" :horizontal="!panel">
+          <b-field v-if="canPickPerson && !personFixed" label="Persona" :horizontal="!panel" @keydown.enter.capture="enterOnPicker('personInput')">
             <b-autocomplete
+              ref="personInput"
               v-model="userNameSearch"
               placeholder="Persona"
               :keep-first="false"
@@ -570,6 +573,12 @@ export default {
     cancel() {
       clearInterval(this.counterInterval);
       this.$emit("cancel");
+    },
+    // Enter on Projecte / Persona: picks while their list is open, saves after
+    enterOnPicker(ref) {
+      const picker = this.$refs[ref];
+      if (picker && picker.isActive) return;
+      if (this.enabled && this.counter === null) this.submit();
     },
     submit() {
       if (this.saving) {

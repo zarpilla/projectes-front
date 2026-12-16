@@ -56,7 +56,7 @@
 
         <div class="hc-body">
           <div class="hc-scroll">
-            <div class="hc-grid" :style="{ minWidth: mode === 'dia' ? '0' : (weekDays * 120 + 64) + 'px', gridTemplateColumns: `64px repeat(${days.length}, minmax(0, 1fr))` }">
+            <div class="hc-grid" :class="{ 'has-focus': !!selected }" :style="{ minWidth: mode === 'dia' ? '0' : (weekDays * 120 + 64) + 'px', gridTemplateColumns: `64px repeat(${days.length}, minmax(0, 1fr))` }">
               <!-- head: the day, its total and its holiday -->
               <div class="hc-corner" />
               <div v-for="d in days" :key="'h' + d.date" class="hc-head" :class="{ 'is-today': d.today, 'is-off': d.off }">
@@ -867,7 +867,7 @@ export default {
 }
 .hc-chip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hc-chip b { margin-left: auto; white-space: nowrap; }
-.hc-chip.is-selected { box-shadow: 0 0 0 2px var(--a-focus); }
+.hc-chip.is-selected { box-shadow: 0 0 0 2px var(--a-fg); }
 .hc-gutter { position: relative; }
 .hc-gutter span {
   position: absolute; right: .5rem; transform: translateY(-50%);
@@ -891,7 +891,11 @@ export default {
   background: repeating-linear-gradient(135deg, #F4E6D6 0 6px, #FBF5EE 6px 12px);
 }
 .hc-block.is-open { border-bottom: 2px dashed var(--c); }
-.hc-block.is-selected { box-shadow: 0 0 0 2px var(--a-focus); z-index: 2; }
+.hc-block.is-selected { box-shadow: 0 0 0 2px var(--a-fg); z-index: 2; }
+/* a slot open in the side panel: the rest steps back (issues/492) */
+.hc-block, .hc-chip { transition: opacity .15s ease; }
+.hc-grid.has-focus .hc-block:not(.is-selected):not(.is-dragging),
+.hc-grid.has-focus .hc-chip:not(.is-selected) { opacity: .35; }
 .hc-block.is-dragging { opacity: .85; box-shadow: 0 6px 16px rgba(0, 0, 0, .18); z-index: 3; cursor: grabbing; }
 .hc-block.is-counter { cursor: default; background: var(--a-accent-soft); color: var(--a-fg); border-left-color: var(--a-accent); border-bottom: 2px dashed var(--a-accent); }
 .hc-title { font-size: .8125rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }

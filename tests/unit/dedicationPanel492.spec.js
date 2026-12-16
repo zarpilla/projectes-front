@@ -176,3 +176,31 @@ describe('another project picked for saved hours (issues/492)', () => {
     expect(w.vm.form.activity_type).toBe(21)
   })
 })
+
+// 2026-12-16: Enter saves from every field; on Projecte and Persona it first
+// picks from their list (the autocomplete swallows every Enter)
+describe('Enter saves the form (issues/492)', () => {
+  const entry = { id: 9, date: '2026-12-15', hours: 1, project: { id: 3, name: 'Web' }, users_permissions_user: { id: 5, username: 'Anna' } }
+
+  it('on Projecte with its list closed: saves', async () => {
+    const w = await mountPanel({ dedicationObject: entry })
+    w.vm.$refs.projectInput.isActive = false
+    await w.findComponent({ ref: 'projectInput' }).find('input').trigger('keydown', { key: 'Enter' })
+    expect(w.emitted('submit')).toHaveLength(1)
+  })
+
+  it('on Projecte with its list open: only picks', async () => {
+    const w = await mountPanel({ dedicationObject: entry })
+    w.vm.$refs.projectInput.isActive = true
+    w.vm.enterOnPicker('projectInput')
+    expect(w.emitted('submit')).toBeUndefined()
+  })
+
+  it('nothing is saved while the form is not complete', async () => {
+    const w = await mountPanel({ dedicationObject: { ...entry, project: null, hours: null } })
+    w.vm.enterOnPicker('projectInput')
+    expect(w.vm.enabled).toBeFalsy()
+    expect(w.emitted('submit')).toBeUndefined()
+  })
+})
+
