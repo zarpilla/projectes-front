@@ -24,7 +24,8 @@
       :users="users"
       :festive-types="festiveTypes"
       :kind="festiveKind"
-      :can-edit-common="isAdmin"
+      :common-link="isAdmin ? commonFestivesPath : ''"
+      :person="user || null"
       @submit="modalFestiveSubmit"
       @cancel="modalFestiveCancel"
       @delete="modalFestiveDelete"
@@ -101,9 +102,9 @@
           icon-left="swap-horizontal"
           @click="showModalMoveToProject"
         >Mou hores</b-button>
-        <b-button size="is-small" title="Afegir festiu" icon-left="calendar-star" @click="showModalFestive(null)">Festiu</b-button>
-        <!-- vacances, permisos, baixes… (issues/477) -->
-        <b-button size="is-small" title="Afegir absència" icon-left="calendar-remove" @click="showModalFestive(null, 'absence')">Absència</b-button>
+        <!-- vacances, permisos, baixes and one's own holidays, festiu local… (issues/477);
+             the holidays for everyone are entered in Taules auxiliars › Calendari (issues/499) -->
+        <b-button size="is-small" title="Afegir absència o festiu local" icon-left="calendar-remove" @click="showModalFestive(null)">Absència</b-button>
         <!-- «Comptador» is now «Fitxa l'entrada» at the top (HoursClock, issues/492);
              a counter started before still shows below and stops as it did -->
         <b-button type="is-primary" title="Afegir dedicació" icon-left="plus" @click="showModal(null)">Afegeix hores</b-button>
@@ -404,7 +405,8 @@ import TimeCounter from "@/components/TimeCounter.vue";
 import * as chartConfig from "@/components/Charts/chart.config";
 import ModalBoxDedication from "@/components/ModalBoxDedication.vue";
 import ModalBoxFestive from "@/components/ModalBoxFestive.vue";
-import { kindOfFestive } from "@/domain/festiveKinds";
+import { dialogKindOf } from "@/domain/festiveKinds";
+import { entityPath } from "@/router/paths";
 import { TYPE_OPTIONS, loadTypeFilter, saveTypeFilter, isShown, entryType } from "@/domain/hoursTypeFilter";
 import ModalBoxMoveProject from "@/components/ModalBoxMoveProject.vue";
 import { mapState } from "pinia"
@@ -548,6 +550,10 @@ export default {
     };
   },
   computed: {
+    // Taules auxiliars › Calendari › Festius de totes (issues/499)
+    commonFestivesPath() {
+      return entityPath("festive");
+    },
     panelFocus() {
       if (!this.isModalEditActive || !this.usePanel) return null;
       const o = this.dedicationObject;
@@ -1013,12 +1019,12 @@ export default {
         return {};
       }
     },
-    // A holiday for everyone opens too: the dialog shows it read-only to anyone
-    // but an admin (issues/140).
-    // An absence entered before opens as an absence (issues/477).
-    showModalFestive(festive, kind) {
+    // One «Absència» dialog for every day a person enters for herself: absences
+    // and her own holidays (festiu local), new or entered before. A holiday for
+    // everyone opens read-only: it is changed in Taules auxiliars (issues/499).
+    showModalFestive(festive) {
       this.festiveObject = festive;
-      this.festiveKind = festive ? kindOfFestive(festive, this.festiveTypes) : kind || "festive";
+      this.festiveKind = dialogKindOf(festive, this.festiveTypes);
       this.isModalFestiveActive = true;
     },
     showModalMoveToProject() {

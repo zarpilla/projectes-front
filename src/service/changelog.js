@@ -54,6 +54,16 @@ export const visibleChangelog = (permissions, changelog = CHANGELOG) =>
 
 export const CHANGELOG = [
 {
+  date: "2026.12.16",
+  items: [
+    {
+      type: "Millores",
+      modules: ["Hores"],
+      text: ["A ", { to: "/hores", label: "Hores" }, " hi ha un sol botó, «Absència», per a tots els dies que cada persona s'apunta: vacances, lliure elecció, permisos, baixes i també el seu festiu local. Els festius de tothom (estatals, autonòmics i de l'organització) s'afegeixen, canvien o esborren a ", { to: "/administracio/festius", label: "Taules auxiliars › Festius de totes" }, "; al calendari d'hores es veuen en només lectura."]
+    }
+  ]
+},
+{
   date: "2026.12.15",
   items: [
     {

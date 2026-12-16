@@ -43,7 +43,7 @@ tothom), **Projecte** i el període: les fletxes ‹ › canvien de mes (o d'any
 - **Tipus**: **Festius**, **Absències** i **Projectes**, que es poden encendre i apagar per separat per veure
   només una part (per exemple, només les absències per veure les vacances de tothom d'un cop d'ull). Les hores
   totals no canvien, i l'elecció es recorda en aquest navegador.
-- **Exporta**: les hores en un full de càlcul. **Importa .ics**, **Mou hores**, **Festiu** i **Absència**:
+- **Exporta**: les hores en un full de càlcul. **Importa .ics**, **Mou hores** i **Absència**:
   vegeu més avall. **Afegeix hores**: una entrada nova.
 - **Fitxa l'entrada**, a dalt al costat de les vistes: vegeu *Comptador de temps* més avall.
 
@@ -127,16 +127,16 @@ Quan s'han imputat hores al projecte equivocat:
 
 ### 6. Festius i vacances
 
-**Festiu** obre **Entrada festiu**: la **Data** (i la **Data Final** si són dies seguits), la **Persona** i el
-**Tipus de festiu**, per exemple **Festiu Local**. **Absència** obre **Entrada absència**, igual però amb els
-**Tipus d'absència**: **Vacances**, **Lliure Elecció**, **Permís retribuït**, **Baixa per incapacitat
-temporal**… Tots dos tipus es configuren a **Taules auxiliars** (vegeu
-[35](35-taules-auxiliars.md)). Aquests dies no compten com a jornada a treballar al saldo d'hores (vegeu
-[16. Saldo d'hores](16-saldo-hores.md)). Els festius de tothom (com els oficials) surten amb *TOTES*.
+**Absència** obre **Entrada absència**: la **Data** (i la **Data Final** si són dies seguits), la **Persona**
+(per defecte, la del filtre) i el **Tipus**: les absències (**Vacances**, **Lliure Elecció**, **Permís
+retribuït**, **Baixa per incapacitat temporal**…) i els festius de cada persona, com el **Festiu Local**. Els
+tipus es configuren a **Taules auxiliars** (vegeu [35](35-taules-auxiliars.md)). Aquests dies no compten com a
+jornada a treballar al saldo d'hores (vegeu [16. Saldo d'hores](16-saldo-hores.md)).
 
-Els festius de tothom (**Festiu Estatal**, **Festiu Catalunya**) només els afegeix, canvia o esborra una persona
-administradora: al mateix diàleg li surten marcats «(tothom)», i en triar-ne un la **Persona** passa a ser
-**Tothom**. La resta de persones, en fer clic a un festiu de tothom del calendari, el veuen en només lectura.
+Els festius de tothom (**Festiu Estatal**, **Festiu Catalunya**, els de l'organització) surten al calendari amb
+*TOTES*, i s'afegeixen, canvien o esborren a **Taules auxiliars › Calendari › Festius de totes**. Fent-hi clic
+al calendari d'hores es veuen en només lectura, amb l'enllaç a aquesta taula per a les persones
+administradores.
 
 ![Afegir un festiu o vacances](img/13-imputar-hores/08-festiu.png)
 

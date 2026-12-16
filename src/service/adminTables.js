@@ -39,7 +39,7 @@ export const ADMIN_TABLE_GROUPS = [
     title: 'Calendari',
     items: [
       { entity: 'year', label: 'Anys' },
-      // the holidays for everyone, also set from Hores dedicades (issues/310)
+      // the holidays for everyone: the only place to enter them since issues/499 (issues/310)
       { entity: 'festive', label: 'Festius de totes' },
       { entity: 'festive-type', label: 'Tipus de festiu' },
       // the «Absència» button of Hores dedicades (issues/477)

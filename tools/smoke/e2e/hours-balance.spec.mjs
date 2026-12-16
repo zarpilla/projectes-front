@@ -1,5 +1,5 @@
 // Hours beyond entering them: personal absences and holidays for everyone
-// («Festiu» on #/dedicacio), the balance against the work periods («Saldo
+// («Absència» on #/dedicacio), the balance against the work periods («Saldo
 // d'hores», #/dedicacio-saldo) and the year summary («Hores anuals»,
 // #/resum-hores), the filters and «Exporta» of #/dedicacio, and what an
 // hours-only user sees there.
@@ -86,13 +86,12 @@ async function fillDate (input, text) {
   await input.press('Tab')
 }
 
-// Vacances, Lliure Elecció… are absences, entered with «Absència» (issues/477)
+// Vacances, Lliure Elecció… and a person's own holidays (Festiu Local) are
+// entered with «Absència», the only button since issues/499 (issues/477)
 const ABSENCE = { button: 'Absència', title: 'Entrada absència' }
-const FESTIVE = { button: 'Festiu', title: 'Entrada festiu' }
 
-// fills «Entrada festiu» (opened with «Festiu») or «Entrada absència» (opened
-// with «Absència»): dates d/m/yyyy, the type as offered
-async function fillFestive ({ from, to, person, type, kind = FESTIVE }) {
+// fills «Entrada absència»: dates d/m/yyyy, the type as offered
+async function fillFestive ({ from, to, person, type, kind = ABSENCE }) {
   await button(kind.button).click()
   const box = modal(kind.title)
   await expect(box).toBeVisible()
@@ -241,33 +240,68 @@ test('a range of absence days skips the weekend, and one can be deleted from the
   for (const f of (await myFestives()).filter(f => f.festive_type?.name === 'Lliure Elecció')) await api('DELETE', `festives/${f.id}`)
 })
 
-test('an admin adds a holiday for everyone, shown for every person', async () => {
+// issues/499: Hores has one «Absència» button; the holidays for everyone are
+// entered in Taules auxiliars › Calendari › Festius de totes, and Hores shows
+// them read-only, with the way there
+test('an admin adds a holiday for everyone in Taules auxiliars, shown for every person', async () => {
   test.skip(!state.user, 'needs the user')
-  await showDates('1/10/2025', '31/10/2025')
-  const box = await fillFestive({ from: '10/10/2025', type: 'Festiu Estatal (totes)' })
-  await expect(field('Persona', box)).toContainText('Tothom')
-  await button("D'acord", box).click()
-  await expectSnackbar('Guardat')
+  await visit('/administracio/festius/nou')
+  // this form's datepicker can't be typed in: pick the day from its calendar
+  await field('Data').locator('input').click()
+  const calendar = field('Data')
+  const [month, year] = await calendar.locator('select').all()
+  await year.selectOption('2025')
+  await month.selectOption({ index: 9 })
+  await calendar.locator('.datepicker-cell.is-selectable:not(.is-nearby)').filter({ hasText: /^\s*10\s*$/ }).click()
+  await field('Tipus de festiu').locator('select').selectOption({ label: 'Festiu Estatal' })
+  await button('Guardar').click()
   await settle()
+  await visit('/dedicacio')
+  await showDates('1/10/2025', '31/10/2025')
+  await expect(button('Festiu')).toHaveCount(0)
   await expect(dayCell(GLOBAL_DAY)).toContainText('Festiu Estatal - TOTES')
   await expect(dayCell(GLOBAL_DAY)).toContainText(PROJECT_A)
   const [festive, ...more] = await globalFestivesOn(GLOBAL_DAY)
   expect(more).toEqual([])
   expect(festive.festive_type?.name).toBe('Festiu Estatal')
+
+  // opened from the hours calendar: read-only, with the link to the table
+  await dayCell(GLOBAL_DAY).locator('.day-entries span span', { hasText: 'Festiu Estatal' }).click()
+  const view = modal('Entrada festiu')
+  await expect(view).toBeVisible()
+  await expect(view).toContainText('Festius de totes')
+  await expect(button("D'acord", view)).toHaveCount(0)
+  await expect(button('Esborra', view)).toHaveCount(0)
+  await button('Cancel·la', view).click()
 })
 
-// issues/336: «Entrada festiu» closed without saving and opened again at once was
+test('a festiu local is entered with «Absència», for the person of the filter', async () => {
+  test.skip(!state.user, 'needs the user')
+  await showDates('1/10/2025', '31/10/2025')
+  const box = await fillFestive({ from: '13/10/2025', person: USER.username, type: 'Festiu Local' })
+  // the holidays for everyone are not offered
+  await expect(box.locator('.b-radio, label.radio', { hasText: 'Festiu Estatal' })).toHaveCount(0)
+  await button("D'acord", box).click()
+  await expectSnackbar('Guardat')
+  await settle()
+  const [local] = (await myFestives()).filter(f => f.date === '2025-10-13')
+  expect(local?.festive_type?.name).toBe('Festiu Local')
+  // the balance below counts only the days entered before
+  await api('DELETE', `festives/${local.id}`)
+})
+
+// issues/336: «Entrada absència» closed without saving and opened again at once was
 // emptied a moment later (the modal left the DOM, its datepicker threw on a click):
 // Buefy's afterLeave destroyed the reopened modal. Fixed for every b-modal in
 // src/helpers/buefyModal.js.
-test('«Entrada festiu» still works after closing it without saving', async () => {
+test('«Entrada absència» still works after closing it without saving', async () => {
   await visit('/dedicacio')
-  const box = modal('Entrada festiu')
-  await button('Festiu').click()
+  const box = modal(ABSENCE.title)
+  await button(ABSENCE.button).click()
   await expect(box).toBeVisible()
   await button('Cancel·la', box).click()
   await expect(box).toBeHidden()
-  await button('Festiu').click()
+  await button(ABSENCE.button).click()
   await expect(box).toBeVisible()
   await fillDate(field('Data', box).locator('input'), '13/3/2025')
   await box.locator('.modal-card-title').click()
