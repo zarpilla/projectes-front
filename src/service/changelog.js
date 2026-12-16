@@ -58,6 +58,11 @@ export const CHANGELOG = [
   items: [
     {
       type: "Millores",
+      modules: ["Logística"],
+      text: ["A ", { to: "/clientes", label: "Punts d'entrega" }, " › «Impuls comercialització», si el punt té una ruta principal (a la seva fitxa, «Rutes del punt»), el dia principal és el d'aquesta ruta, encara que s'hi hagi anat més altres dies, tant a la vista reduïda com a la completa i a la descàrrega."]
+    },
+    {
+      type: "Millores",
       modules: ["Plataforma"],
       text: ["Al menú, els grups «Informes» i «Altres» recorden si els has plegat o desplegat (de primer, desplegats). Un punt vermell a «Registre de canvis» avisa que hi ha canvis nous que et toquen, i marxa quan obres les ", { to: "/novetats", label: "Novetats" }, ". «Registre de canvis» surt ara al menú de tothom (cadascú hi veu els canvis que li toquen). Si el grup està plegat, el punt surt al costat del seu nom."]
     }

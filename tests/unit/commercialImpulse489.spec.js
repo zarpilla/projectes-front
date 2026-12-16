@@ -87,6 +87,14 @@ describe('CommercialImpulsePoints (issues/489)', () => {
     expect(get).toHaveBeenCalledWith('commercial-impulse/points')
   })
 
+  it('the day of the point\'s main route says so on hover (Joel, 2026-12-16)', async () => {
+    get.mockResolvedValue({ data: { weeks: 13, points: [point(7, { main_from_route: true }), point(8)] } })
+    const w = mount(CommercialImpulsePoints, { global: { plugins: [Buefy], stubs } })
+    await flushPromises()
+    const days = w.findAll('[data-test=impulse-main-day]')
+    expect(days.map(d => d.attributes('title'))).toEqual(['Dia de la ruta principal del punt', undefined])
+  })
+
   it('the export gets the shown rows with the opening hours and every field', async () => {
     get.mockResolvedValue({ data: { weeks: 13, points: [point(7), point(8, { name: 'Fonda' })] } })
     const w = mount(CommercialImpulsePoints, { global: { plugins: [Buefy], stubs } })

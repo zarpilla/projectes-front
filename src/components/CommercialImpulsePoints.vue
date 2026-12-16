@@ -56,7 +56,8 @@
           aria-current-label="Pàgina actual"
         >
           <b-table-column label="Dia" field="main_weekday" sortable v-slot="props">
-            <span class="nowrap">{{ props.row.main_day || "—" }}</span>
+            <!-- the day of the point's main route goes first (issues/489, Joel 2026-12-16) -->
+            <span class="nowrap" data-test="impulse-main-day" :title="props.row.main_from_route ? 'Dia de la ruta principal del punt' : null">{{ props.row.main_day || "—" }}</span>
             <span v-if="full && props.row.other_days" class="contact-subline">També {{ props.row.other_days }}</span>
           </b-table-column>
           <b-table-column v-if="full" label="ID" field="id" sortable numeric v-slot="props">
