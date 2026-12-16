@@ -59,7 +59,7 @@ export const CHANGELOG = [
     {
       type: "Novetats",
       modules: ["Diners"],
-      text: ["Factures per correu: cada entitat té una adreça del tipus factures+entitat@esstrapis.org. Les factures i els tiquets de despeses (PDF o foto) que s'hi envien arriben a la ", { to: "/safata-factures", label: "Safata de factures" }, " (botó «Safata» de Despeses), ja llegits. «Revisa» obre la factura o la despesa omplerta i amb el fitxer adjunt. Al text del correu, «projecte: 2026-001» proposa el projecte i «tipus: despesa» diu que és una despesa (també els tiquets d'àpats de dietes). Hi poden enviar les persones usuàries i els remitents de «Qui pot enviar»."]
+      text: ["Factures per correu: cada entitat té una adreça del tipus factures+entitat@esstrapis.org. Les factures i els tiquets de despeses (PDF o foto) que s'hi envien arriben a la ", { to: "/safata-factures", label: "Safata de factures" }, " (botó «Safata» de Despeses), ja llegits. «Revisa» obre la factura o la despesa omplerta i amb el fitxer adjunt. Al text del correu, «projecte: 2026-001» proposa el projecte i «tipus: despesa» diu que és una despesa. Hi poden enviar les persones usuàries i els remitents de «Qui pot enviar»."]
     },
     {
       type: "Millores",

@@ -9,7 +9,7 @@
             <a :href="`mailto:${settings.address}`"><b>{{ settings.address }}</b></a>
             <b-button size="is-small" icon-left="content-copy" @click="copyAddress">Copia</b-button>
             <p class="has-text-muted">
-              Factures i tiquets de despeses (també els d'àpats de dietes). Es llegeixen cada 5 minuts.
+              Factures i tiquets de despeses. Es llegeixen cada 5 minuts.
               Al cos del correu, <code>projecte: 2026-001</code> (el codi del projecte) hi deixa el projecte, i
               <code>tipus: despesa</code> diu que és una despesa (si no, és una factura).
             </p>
