@@ -75,8 +75,11 @@
         <div class="segmented" role="group" aria-label="Abast">
           <button v-for="s in scopes" :key="s.key" type="button" :class="{ 'is-on': scope === s.key }" @click="setScope(s.key)">{{ s.label }}</button>
         </div>
+        <!-- at the end of the filters, as in Setmana and Dia (issues/492) -->
+        <b-button class="filter-end" type="is-primary" title="Afegir dedicació" icon-left="plus" @click="$refs.input.showModal(null)">Afegeix hores</b-button>
       </form>
       <dedication-input
+        ref="input"
         @calendar-changed="calendarChanged"
         :users="users"
         :user="filters.user"
@@ -281,6 +284,9 @@ export default {
 };
 </script>
 <style scoped>
+.filter-end {
+  margin-left: auto;
+}
 .filter-bar {
   display: flex;
   flex-wrap: wrap;

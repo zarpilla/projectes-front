@@ -44,7 +44,8 @@ tothom), **Projecte** i el període: les fletxes ‹ › canvien de mes (o d'any
   només una part (per exemple, només les absències per veure les vacances de tothom d'un cop d'ull). Les hores
   totals no canvien, i l'elecció es recorda en aquest navegador.
 - **Exporta**: les hores en un full de càlcul. **Importa .ics**, **Mou hores** i **Absència**:
-  vegeu més avall. **Afegeix hores**: una entrada nova.
+  vegeu més avall.
+- **Afegeix hores**, al final de la fila dels filtres (com a Setmana i Dia): una entrada nova.
 - **Fitxa l'entrada**, a dalt al costat de les vistes: vegeu *Comptador de temps* més avall.
 
 Al calendari, cada dia mostra les seves entrades (*projecte - persona - hores*) i, a dalt a la dreta, la

@@ -108,8 +108,8 @@
              the holidays for everyone are entered in Taules auxiliars › Calendari (issues/499) -->
         <b-button size="is-small" title="Afegir absència o festiu local" icon-left="calendar-remove" @click="showModalFestive(null)">Absència</b-button>
         <!-- «Comptador» is now «Fitxa l'entrada» at the top (HoursClock, issues/492);
-             a counter started before still shows below and stops as it did -->
-        <b-button type="is-primary" title="Afegir dedicació" icon-left="plus" @click="showModal(null)">Afegeix hores</b-button>
+             a counter started before still shows below and stops as it did.
+             «Afegeix hores» is in the filter row, as in Setmana and Dia (Dedicacio.vue) -->
       </div>
     </div>
 
