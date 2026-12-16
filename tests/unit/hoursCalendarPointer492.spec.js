@@ -187,15 +187,49 @@ describe('Hores, week view, with the pointer (issues/492)', () => {
     const tray = w => w.vm.days.find(d => d.date === '2026-07-20').tray.find(a => a.id === 11)
     const panel = w => w.findComponent({ name: 'ModalBoxDedication' })
 
-    it('open in the panel with Hores, not Entrada / Sortida', async () => {
+    it('open in the same form, Entrada and Sortida empty', async () => {
       const w = await open()
       await click(w, tray(w))
       expect(post).not.toHaveBeenCalled()
       expect(w.vm.selected).toMatchObject({ tray: true, activityId: 11 })
-      expect(panel(w).props('slotTimes')).toBe(false)
       expect(panel(w).props('dedicationObject')).toMatchObject({ id: 11, hours: 1.5, project: { id: 4, name: 'Fira' } })
-      expect(panel(w).props('title')).toBe('Hores sense hora')
+      expect(panel(w).props('title')).toBe('Hores')
+      expect(panel(w).vm.form.hour_in).toBe('')
+      expect(panel(w).vm.form.hour_out).toBe('')
       expect(w.find('.hc-chip.is-selected').exists()).toBe(true)
+    })
+
+    // 2026-12-16: one form for both; an entry typed gives the hours their slot
+    it('an entry typed: a slot from it as long as the hours, the free time giving way', async () => {
+      const w = await open()
+      await click(w, tray(w))
+      await w.vm.saveForm({ id: 11, date: new Date(2026, 6, 20), hours: '1,5', hour_in: '10:00', hour_out: '', project: 4, description: '' })
+      await flushPromises()
+      const slot = logs.find(l => l.activity && l.activity.id === 11)
+      expect([slot.date, times(slot)]).toEqual(['2026-07-20', '10:00–11:30'])
+      expect(freeOn('2026-07-20')).toEqual(['08:00–10:00', '11:30–16:00'])
+      expect(activities.find(a => a.id === 11).hours).toBe(1.5)
+      expect(w.vm.selected.id).toBe(slot.id)
+    })
+
+    it('a slot with its times cleared: its hours go «Sense hora», the slot leaves the register', async () => {
+      const w = await open()
+      w.vm.select(block(w, 2))
+      await w.vm.saveForm({ id: 10, date: new Date(2026, 6, 21), hours: '2', hour_in: '', hour_out: '', project: 3, description: 'Fitxes' })
+      await flushPromises()
+      expect(logs.find(l => l.id === 2)).toBeUndefined()
+      expect(activities.find(a => a.id === 10)).toMatchObject({ hours: 2, date: '2026-07-21', description: 'Fitxes' })
+      expect(w.vm.days.find(d => d.date === '2026-07-21').tray.map(a => a.id)).toEqual([10])
+      expect(w.vm.selected).toMatchObject({ tray: true, activityId: 10 })
+    })
+
+    it('another date in the form moves the slot and its hours', async () => {
+      const w = await open()
+      w.vm.select(block(w, 2))
+      await w.vm.saveForm({ id: 10, date: new Date(2026, 6, 22), hours: '2', hour_in: '09:00', hour_out: '11:00', project: 3, description: 'Fitxes' })
+      await flushPromises()
+      expect(logs.find(l => l.id === 2).date).toBe('2026-07-22')
+      expect(activities.find(a => a.id === 10).date).toBe('2026-07-22')
     })
 
     it('saved from the panel: the activity changes, no slot is made', async () => {
@@ -204,7 +238,6 @@ describe('Hores, week view, with the pointer (issues/492)', () => {
       await w.vm.saveForm({ id: 11, date: new Date(2026, 6, 20), hours: '2,5', project: 4, description: 'Estand', slotId: null, hour_in: '', hour_out: '', counter: null })
       await flushPromises()
       expect(put).toHaveBeenCalledWith('activities/11', expect.objectContaining({ date: '2026-07-20', hours: 2.5, description: 'Estand' }))
-      expect(put.mock.calls[0][1]).not.toHaveProperty('slotId')
       expect(post).not.toHaveBeenCalled()
       expect(logs).toHaveLength(2)
       expect(w.vm.selected).toMatchObject({ tray: true, activityId: 11 })

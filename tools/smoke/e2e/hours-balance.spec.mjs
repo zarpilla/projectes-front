@@ -396,7 +396,7 @@ test('an hours-only user enters hours and sees only hers', async ({ browser }) =
 
     await other.locator('button[title="Afegir dedicació"]').click()
     // the side panel on a wide screen, the dialog on a narrow one (issues/492)
-    const box = other.locator('.dedication-panel, .modal.is-active').filter({ hasText: 'Entrada hores' }).filter({ visible: true }).last()
+    const box = other.locator('.dedication-panel, .modal.is-active').filter({ has: other.locator('input[aria-label="Sortida"]') }).filter({ visible: true }).last()
     const input = label => box.locator('.field').filter({ has: other.locator(':scope > .label, :scope > .field-label > .label', { hasText: new RegExp(`^\\s*${label}\\s*\\*?\\s*$`) }) }).first().locator('input').first()
     await input('Hores').fill('1,25')
     await input('Projecte').click()

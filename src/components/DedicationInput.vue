@@ -413,9 +413,9 @@ import { hoursAgenda } from "@/domain/hoursAgenda";
 import { parseHours } from "@/domain/hoursInput";
 import { festiveTaken, festiveRangeDates } from "@/domain/workdayLog.js";
 import { dedicatedHoursFields } from "@/domain/hoursExport.js";
-import { dropAction, copyActivityPayload, HOURS_CLOCK_EVENT } from "@/domain/hoursCalendar.js";
+import { dropAction, copyActivityPayload, HOURS_CLOCK_EVENT, eventSlot, minutesToTime, timeToMinutes } from "@/domain/hoursCalendar.js";
 import { entryColor as entryColorOf, entryTint } from "@/domain/entryColors.js";
-import { slotForEvent } from "@/service/workdaySlots.js";
+import { slotForEvent, saveEntry, carveDay } from "@/service/workdaySlots.js";
 
 // wide enough for the entry panel next to the calendar (issues/492)
 const wideScreen = () =>
@@ -538,7 +538,6 @@ export default {
         "2022-05-27": [{ title: "Rehearsal", url: "http://www.google.com" }]
       },
       icalEvents: [],
-      pendingEvent: null,
       isLoadingImport: false,
       icalVisible: false,
       isLoadingMove: false,
@@ -961,16 +960,37 @@ export default {
     getChartColor(n) {
       return chartConfig.chartDataColors[n];
     },
-    showModal(activity) {
+    async showModal(activity) {
 
       this.counterClicked = false;
       if (activity) {
         activity.counter = null;
-        this.dedicationObject = activity;
+        // its slot in the workday register, if it has one: Entrada / Sortida
+        // in the form, the same as Setmana and Dia (issues/492)
+        this.dedicationObject = Number.isInteger(activity.id)
+          ? { ...activity, ...(await this.slotOf(activity.id)) }
+          : activity;
       } else {
         this.dedicationObject = null;
       }
       this.isModalEditActive = true;
+    },
+    async slotOf(activityId) {
+      try {
+        const logs = (await service({ requiresAuth: true }).get(
+          `workday-logs?_where[activity.id]=${activityId}&_limit=-1`
+        )).data || [];
+        const log = logs.find(l => l.activity && l.activity.id === activityId) || logs[0];
+        if (!log) return {};
+        return {
+          slotId: log.id,
+          hour_in: log.hour_in ? log.hour_in.slice(0, 5) : "",
+          hour_out: log.hour_out ? log.hour_out.slice(0, 5) : ""
+        };
+      } catch (err) {
+        console.error("workday-logs error", err);
+        return {};
+      }
     },
     // A holiday for everyone opens too: the dialog shows it read-only to anyone
     // but an admin (issues/140).
@@ -1008,8 +1028,14 @@ export default {
         uid_ical: event.customData.a.uid,
         uid_word: firstWord
       };
-      // its slot in the workday register is made when it is saved (issues/492)
-      this.pendingEvent = event.customData.a;
+      // the event's times: saved, they make its slot in the workday register
+      // (issues/492); whole-day events and older ones come without
+      const slot = eventSlot(event.customData.a);
+      if (slot) {
+        activity.date = slot.date;
+        activity.hour_in = minutesToTime(slot.start).slice(0, 5);
+        activity.hour_out = minutesToTime(slot.end).slice(0, 5);
+      }
 
 
       this.counterClicked = false;
@@ -1091,20 +1117,49 @@ export default {
       activity2.date = moment(activity.date).format("YYYY-MM-DD");
       activity2.hours = hours;
 
+      const start = timeToMinutes(activity.hour_in || null);
+      const end = timeToMinutes(activity.hour_out || null);
+      if (start !== null && end !== null && end <= start) {
+        this.$buefy.snackbar.open({
+          message: "La sortida ha de ser després de l'entrada",
+          type: "is-danger",
+          queue: false
+        });
+        return;
+      }
+
       try {
-        if (activity.id) {
+        if (start !== null || activity.slotId) {
+          // with an entry, or a slot it had: the same as Setmana and Dia (issues/492)
+          const api = service({ requiresAuth: true });
+          const user = activity2.users_permissions_user;
+          const r = await saveEntry(api, {
+            activityId: activity.id > 0 ? activity.id : null,
+            slotId: activity.slotId || null,
+            date: activity2.date,
+            start,
+            end,
+            hours,
+            user,
+            project: activity2.project || null,
+            description: activity2.description || "",
+            dedication_type: activity2.dedication_type,
+            activity_type: activity2.activity_type,
+            task: activity2.task,
+            uid_ical: activity2.uid_ical || undefined
+          });
+          if (r.id && activity2.project && r.end !== null) {
+            await carveDay(api, { date: activity2.date, start, end: r.end, user, except: r.id });
+          }
+          window.dispatchEvent(new CustomEvent(HOURS_CLOCK_EVENT, { detail: { source: this } }));
+        } else if (activity.id) {
           await service({ requiresAuth: true }).put(
             `activities/${activity.id}`,
             activity2
           );
         } else {
-          const created = await service({ requiresAuth: true }).post("activities", activity2);
-          const event = this.pendingEvent;
-          if (event && activity2.uid_ical && event.uid === activity2.uid_ical) {
-            await this.slotForEvent(created, event, activity2.users_permissions_user, hours);
-          }
+          await service({ requiresAuth: true }).post("activities", activity2);
         }
-        this.pendingEvent = null;
       } catch (err) {
         console.error("activities error", err);
         // the reason, and the modal stays open with what was typed (issues/245)
@@ -1134,6 +1189,10 @@ export default {
         await service({ requiresAuth: true }).delete(
           `activities/${activity.id}`
         );
+        // its slot goes with it, as «Esborra» in Setmana and Dia (issues/492)
+        if (activity.slotId) {
+          await service({ requiresAuth: true }).delete(`workday-logs/${activity.slotId}`);
+        }
         this.isModalEditActive = false;
         this.getActivities();
         this.$buefy.snackbar.open({

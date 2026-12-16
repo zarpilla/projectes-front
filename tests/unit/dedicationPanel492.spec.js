@@ -50,13 +50,93 @@ describe('the entry panel (issues/492)', () => {
     expect(w.vm.filteredProjects.map(p => p.id)).toEqual([3, 4])
   })
 
-  it('a slot: Entrada / Sortida instead of Data and Hores, the project optional', async () => {
-    const w = await mountPanel({ slotTimes: true, dedicationObject: { id: 0, slotId: 7, date: '2026-12-15', hour_in: '08:00', hour_out: '10:30', project: null, users_permissions_user: { id: 5 } } })
+  it('a slot: the same fields, the hours from its times, the project optional', async () => {
+    const w = await mountPanel({ dedicationObject: { id: 0, slotId: 7, date: '2026-12-15', hour_in: '08:00', hour_out: '10:30', project: null, users_permissions_user: { id: 5 } } })
+    await flushPromises()
     expect(w.find('input[aria-label="Entrada"]').element.value).toBe('08:00')
-    expect(w.text()).not.toContain('Hores')
+    expect(w.vm.form.hours).toBe('2,5')
+    expect(w.vm.hoursFromTimes).toBe(true)
     expect(w.vm.enabled).toBe(true)
     expect(w.vm.canDelete).toBe(true)
     expect(w.text()).toContain('2 h 30 fitxades sense projecte')
+  })
+})
+
+// 2026-12-16: one form for hours with and without a time (Entrada and Sortida
+// empty when they have none). An entry typed gives them a slot; an entry
+// cleared takes the slot out of the workday register.
+describe('one form for hours with and without a time (issues/492)', () => {
+  const field = (w, label) => w.find(`input[aria-label="${label}"]`)
+
+  it('hours without a time: Data, Hores, Entrada and Sortida, the last two empty', async () => {
+    const w = await mountPanel({ dedicationObject: { id: 9, date: '2026-12-15', hours: 1.25, project: { id: 3, name: 'Web' }, users_permissions_user: { id: 5 } } })
+    for (const label of ['Hores', 'Entrada', 'Sortida']) expect(field(w, label).exists()).toBe(true)
+    expect(w.text()).toContain('Data')
+    expect(field(w, 'Entrada').element.value).toBe('')
+    expect(field(w, 'Sortida').element.value).toBe('')
+    expect(w.vm.form.hours).toBe('1,25')
+    expect(w.vm.hoursFromTimes).toBe(false)
+    expect(w.vm.entryNote).toBe('')
+    expect(w.vm.enabled).toBe(true)
+  })
+
+  it('an entry typed: the exit is the entry plus the hours', async () => {
+    const w = await mountPanel({ dedicationObject: { id: 9, date: '2026-12-15', hours: 1.25, project: { id: 3, name: 'Web' }, users_permissions_user: { id: 5 } } })
+    await field(w, 'Entrada').setValue('09:30')
+    expect(w.vm.entryNote).toBe("Sortida a les 10:45: l'entrada més les hores.")
+    expect(w.vm.enabled).toBe(true)
+  })
+
+  it('an exit too: the hours are theirs and can no longer be typed', async () => {
+    const w = await mountPanel({ dedicationObject: { id: 9, date: '2026-12-15', hours: 1.25, project: { id: 3, name: 'Web' }, users_permissions_user: { id: 5 } } })
+    await field(w, 'Entrada').setValue('09:30')
+    await field(w, 'Sortida').setValue('12:00')
+    await flushPromises()
+    expect(w.vm.form.hours).toBe('2,5')
+    expect(w.find('input[name="hours"]').element.disabled).toBe(true)
+    expect(w.vm.entryNote).toBe('Compta 2,5 h a «Web» aquest dia.')
+  })
+
+  it('an exit before the entry cannot be saved', async () => {
+    const w = await mountPanel({ dedicationObject: { id: 9, date: '2026-12-15', hours: 1, project: { id: 3, name: 'Web' }, users_permissions_user: { id: 5 } } })
+    await field(w, 'Entrada').setValue('12:00')
+    await field(w, 'Sortida').setValue('10:00')
+    expect(w.vm.enabled).toBe(false)
+    expect(w.vm.entryNote).toBe("La sortida ha de ser després de l'entrada.")
+  })
+
+  it('a slot with a project and its times cleared: «Sense hora», saved with its hours', async () => {
+    const w = await mountPanel({ dedicationObject: { id: 9, slotId: 7, date: '2026-12-15', hours: 2, hour_in: '09:00', hour_out: '11:00', project: { id: 3, name: 'Web' }, users_permissions_user: { id: 5 } } })
+    await field(w, 'Entrada').setValue('')
+    await field(w, 'Sortida').setValue('')
+    expect(w.vm.hoursFromTimes).toBe(false)
+    expect(w.vm.form.hours).toBe('2')
+    expect(w.vm.entryNote).toContain('queden «Sense hora»')
+    expect(w.vm.enabled).toBe(true)
+  })
+
+  it('clocked time without a project needs its entry', async () => {
+    const w = await mountPanel({ dedicationObject: { id: 0, slotId: 7, date: '2026-12-15', hour_in: '08:00', hour_out: '10:30', project: null, users_permissions_user: { id: 5 } } })
+    await field(w, 'Entrada').setValue('')
+    expect(w.vm.enabled).toBe(false)
+    expect(w.vm.entryNote).toBe("Les hores fitxades sense projecte necessiten l'entrada.")
+  })
+
+  it('an open slot: no exit, no hours to type', async () => {
+    const w = await mountPanel({ dedicationObject: { id: 9, slotId: 7, date: '2026-12-15', hours: 0, hour_in: '09:00', hour_out: '', project: { id: 3, name: 'Web' }, users_permissions_user: { id: 5 } } })
+    expect(w.vm.hoursFromTimes).toBe(true)
+    expect(w.vm.entryNote).toBe('Sense sortida: la franja és oberta.')
+  })
+
+  it('Persona is left out where the person is the view\'s', async () => {
+    // no stored permissions: someone who can pick a person
+    const users = [{ id: 5, username: 'Anna' }]
+    const entry = { id: 9, date: '2026-12-15', hours: 1, project: { id: 3, name: 'Web' }, users_permissions_user: { id: 5, username: 'Anna' } }
+    const free = await mountPanel({ users, dedicationObject: entry })
+    const fixed = await mountPanel({ users, personFixed: true, dedicationObject: entry })
+    expect(free.vm.canPickPerson).toBe(true)
+    expect(free.text()).toContain('Persona')
+    expect(fixed.text()).not.toContain('Persona')
   })
 })
 

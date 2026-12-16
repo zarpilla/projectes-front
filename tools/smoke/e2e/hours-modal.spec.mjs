@@ -1,4 +1,4 @@
-// «Entrada hores» of #/dedicacio, opened and closed the ways people do it.
+// The «Hores» form of #/dedicacio, opened and closed the ways people do it.
 // On a wide screen it is a side panel next to the calendar, the same panel the
 // week / day grid uses (issues/492); on a narrow one it stays the dialog, which
 // after the Vue 3 migration could not be reopened once closed by clicking
@@ -8,7 +8,7 @@
 // it makes its time hours dedicated to that project.
 import { test, expect } from '@playwright/test'
 import {
-  useE2E, page, state, NAME, api, visit, settle, visible, field, button, modal,
+  useE2E, page, state, NAME, api, visible, settle, visit, field, button,
   expectSnackbar, addActivity, createProject, onCleanup, hoursListView, hoursEntry, openHoursEntry,
   entryBox, saveEntry
 } from './helpers.mjs'
@@ -19,7 +19,7 @@ useE2E()
 const PROJECT = `${NAME} entrada hores`
 const OTHER = `${NAME} entrada altre`
 
-const dialog = () => modal('Entrada hores')
+const dialog = () => page.locator('.modal.is-active').filter({ has: page.locator('input[aria-label="Sortida"]') }).last()
 const closers = {
   'clicking outside': () => dialog().locator('.modal-background').click({ position: { x: 5, y: 5 } }),
   'pressing Escape': () => page.keyboard.press('Escape')
@@ -98,6 +98,55 @@ test('wide screen: saved hours open in the panel, and their project can be chang
   expect((await myActivities()).filter(a => a.description === description)).toEqual([])
   const [moved] = (await myActivities(state.otherId)).filter(a => a.description === description)
   expect(Number(moved?.hours)).toBe(2.25)
+})
+
+// 2026-12-16: one «Hores» form on every view: hours without a time have
+// Entrada and Sortida empty; an entry typed gives them their slot in the
+// workday register, the times cleared take it out again (issues/492)
+test('wide screen: an entry typed on hours «Sense hora» gives them their slot; cleared, it goes', async () => {
+  test.skip(!state.projectId, 'needs the project from setup')
+  const description = `${NAME} amb hora`
+  await page.setViewportSize(WIDE)
+  await visit('/dedicacio')
+  await addActivity({ project: PROJECT, hours: '1,5', description })
+  const [hours] = (await myActivities()).filter(a => a.description === description)
+  expect(hours, 'the hours, saved without a time').toBeTruthy()
+  const slotOf = async () => (await api('GET', `workday-logs?_where[activity.id]=${hours.id}&_limit=-1`))
+    .filter(l => l.activity && l.activity.id === hours.id)
+  expect(await slotOf()).toEqual([])
+
+  await hoursListView()
+  await openHoursEntry(description)
+  let box = entryBox()
+  await expect(box.locator('input[aria-label="Entrada"]')).toHaveValue('')
+  await expect(box.locator('input[aria-label="Sortida"]')).toHaveValue('')
+  await box.locator('input[aria-label="Entrada"]').fill('09:00')
+  await expect(box).toContainText("Sortida a les 10:30: l'entrada més les hores.")
+  await saveEntry(box)
+  await expectSnackbar('Guardat')
+  await settle()
+  const [slot] = await slotOf()
+  expect(slot, 'a slot linked to the hours').toBeTruthy()
+  expect([slot.date, slot.hour_in.slice(0, 5), slot.hour_out.slice(0, 5)]).toEqual([hours.date, '09:00', '10:30'])
+
+  // opened again: its times, and the hours are theirs
+  await hoursListView()
+  await openHoursEntry(description)
+  box = entryBox()
+  await expect(box.locator('input[aria-label="Entrada"]')).toHaveValue('09:00')
+  await expect(box.locator('input[aria-label="Sortida"]')).toHaveValue('10:30')
+  await expect(field('Hores', box).locator('input')).toBeDisabled()
+
+  // the times cleared: «Sense hora» again, the hours kept
+  await box.locator('input[aria-label="Entrada"]').fill('')
+  await box.locator('input[aria-label="Sortida"]').fill('')
+  await expect(box).toContainText('queden «Sense hora»')
+  await saveEntry(box)
+  await expectSnackbar('Guardat')
+  await settle()
+  expect(await slotOf()).toEqual([])
+  const [kept] = (await myActivities()).filter(a => a.description === description)
+  expect(Number(kept?.hours)).toBe(1.5)
 })
 
 for (const how of Object.keys(closers)) {

@@ -102,7 +102,8 @@ describe('slotForEvent', () => {
 // the Mes view: an event clicked and saved, and «Importa» of the events
 const get = vi.fn(async () => ({ data: [] }))
 const post = vi.fn(async url => ({ data: { id: url === 'activities' ? 61 : 62 } }))
-vi.mock('@/service/index', () => ({ default: () => ({ get, put: vi.fn(async () => ({ data: {} })), post, delete: vi.fn() }) }))
+const remove = vi.fn(async () => ({ data: {} }))
+vi.mock('@/service/index', () => ({ default: () => ({ get, put: vi.fn(async () => ({ data: {} })), post, delete: remove }) }))
 const { default: DedicationInput } = await import('@/components/DedicationInput.vue')
 
 async function mountInput () {
@@ -119,13 +120,36 @@ async function mountInput () {
 }
 
 describe('DedicationInput: an event saved from the month view', () => {
-  it('saves the hours and their slot at the event time', async () => {
+  // 2026-12-16: the form shows the event's times (Entrada / Sortida); saved
+  // with them, the hours get their slot, as in Setmana and Dia
+  it('opens with the event times', async () => {
+    const w = await mountInput()
+    w.vm.showModalICal({ customData: { a: { ...meeting, summary: 'Web reunió' }, hours: 1.5 } })
+    expect(w.vm.dedicationObject).toMatchObject({ date: '2026-12-02', hour_in: '09:15', hour_out: '10:45', uid_ical: 'abc' })
+  })
+
+  it('a whole-day event opens without times', async () => {
+    const w = await mountInput()
+    w.vm.showModalICal({ customData: { a: { ...meeting, allDay: true, summary: 'Vacances' }, hours: 8 } })
+    expect(w.vm.dedicationObject.hour_in).toBeUndefined()
+  })
+
+  it('saved with its times: the hours and their slot', async () => {
     const w = await mountInput()
     post.mockClear()
     w.vm.showModalICal({ customData: { a: { ...meeting, summary: 'Web reunió' }, hours: 1.5 } })
-    await w.vm.saveActivity({ ...w.vm.dedicationObject, hours: '1', users_permissions_user: 5, project: 1 })
+    await w.vm.saveActivity({ ...w.vm.dedicationObject, hours: '1,5', users_permissions_user: 5, project: 1 })
+    expect(post).toHaveBeenCalledWith('activities', expect.objectContaining({ uid_ical: 'abc', hours: 1.5, date: '2026-12-02', project: 1 }))
+    expect(post).toHaveBeenCalledWith('workday-logs', { date: '2026-12-02', hour_in: '09:15:00.000', hour_out: '10:45:00.000', users_permissions_user: 5, activity: 61 })
+  })
+
+  it('saved with the times cleared: hours «Sense hora», no slot', async () => {
+    const w = await mountInput()
+    post.mockClear()
+    w.vm.showModalICal({ customData: { a: { ...meeting, summary: 'Web reunió' }, hours: 1.5 } })
+    await w.vm.saveActivity({ ...w.vm.dedicationObject, hour_in: '', hour_out: '', hours: '1', users_permissions_user: 5, project: 1 })
+    expect(post).toHaveBeenCalledTimes(1)
     expect(post).toHaveBeenCalledWith('activities', expect.objectContaining({ uid_ical: 'abc', hours: 1 }))
-    expect(post).toHaveBeenCalledWith('workday-logs', { date: '2026-12-02', hour_in: '09:15:00.000', hour_out: '10:15:00.000', users_permissions_user: 5, activity: 61 })
   })
 
   it('makes no slot for hours entered by hand', async () => {
@@ -136,7 +160,7 @@ describe('DedicationInput: an event saved from the month view', () => {
     expect(post).toHaveBeenCalledWith('activities', expect.anything())
   })
 
-  it('keeps the hours and warns when the slot cannot be made', async () => {
+  it('a slot refused: the reason shows and the form stays open', async () => {
     const w = await mountInput()
     post.mockClear()
     post.mockImplementation(async url => {
@@ -144,8 +168,36 @@ describe('DedicationInput: an event saved from the month view', () => {
       return { data: { id: 61 } }
     })
     w.vm.showModalICal({ customData: { a: { ...meeting, summary: 'Web reunió' }, hours: 1.5 } })
-    await w.vm.saveActivity({ ...w.vm.dedicationObject, hours: '1.5', users_permissions_user: 5, project: 1 })
-    expect(w.vm.$buefy.snackbar.open).toHaveBeenCalledWith(expect.objectContaining({ type: 'is-warning' }))
-    expect(w.vm.isModalEditActive).toBe(false)
+    await w.vm.saveActivity({ ...w.vm.dedicationObject, hours: '1,5', users_permissions_user: 5, project: 1 })
+    expect(w.vm.$buefy.snackbar.open).toHaveBeenCalledWith(expect.objectContaining({ type: 'is-danger' }))
+    expect(w.vm.isModalEditActive).toBe(true)
+  })
+})
+
+// Mes opens saved hours with their slot's times, and «Esborra» takes the slot too
+describe('DedicationInput: saved hours with a slot', () => {
+  it('open with Entrada / Sortida of their slot', async () => {
+    const w = await mountInput()
+    get.mockImplementation(async url => url.startsWith('workday-logs?_where[activity.id]=9')
+      ? { data: [{ id: 70, hour_in: '08:30:00.000', hour_out: '10:00:00.000', activity: { id: 9 } }] }
+      : { data: [] })
+    await w.vm.showModal({ id: 9, date: '2026-12-02', hours: 1.5, project: { id: 1, name: 'Web' } })
+    expect(w.vm.dedicationObject).toMatchObject({ id: 9, slotId: 70, hour_in: '08:30', hour_out: '10:00' })
+    get.mockImplementation(async () => ({ data: [] }))
+  })
+
+  it('without a slot they open with the times empty', async () => {
+    const w = await mountInput()
+    await w.vm.showModal({ id: 9, date: '2026-12-02', hours: 1.5, project: { id: 1, name: 'Web' } })
+    expect(w.vm.dedicationObject.slotId).toBeUndefined()
+  })
+
+  it('deleted: the hours and their slot', async () => {
+    const w = await mountInput()
+    const del = vi.fn(async () => ({ data: {} }))
+    remove.mockImplementation(del)
+    await w.vm.modalDelete({ id: 9, slotId: 70 })
+    expect(del).toHaveBeenCalledWith('activities/9')
+    expect(del).toHaveBeenCalledWith('workday-logs/70')
   })
 })

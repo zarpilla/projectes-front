@@ -28,8 +28,8 @@ export async function saveSlot (api, slot) {
       description: slot.description || ''
     }
     // Tipus dedicació, Funció and Tasca, as in the month view's form; left out
-    // (unchanged) when a drag moves the slot
-    for (const key of ['dedication_type', 'activity_type', 'task']) {
+    // (unchanged) when a drag moves the slot. uid_ical: hours of a calendar event.
+    for (const key of ['dedication_type', 'activity_type', 'task', 'uid_ical']) {
       if (slot[key] !== undefined) activity[key] = slot[key] || null
     }
     if (activityId) {
@@ -135,6 +135,72 @@ export async function createFreeSlots (api, pieces, { date, user }) {
   for (const p of pieces) {
     await api.post('workday-logs', { date, hour_in: minutesToTime(p.start), hour_out: minutesToTime(p.end), users_permissions_user: user, activity: null })
   }
+}
+
+/**
+ * The «Hores» form, the same on every view (issues/492): Data, Hores, Entrada,
+ * Sortida, Projecte… entry: { activityId, slotId, date, start, end (minutes or
+ * null), hours, user, project, description, dedication_type, activity_type,
+ * task, uid_ical }.
+ *   - no entry: hours «Sense hora»; the slot they had, if any, leaves the
+ *     workday register. They need a project.
+ *   - an entry: a slot (saveSlot). A new one without an exit ends after its
+ *     hours, or stays open without them.
+ * Returns { id (slot or null), activityId, start, end }.
+ */
+export async function saveEntry (api, entry) {
+  const { start } = entry
+  if (start === null || start === undefined) {
+    if (!entry.project) throw new Error("Cal un projecte, o l'hora d'entrada")
+    const activity = {
+      hours: Number(entry.hours) || 0,
+      date: entry.date,
+      users_permissions_user: entry.user,
+      project: entry.project,
+      description: entry.description || ''
+    }
+    for (const key of ['dedication_type', 'activity_type', 'task', 'uid_ical']) {
+      if (entry[key] !== undefined) activity[key] = entry[key] || null
+    }
+    let activityId = entry.activityId || null
+    if (activityId) await api.put(`activities/${activityId}`, activity)
+    else activityId = (await api.post('activities', activity)).data.id
+    if (entry.slotId) await api.delete(`workday-logs/${entry.slotId}`)
+    return { id: null, activityId, start: null, end: null }
+  }
+  let end = entry.end === undefined ? null : entry.end
+  if (end === null && !entry.slotId && Number(entry.hours) > 0) {
+    end = Math.min(DAY_END, start + Math.round(Number(entry.hours) * 60))
+  }
+  const r = await saveSlot(api, {
+    id: entry.slotId || null,
+    activityId: entry.activityId || null,
+    date: entry.date,
+    start,
+    end,
+    user: entry.user,
+    project: entry.project || null,
+    description: entry.description,
+    dedication_type: entry.dedication_type,
+    activity_type: entry.activity_type,
+    task: entry.task,
+    uid_ical: entry.uid_ical
+  })
+  return { ...r, start, end }
+}
+
+/**
+ * The clocked time without a project of a person's day gives way to a slot
+ * (planCarve), read from the API: for the views that do not keep the day's
+ * register (Mes, the calendar import). `except`: the slot itself.
+ */
+export async function carveDay (api, { date, start, end, user, except = null }) {
+  const logs = (await api.get(`workday-logs?_where[date_gte]=${date}&[date_lte]=${date}&[users_permissions_user.id]=${user}&_limit=-1`)).data || []
+  const free = logs
+    .filter(l => l.id !== except && !(l.activity && l.activity.id) && l.hour_in && l.hour_out)
+    .map(l => ({ id: l.id, start: timeToMinutes(l.hour_in), end: timeToMinutes(l.hour_out) }))
+  await carveFreeSlots(api, free, { date, start, end, user })
+  return logs
 }
 
 /**

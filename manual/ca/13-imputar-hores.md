@@ -53,21 +53,22 @@ mes.
 
 Al **mòbil**, el calendari no té espai per als noms: cada dia mostra la suma i una ratlla del color de cada
 entrada. A sota hi ha la llista del mes, per setmanes i dies, amb el nom sencer del projecte i les hores de
-cada entrada. Tocant un dia del calendari, la llista hi salta (si el dia no té hores, s'obre **Entrada hores**).
+cada entrada. Tocant un dia del calendari, la llista hi salta (si el dia no té hores, s'obre el formulari **Hores**).
 Tocant una entrada s'obre per canviar-la, i el **+** de cada dia hi afegeix hores.
 
 ## Pas a pas
 
 ### 1. Afegir hores
 
-1. Clicar un dia del calendari (o **Afegeix hores**). S'obre **Entrada hores**: un panell al costat del
-   calendari (el mateix que a les vistes Setmana i Dia), o una finestra en una pantalla estreta.
+1. Clicar un dia del calendari (o **Afegeix hores**). S'obre el formulari **Hores**: un panell al costat del
+   calendari (el mateix a les vistes Mes, Setmana i Dia), o una finestra en una pantalla estreta.
 2. Omplir:
 
    | Camp | Què vol dir |
    |---|---|
    | **Data** | El dia. |
-   | **Hores** | Les hores dedicades (amb decimals: 1,5 és una hora i mitja). |
+   | **Hores** | Les hores dedicades (amb decimals: 1,5 és una hora i mitja). Amb entrada i sortida, són les que hi ha entre totes dues. |
+   | **Entrada**, **Sortida** | Opcionals. Buides, les hores queden «Sense hora». Amb l'entrada, les hores tenen el seu tram al registre de jornada; sense sortida, acaben a l'entrada més les hores. |
    | **Projecte** | S'escriu una part del nom i es tria. Només hi surten els projectes en un estat que admet hores (normalment, els actius). |
    | **Persona** | Qui ha fet les hores (per defecte, la persona del filtre). |
    | **Descripció** | Què s'ha fet (opcional, però ajuda a l'hora de justificar). |
@@ -81,7 +82,12 @@ Tocant una entrada s'obre per canviar-la, i el **+** de cada dia hi afegeix hore
 ### 2. Canviar o esborrar unes hores
 
 Clicant una entrada del calendari s'obre el mateix panell amb les seves dades, i l'entrada queda marcada al
-calendari. Es canvien (també el projecte) i es fa **Desa**, o **Esborra** per treure-la.
+calendari. Es canvien (també el projecte) i es fa **Desa**, o **Esborra** per treure-la (amb el seu tram del
+registre de jornada, si en té). Esborrant l'entrada i la sortida, el tram surt del registre de jornada i les
+hores queden «Sense hora».
+
+Les hores entrades des d'un esdeveniment del calendari (Google o iCal) obren el formulari amb l'hora de
+l'esdeveniment, i en desar-les tenen el seu tram al registre de jornada.
 
 ![Editar una entrada](img/13-imputar-hores/02-editar.png)
 

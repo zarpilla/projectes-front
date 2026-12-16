@@ -1,7 +1,8 @@
 <template>
   <!-- A dialog, or with `panel` a side panel next to the calendar: the same
-       fields on every view of «Hores» (issues/492). With `slot-times` it edits
-       a slot of the workday register: Entrada / Sortida instead of Hores. -->
+       form on every view of «Hores» (issues/492): Data, Hores, Entrada and
+       Sortida. With an entry and an exit the hours are theirs; without an entry
+       the hours are «Sense hora». -->
   <component
     :is="panel ? 'div' : 'b-modal'"
     v-if="!panel || isActive"
@@ -11,22 +12,14 @@
     <div class="modal-card-dedication" :class="panel ? 'dedication-panel' : 'modal-card'">
       <header class="modal-card-head">
         <div>
-          <p class="modal-card-title">{{ title || "Entrada hores" }}</p>
+          <p class="modal-card-title">{{ title || "Hores" }}</p>
           <p v-if="headSubtitle" class="dedication-sub">{{ headSubtitle }}</p>
         </div>
         <button v-if="panel" type="button" class="delete" aria-label="Tanca" @click="cancel" />
       </header>
       <form @submit.prevent="submit">
         <section class="modal-card-body a-form dedication-form">
-          <template v-if="slotTimes">
-            <b-field label="Entrada" class="is-half">
-              <input v-model="form.hour_in" class="input" type="time" step="60" aria-label="Entrada">
-            </b-field>
-            <b-field label="Sortida" class="is-half">
-              <input v-model="form.hour_out" class="input" type="time" step="60" aria-label="Sortida">
-            </b-field>
-          </template>
-          <b-field v-if="!slotTimes" label="Data" :horizontal="!panel" class="is-half">
+          <b-field label="Data" class="is-half">
             <b-datepicker
               v-model="form.date"
               :show-week-number="false"
@@ -38,17 +31,23 @@
             >
             </b-datepicker>
           </b-field>
-          <b-field label="Hores" v-if="counter === null && !slotTimes" :horizontal="!panel" class="is-half">
-            <b-field>
+          <template v-if="counter === null">
+            <b-field label="Hores" class="is-half">
               <b-input
-                v-if="counter === null"
                 v-model="form.hours"
                 placeholder="Hores"
                 name="hours"
-                :disabled="counter !== null"
+                aria-label="Hores"
+                :disabled="hoursFromTimes"
               />
             </b-field>
-          </b-field>
+            <b-field label="Entrada" class="is-half">
+              <input v-model="form.hour_in" class="input" type="time" step="60" aria-label="Entrada">
+            </b-field>
+            <b-field label="Sortida" class="is-half">
+              <input v-model="form.hour_out" class="input" type="time" step="60" aria-label="Sortida">
+            </b-field>
+          </template>
           <b-field label="Començament" v-if="counter != null" horizontal class="is-half">
             <b-field>
               <b-input
@@ -73,7 +72,7 @@
             <b-autocomplete
               ref="projectInput"
               v-model="projectNameSearch"
-              :placeholder="slotTimes ? 'Sense projecte' : 'Projecte'"
+              :placeholder="form.hour_in ? 'Sense projecte' : 'Projecte'"
               :keep-first="false"
               :open-on-focus="true"
               :data="filteredProjects"
@@ -84,7 +83,7 @@
             >
             </b-autocomplete>
           </b-field>
-          <b-field v-if="canPickPerson && !slotTimes" label="Persona" :horizontal="!panel">
+          <b-field v-if="canPickPerson && !personFixed" label="Persona" :horizontal="!panel">
             <b-autocomplete
               v-model="userNameSearch"
               placeholder="Persona"
@@ -114,7 +113,7 @@
             label="Tipus dedicació"
             class="has-check"
             :horizontal="!panel"
-            v-if="!isLoading1 && dedicationTypes && hasDedications && (!slotTimes || form.project)"
+            v-if="!isLoading1 && dedicationTypes && hasDedications && (form.project || !form.hour_in)"
           >
             <radio-picker
               v-model="form.dedication_type"
@@ -125,7 +124,7 @@
             label="Funció"
             class="has-check"
             :horizontal="!panel"
-            v-if="!isLoading2 && activityTypes && hasActivities && (!slotTimes || form.project)"
+            v-if="!isLoading2 && activityTypes && hasActivities && (form.project || !form.hour_in)"
           >
             <radio-picker
               v-model="form.activity_type"
@@ -137,7 +136,7 @@
             label="Tasca"
             class="has-check"
             :horizontal="!panel"
-            v-if="!isLoading2 && hasTasks && (!slotTimes || form.project)"
+            v-if="!isLoading2 && hasTasks && (form.project || !form.hour_in)"
           >
             <radio-picker
               v-model="form.task"
@@ -154,7 +153,7 @@
                 </div>
               </b-field>
             </b-field> -->
-          <p v-if="note || slotNote" class="dedication-note">{{ note || slotNote }}</p>
+          <p v-if="note || entryNote" class="dedication-note">{{ note || entryNote }}</p>
         </section>
         <footer class="modal-card-foot">
           <button
@@ -235,6 +234,12 @@ import { formatNumber } from "@/helpers/format-number";
 import { findCurrentUser, currentUserId } from "@/domain/currentUser";
 import { dedicationTaskOptions } from "@/domain/tasks";
 import { canPickPerson, storedPermissions } from "@/domain/routeAccess";
+import { parseHours } from "@/domain/hoursInput";
+import { timeToMinutes, minutesToTime } from "@/domain/hoursCalendar.js";
+
+// «09:15» → 555; null when empty or not a time
+const timeMinutes = value => (value ? timeToMinutes(value) : null);
+const clockLabel = minutes => minutesToTime(minutes).slice(0, 5);
 
 export default {
   name: "ModalBoxDedication",
@@ -271,8 +276,8 @@ export default {
       type: Boolean,
       default: false
     },
-    // a slot of the workday register: Entrada / Sortida, project optional
-    slotTimes: {
+    // the person is the view's (Setmana / Dia): no «Persona» field
+    personFixed: {
       type: Boolean,
       default: false
     },
@@ -334,7 +339,7 @@ export default {
     ...mapState(useMainStore, ["userName"]),
     shellAttrs() {
       return this.panel
-        ? { role: "region", "aria-label": this.title || "Entrada hores" }
+        ? { role: "region", "aria-label": this.title || "Hores" }
         : { modelValue: this.isModalActive, hasModalCard: true };
     },
     shellListeners() {
@@ -342,14 +347,33 @@ export default {
         ? {}
         : { "update:modelValue": v => (this.isModalActive = v), cancel: this.cancel };
     },
-    // what a slot counts, from its times and project
-    slotNote() {
-      if (!this.slotTimes) return "";
-      const [ih, im] = String(this.form.hour_in || "").split(":").map(Number);
-      const [oh, om] = String(this.form.hour_out || "").split(":").map(Number);
-      if (!this.form.hour_in || Number.isNaN(ih)) return "";
-      if (!this.form.hour_out || Number.isNaN(oh)) return "Sense sortida: la franja és oberta.";
-      const minutes = oh * 60 + om - (ih * 60 + im);
+    // the entry and the exit typed, in minutes (null when empty)
+    timesTyped() {
+      return { start: timeMinutes(this.form.hour_in), end: timeMinutes(this.form.hour_out) };
+    },
+    // an entry and an exit: the hours are theirs; an open slot has none yet
+    hoursFromTimes() {
+      const { start, end } = this.timesTyped;
+      if (this.counter) return false;
+      return (start !== null && end !== null) || (start !== null && !!this.form.slotId);
+    },
+    // what saving does with the times typed
+    entryNote() {
+      if (this.counter) return "";
+      const { start, end } = this.timesTyped;
+      if (start === null) {
+        if (!this.form.slotId) return "";
+        return this.form.project
+          ? "Sense entrada: el tram surt del registre de jornada i les hores queden «Sense hora»."
+          : "Les hores fitxades sense projecte necessiten l'entrada.";
+      }
+      if (end === null) {
+        if (this.form.slotId) return "Sense sortida: la franja és oberta.";
+        const hours = parseHours(this.form.hours);
+        if (hours > 0) return `Sortida a les ${clockLabel(start + Math.round(hours * 60))}: l'entrada més les hores.`;
+        return "Sense sortida ni hores: la franja quedarà oberta.";
+      }
+      const minutes = end - start;
       if (minutes <= 0) return "La sortida ha de ser després de l'entrada.";
       const project = this.projects.find(p => p.id === this.form.project);
       if (project) return `Compta ${formatNumber(minutes / 60, 2, 0)} h a «${project.name}» aquest dia.`;
@@ -358,16 +382,16 @@ export default {
       return `${h} h ${m} fitxades sense projecte: tria'n un perquè comptin com a hores dedicades. Si només n'hi va una part, ajusta l'entrada i la sortida.`;
     },
     canDelete() {
-      return this.form.id > 0 || (this.slotTimes && !!this.form.slotId);
+      return this.form.id > 0 || !!this.form.slotId;
     },
     enabled() {
-      if (this.slotTimes) return !!this.form.hour_in;
-      return (
-        this.form.project &&
-        this.form.hours &&
-        this.form.date &&
-        this.form.users_permissions_user
-      );
+      if (!this.form.date) return false;
+      if (this.counter) {
+        return !!(this.form.project && this.form.hours && this.form.users_permissions_user);
+      }
+      const { start, end } = this.timesTyped;
+      if (start !== null) return end === null || end > start;
+      return !!(this.form.project && this.form.hours && this.form.users_permissions_user);
     },
     filteredUsers() {
       return this.users.filter(option => {
@@ -407,6 +431,11 @@ export default {
     }
   },
   watch: {
+    // an entry and an exit: the hours are the time between them
+    timesTyped({ start, end }) {
+      if (this.counter || start === null || end === null || end <= start) return;
+      this.form.hours = formatNumber((end - start) / 60, 2, 0);
+    },
     isActive(newValue) {
       this.isModalActive = newValue;
       if (newValue) {

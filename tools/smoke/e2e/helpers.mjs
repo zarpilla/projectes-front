@@ -226,17 +226,18 @@ export async function hoursListView () {
   await page.waitForTimeout(300)
 }
 // a row of that list (the redesigned «Taula»: one tr.hours-entry per activity);
-// a click on its project/description cell opens it in "Entrada hores" (entryBox)
+// a click on its project/description cell opens it in the «Hores» form (entryBox)
 export const hoursEntry = description => page.locator('tr.hours-entry', { hasText: description }).first()
 export const openHoursEntry = description => hoursEntry(description).locator('td').nth(1).click()
 // a titled box: an old .card or a redesign box (.report-box, .a-box); the title matches case-insensitively
 export const card = title => page.locator('.card, .report-box, .a-box')
   .filter({ has: page.locator('.card-header-title, .report-box-head h2, .box-head h2', { hasText: title }) }).first()
 export const modal = title => page.locator('.modal.is-active').filter({ hasText: title }).last()
-// «Entrada hores» of #/dedicacio: a side panel next to the calendar on a wide screen,
-// a dialog on a narrow one (issues/492). Its save button is «Desa» in the panel, «D'acord» in the dialog.
+// The «Hores» form (Data, Hores, Entrada, Sortida…), the same on every view: a side
+// panel next to the calendar on a wide screen, a dialog on a narrow one (issues/492).
+// Its save button is «Desa» in the panel, «D'acord» in the dialog.
 export const entryBox = () => page.locator('.dedication-panel, .modal.is-active')
-  .filter({ hasText: 'Entrada hores' }).filter({ visible: true }).last()
+  .filter({ has: page.locator('input[aria-label="Sortida"]') }).filter({ visible: true }).last()
 export const saveEntry = box => box.locator('footer button[type="submit"]').filter({ visible: true }).first().click()
 
 // accepts the Buefy confirm dialog that reads `text`

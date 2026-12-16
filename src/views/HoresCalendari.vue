@@ -123,15 +123,15 @@
             </div>
           </div>
 
-          <!-- the same panel as Mes (ModalBoxDedication), with Entrada / Sortida:
-               Projecte, Descripció, Tipus dedicació, Funció, Tasca (issues/492) -->
+          <!-- the same form as Mes (ModalBoxDedication): Data, Hores, Entrada,
+               Sortida, Projecte, Descripció, Tipus dedicació, Funció, Tasca (issues/492) -->
           <modal-box-dedication
             ref="panel"
             :panel="wide"
-            :slot-times="!trayEntry"
+            person-fixed
             class="hc-panel"
             :is-active="!!selected"
-            :title="trayEntry ? 'Hores sense hora' : selected && selected.draft ? 'Nova franja' : 'Franja'"
+            :title="selected && selected.draft ? 'Noves hores' : 'Hores'"
             :dedication-object="panelObject"
             :projects="projects"
             :saving="saving"
@@ -168,7 +168,7 @@ import {
   viewDates, slotBlocks, layoutDay, gridRange, unslottedActivities, dragTimes,
   timeToMinutes, minutesLabel, snap, SNAP, DAY_END, remainderPieces, HOURS_CLOCK_EVENT, blockMinutes, hoursTotals, newEntrySlot
 } from '@/domain/hoursCalendar.js'
-import { saveSlot, deleteSlot, placeActivity, carveFreeSlots, mergeFreeSlots, createFreeSlots } from '@/service/workdaySlots.js'
+import { saveSlot, saveEntry, deleteSlot, placeActivity, carveFreeSlots, mergeFreeSlots, createFreeSlots } from '@/service/workdaySlots.js'
 import { formatNumber } from '@/helpers/format-number'
 import { parseHours } from '@/domain/hoursInput'
 import { entryTint } from '@/domain/entryColors.js'
@@ -707,49 +707,37 @@ export default {
     selectTray (a) {
       this.selected = { tray: true, id: `tray-${a.id}`, activityId: a.id, date: a.date }
     },
-    // the panel of hours without a time sends Data, Hores, Projecte… as in Mes
-    async saveTray (form) {
-      const hours = parseHours(form.hours)
-      if (Number.isNaN(hours)) {
-        this.$buefy.toast.open({ message: 'Les hores han de ser un número, com 1,5 o 1:30', type: 'is-danger', queue: false })
-        return
-      }
-      const { slotId, hour_in: hourIn, hour_out: hourOut, counter, ...activity } = form
-      this.saving = true
-      try {
-        await service({ requiresAuth: true }).put(`activities/${this.selected.activityId}`, {
-          ...activity,
-          date: moment(form.date).format('YYYY-MM-DD'),
-          hours
-        })
-        await this.load()
-        this.$buefy.snackbar.open({ message: 'Desat', queue: false })
-      } catch (error) {
-        this.failed(error)
-      } finally {
-        this.saving = false
-      }
-    },
-    // form: what the panel sends (hour_in, hour_out, project, description,
-    // dedication_type, activity_type, task)
+    // form: what the panel sends (date, hours, hour_in, hour_out, project,
+    // description, dedication_type, activity_type, task). The same form for a
+    // slot and for hours without a time: an entry makes a slot, none leaves
+    // the hours «Sense hora» (saveEntry).
     async saveForm (form) {
       const b = this.selected
-      if (b && b.tray) return this.saveTray(form)
-      const start = timeToMinutes(form.hour_in)
-      const end = timeToMinutes(form.hour_out)
-      if (start === null || (end !== null && end <= start)) {
+      if (!b) return
+      const start = timeToMinutes(form.hour_in || null)
+      const end = timeToMinutes(form.hour_out || null)
+      if (start !== null && end !== null && end <= start) {
         this.$buefy.toast.open({ message: "La sortida ha de ser després de l'entrada", type: 'is-danger', queue: false })
         return
       }
+      const hours = parseHours(form.hours)
+      if (start === null && Number.isNaN(hours)) {
+        this.$buefy.toast.open({ message: 'Les hores han de ser un número, com 1,5 o 1:30', type: 'is-danger', queue: false })
+        return
+      }
+      const date = form.date ? moment(form.date).format('YYYY-MM-DD') : b.date
+      const slotId = b.tray ? null : b.id || null
+      const activityId = b.tray ? b.activityId : b.activity ? b.activity.id : null
       this.saving = true
       try {
         const api = service({ requiresAuth: true })
-        const r = await saveSlot(api, {
-          id: b.id,
-          activityId: b.activity ? b.activity.id : null,
-          date: b.date,
+        const r = await saveEntry(api, {
+          activityId,
+          slotId,
+          date,
           start,
           end,
+          hours: Number.isNaN(hours) ? null : hours,
           user: this.user,
           project: form.project || null,
           description: form.description || '',
@@ -757,15 +745,21 @@ export default {
           activity_type: form.activity_type,
           task: form.task
         })
-        if (form.project && end !== null) {
-          await this.carve(api, { date: b.date, start, end, id: r.id })
+        if (r.id && form.project && r.end !== null) {
+          await this.carve(api, { date, start, end: r.end, id: r.id })
           // part of clocked time without a project given to one: the rest stays clocked
-          if (!b.draft && !b.project && !b.open) await createFreeSlots(api, remainderPieces(b, start, end), { date: b.date, user: this.user })
+          if (!b.draft && !b.tray && !b.project && !b.open && date === b.date) {
+            await createFreeSlots(api, remainderPieces(b, start, r.end), { date, user: this.user })
+          }
         }
         await this.load()
-        await this.tidy([b.date], [r.id])
-        const saved = this.allBlocks.find(x => x.id === r.id)
+        if (r.id) await this.tidy([...new Set([b.date, date])], [r.id])
+        const saved = r.id ? this.allBlocks.find(x => x.id === r.id) : null
+        const unslotted = !r.id && this.unslotted.find(a => a.id === r.activityId)
         if (saved) this.select(saved)
+        else if (unslotted) this.selectTray(unslotted)
+        else this.selected = null
+        if (slotId || r.id) this.notifyClock()
         this.$buefy.snackbar.open({ message: 'Desat', queue: false })
       } catch (error) {
         this.failed(error)
