@@ -118,7 +118,7 @@ revisar més tard.
 ### 5. Una despesa
 
 Les entrades de tipus **Despesa** obren una despesa nova en comptes d'una factura, amb les dades llegides, el
-projecte i el fitxer igual. Els tiquets d'àpats de dietes es registren així.
+projecte i el fitxer igual.
 
 ### 6. Canviar el tipus, tornar a llegir o descartar
 
