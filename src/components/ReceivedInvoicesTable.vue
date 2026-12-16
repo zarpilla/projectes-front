@@ -23,6 +23,7 @@
         proveidor_cp: 'proveidor_cp',
         proveidor_ciutat: 'proveidor_ciutat',
         concepte: 'concepte',
+        tipologia: 'tipologia',
         projecte: 'projecte',
         base: {
           field: 'base',
@@ -153,6 +154,10 @@
           </span>
           </div>
         </b-table-column>
+        <!-- the expense types of the budget lines it is assigned to (issues/498) -->
+        <b-table-column label="Tipologia" field="expense_types" v-slot="props" cell-class="doc-expense-types">
+          <div class="doc-clamp" :title="expenseTypesText(props.row) || null">{{ expenseTypesText(props.row) }}</div>
+        </b-table-column>
         <b-table-column label="Projecte" field="lines" v-slot="props" sortable cell-class="doc-project">
           <div class="doc-clamp">{{
             props.row.projects && props.row.projects.length
@@ -199,6 +204,7 @@ import { formatMoney } from "@/helpers/format-number";
 import _ from "lodash";
 import { format } from "@/helpers/excelFormatter";
 import { invoiceExportLineRow } from "@/domain/invoiceExport";
+import { expenseTypesText } from "@/domain/expenseTypes";
 import { payrollCode, payrollUserName } from "@/domain/payrollLabel";
 import { startLoad } from "@/domain/latestLoad.js";
 import { isPartiallyPaid, pendingAmount } from "@/domain/partialPayments.js";
@@ -326,6 +332,7 @@ export default {
     this.countInbox();
   },
   methods: {
+    expenseTypesText,
     async countInbox() {
       if (this.worker) return;
       try {
@@ -520,6 +527,7 @@ export default {
           // proveidor_provincia: e.contact ? e.contact.state : "",
           // proveidor_pais: e.contact ? e.contact.country : "",
           concepte: e.document_concept || (e.lines && e.lines.length > 0 ? e.lines[0].concept : ""),
+          tipologia: expenseTypesText(e),
           projecte:
             e.projects && e.projects.length
               ? e.projects[0].name
