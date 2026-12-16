@@ -57,6 +57,11 @@ export const CHANGELOG = [
   date: "2026.12.16",
   items: [
     {
+      type: "Correccions",
+      modules: ["Logística", "Projectes"],
+      text: ["El calendari per triar una data quan edites una fila d'una llista (", { to: "/comandes", label: "Comandes" }, ", les recollides agrupades -R i les dates dels projectes) ja no queda tallat a les últimes files: si no hi cap a sota, s'obre cap amunt."]
+    },
+    {
       type: "Millores",
       modules: ["Logística"],
       text: ["A ", { to: "/clientes", label: "Punts d'entrega" }, " › «Impuls comercialització», si el punt té una ruta principal (a la seva fitxa, «Rutes del punt»), el dia principal és el d'aquesta ruta, encara que s'hi hagi anat més altres dies, tant a la vista reduïda com a la completa i a la descàrrega."]

@@ -31,7 +31,7 @@
             <template v-if="editingId === o.id">
               <td>
                 <div class="edit-pair">
-                  <b-datepicker v-model="form.collection_pickup_date" size="is-small" locale="ca-ES" :first-day-of-week="1" :show-week-number="false" placeholder="Data" aria-label="Data de recollida" data-test="edit-pickup-date" />
+                  <row-datepicker v-model="form.collection_pickup_date" size="is-small" locale="ca-ES" :first-day-of-week="1" :show-week-number="false" placeholder="Data" aria-label="Data de recollida" data-test="edit-pickup-date" />
                   <b-select v-model="form.collection_pickup_route" size="is-small" aria-label="Ruta de recollida" data-test="edit-pickup-route">
                     <option v-for="r in routes" :key="r.id" :value="r.id">{{ r.name }}</option>
                   </b-select>
@@ -39,7 +39,7 @@
               </td>
               <td>
                 <div class="edit-pair">
-                  <b-datepicker v-model="form.estimated_delivery_date" size="is-small" locale="ca-ES" :first-day-of-week="1" :show-week-number="false" placeholder="Data" aria-label="Data d'entrega" data-test="edit-delivery-date" />
+                  <row-datepicker v-model="form.estimated_delivery_date" size="is-small" locale="ca-ES" :first-day-of-week="1" :show-week-number="false" placeholder="Data" aria-label="Data d'entrega" data-test="edit-delivery-date" />
                   <b-select v-model="form.route" size="is-small" aria-label="Ruta d'entrega" data-test="edit-delivery-route">
                     <option v-for="r in routes" :key="r.id" :value="r.id">{{ r.name }}</option>
                   </b-select>
@@ -81,6 +81,7 @@
 import moment from "moment";
 import service from "@/service/index";
 import ModalPickupConflict from "@/components/ModalPickupConflict.vue";
+import RowDatepicker from "@/components/RowDatepicker.vue";
 import { orderStatusLabel, orderStatusTag } from "@/domain/orderStatus";
 import { populateParams } from "@/domain/orderPopulate";
 import {
@@ -89,7 +90,7 @@ import {
 
 export default {
   name: "CollectionGroupRows",
-  components: { ModalPickupConflict },
+  components: { ModalPickupConflict, RowDatepicker },
   props: {
     collectionOrder: { type: Object, required: true },
     routes: { type: Array, default: () => [] },

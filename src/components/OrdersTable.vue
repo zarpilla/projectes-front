@@ -273,7 +273,7 @@
                       <b-select v-if="col.edit === 'route'" v-model="editForm.route" size="is-small" @update:model-value="updateCalculatedPrice">
                         <option v-for="r in quickEditRoutes" :key="r.id" :value="r.id">{{ r.name }}{{ r.point_main ? " (principal)" : "" }}</option>
                       </b-select>
-                      <b-datepicker v-else-if="col.edit === 'estimated'" v-model="editForm.estimated_delivery_date" size="is-small" :show-week-number="false" locale="ca-ES" :first-day-of-week="1" placeholder="Data" />
+                      <row-datepicker v-else-if="col.edit === 'estimated'" v-model="editForm.estimated_delivery_date" size="is-small" :show-week-number="false" locale="ca-ES" :first-day-of-week="1" placeholder="Data" />
                       <b-autocomplete
                         v-else-if="col.edit === 'contact'"
                         v-model="contactSearch"
@@ -462,6 +462,7 @@ import { orderStatusLabel, orderStatusTag, statusWhere, bulkStatuses, canSetStat
 import { orderExportFields, exportRows } from "@/domain/ordersExport";
 import CollectionGroupRows from "@/components/CollectionGroupRows.vue";
 import ModalPickupConflict from "@/components/ModalPickupConflict.vue";
+import RowDatepicker from "@/components/RowDatepicker.vue";
 import { conflictOrders, refusalMessage } from "@/domain/collectionGroup";
 import { signalWhere } from "@/domain/orderSignals";
 import { importedPostcode } from "@/domain/postcode";
@@ -491,7 +492,8 @@ export default {
     MoneyFormat,
     TitleBar,
     CollectionGroupRows,
-    ModalPickupConflict
+    ModalPickupConflict,
+    RowDatepicker
   },
   props: {
     titleStack: {

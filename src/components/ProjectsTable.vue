@@ -229,7 +229,7 @@
           v-slot="props"
         >
           <template v-if="isEditingRow(props.row.id)">
-            <b-datepicker
+            <row-datepicker
               v-model="editingForm.date_start"
               size="is-small"
               class="inline-date"
@@ -248,7 +248,7 @@
 
         <b-table-column label="Final" field="date_end" sortable v-slot="props">
           <template v-if="isEditingRow(props.row.id)">
-            <b-datepicker
+            <row-datepicker
               v-model="editingForm.date_end"
               size="is-small"
               class="inline-date"
@@ -406,6 +406,7 @@
 
 <script>
 import ModalBox from "@/components/ModalBox.vue";
+import RowDatepicker from "@/components/RowDatepicker.vue";
 import { projectTrashDialog, projectTrashErrorMessage } from "@/domain/projectTrash";
 import { withoutMothers } from "@/domain/motherFigures";
 import service from "@/service/index";
@@ -416,7 +417,7 @@ import { formatHours, formatMoney, sign } from "@/helpers/format-number";
 export default {
   name: "ProjectsTable",
   emits: ["project-updated"],
-  components: { ModalBox },
+  components: { ModalBox, RowDatepicker },
   props: {
     // Projectes mare lists only mothers: their totals are the list's
     sumMothers: {
