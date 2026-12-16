@@ -33,6 +33,8 @@
           <button type="button" :class="{ 'is-on': weekDays === 5 }" @click="setWeekDays(5)">Dl–Dv</button>
           <button type="button" :class="{ 'is-on': weekDays === 7 }" @click="setWeekDays(7)">Tota la setmana</button>
         </div>
+        <!-- as in Mes: a new slot, also without drawing it on the grid (issues/492) -->
+        <b-button class="filter-end" type="is-primary" icon-left="plus" :disabled="!user" @click="addEntry">Afegeix hores</b-button>
       </form>
 
       <p v-if="!user" class="notification is-info">Tria una persona per veure les seves hores.</p>
@@ -162,7 +164,7 @@ import { canPickPerson, storedPermissions } from '@/domain/routeAccess'
 import { expectedHours, festiveOn, festivesBetween, formatDuration } from '@/domain/workdayLog.js'
 import {
   viewDates, slotBlocks, layoutDay, gridRange, unslottedActivities, dragTimes,
-  timeToMinutes, minutesLabel, snap, SNAP, DAY_END, remainderPieces, HOURS_CLOCK_EVENT, blockMinutes, hoursTotals
+  timeToMinutes, minutesLabel, snap, SNAP, DAY_END, remainderPieces, HOURS_CLOCK_EVENT, blockMinutes, hoursTotals, newEntrySlot
 } from '@/domain/hoursCalendar.js'
 import { saveSlot, deleteSlot, placeActivity, carveFreeSlots, mergeFreeSlots, createFreeSlots } from '@/service/workdaySlots.js'
 import { formatNumber } from '@/helpers/format-number'
@@ -586,11 +588,7 @@ export default {
         if (d.kind === 'create') {
           // nothing is saved until «Desa»: closing the panel drops it
           this.drag = null
-          this.select({ id: null, draft: true, date: d.current.date, start: d.current.start, end: d.current.end, open: false, project: null, activity: null })
-          this.$nextTick(() => {
-        const input = this.$refs.panel && this.$refs.panel.$refs.projectInput
-        if (input) input.focus()
-      })
+          this.openDraft(d.current)
         } else if (d.kind === 'place') {
           const id = await placeActivity(api, d.activity, { date: d.current.date, start: d.current.start, user: this.user })
           const length = Math.max(SNAP, Math.round((Number(d.activity.hours) || 0) * 60))
@@ -627,6 +625,17 @@ export default {
       }
     },
 
+    // a new slot in the panel, saved only with «Desa»; closing it drops it
+    openDraft ({ date, start, end }) {
+      this.select({ id: null, draft: true, date, start, end, open: false, project: null, activity: null })
+      this.$nextTick(() => {
+        const input = this.$refs.panel && this.$refs.panel.$refs.projectInput
+        if (input) input.focus()
+      })
+    },
+    addEntry () {
+      this.openDraft(newEntrySlot({ dates: this.dates, today: this.today, nowMinutes: this.nowMinutes, blocks: this.allBlocks }))
+    },
     tapped (b) {
       if (!this.touchTap) return
       this.touchTap = false
@@ -740,6 +749,7 @@ export default {
 </script>
 
 <style scoped>
+.filter-end { margin-left: auto; }
 .filter-person { min-width: 18rem; }
 .filter-person :deep(.autocomplete) { flex: 1; }
 .filter-person :deep(.input) { border: 0; box-shadow: none; font-weight: 700; }

@@ -345,3 +345,20 @@ export function hoursTotals (blocks, activities) {
   }, 0)
   return { clock, unassigned, project }
 }
+
+/**
+ * «Afegeix hores» of Setmana / Dia (issues/492): a new slot of an hour, not
+ * saved until «Desa». Today if it is shown (from now, rounded down to the
+ * quarter), otherwise the first day shown at 09:00; after any slot with a
+ * project (or open) it would overlap, and never past 23:59.
+ */
+export function newEntrySlot ({ dates, today, nowMinutes, blocks = [] }) {
+  const date = dates.includes(today) ? today : dates[0]
+  let start = date === today ? Math.floor(nowMinutes / SNAP) * SNAP : 9 * 60
+  const busy = blocks.filter(b => b.date === date && (b.project || b.open)).sort((a, b) => a.start - b.start)
+  for (const b of busy) {
+    if (b.start < start + 60 && b.end > start) start = Math.ceil(b.end / SNAP) * SNAP
+  }
+  start = Math.min(start, DAY_END - 60)
+  return { date, start, end: Math.min(DAY_END, start + 60) }
+}
