@@ -3,7 +3,7 @@
 // menu entry that opens the view used last. Pure helpers, tested in
 // tests/unit/hoursCalendar.spec.js.
 import moment from 'moment'
-import { festiveOn } from '@/domain/workdayLog.js'
+import { festiveOn, slotMinutes } from '@/domain/workdayLog.js'
 
 // ---- the view remembered in this browser ----------------------------------
 
@@ -316,3 +316,32 @@ export function clockSlotOf (logs, today) {
  * register does not run past midnight; the person corrects it in Registre.
  */
 export const clockOutMinutes = (start, now, sameDay = true) => (sameDay ? Math.max(start, now) : DAY_END)
+
+// The exact minutes of a block's slot: its stored times may carry seconds
+// (older clock-outs), which the register counts as a fraction of a minute
+// (issues/069); the grid draws whole minutes, the totals must not drop them.
+export const blockMinutes = b => {
+  if (!b || b.open) return 0
+  const exact = b.log && b.log.hour_in && b.log.hour_out ? slotMinutes(b.log.hour_in, b.log.hour_out) : null
+  return exact !== null && exact >= 0 ? exact : b.end - b.start
+}
+
+/**
+ * The totals above the grid (issues/492): clocked time, the part of it with a
+ * project, and hours to projects. Hours of an activity with a closed slot are
+ * the slot's own minutes: its stored hours have two decimals (3,01 h for
+ * 3 h 00 min 46 s, 0,33 h for 20 min), so «Fitxat» and «A projectes» differed by
+ * a minute with every slot on a project. Hours without a slot count as stored.
+ */
+export function hoursTotals (blocks, activities) {
+  const closed = (blocks || []).filter(b => !b.open)
+  const slotOf = new Map(closed.filter(b => b.activity && b.activity.id).map(b => [b.activity.id, b]))
+  const clock = closed.reduce((acc, b) => acc + blockMinutes(b), 0)
+  const unassigned = closed.filter(b => !b.project).reduce((acc, b) => acc + blockMinutes(b), 0)
+  const project = (activities || []).reduce((acc, a) => {
+    if (!a.project || !a.project.id) return acc
+    const slot = slotOf.get(a.id)
+    return acc + (slot ? blockMinutes(slot) : (Number(a.hours) || 0) * 60)
+  }, 0)
+  return { clock, unassigned, project }
+}

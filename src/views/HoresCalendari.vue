@@ -162,7 +162,7 @@ import { canPickPerson, storedPermissions } from '@/domain/routeAccess'
 import { expectedHours, festiveOn, festivesBetween, formatDuration } from '@/domain/workdayLog.js'
 import {
   viewDates, slotBlocks, layoutDay, gridRange, unslottedActivities, dragTimes,
-  timeToMinutes, minutesLabel, snap, SNAP, DAY_END, remainderPieces, HOURS_CLOCK_EVENT
+  timeToMinutes, minutesLabel, snap, SNAP, DAY_END, remainderPieces, HOURS_CLOCK_EVENT, blockMinutes, hoursTotals
 } from '@/domain/hoursCalendar.js'
 import { saveSlot, deleteSlot, placeActivity, carveFreeSlots, mergeFreeSlots, createFreeSlots } from '@/service/workdaySlots.js'
 import { formatNumber } from '@/helpers/format-number'
@@ -284,7 +284,7 @@ export default {
           if (drag.current.date === date) blocks.push({ ...drag.block, ...drag.current, dragging: true })
         }
         const laid = layoutDay(blocks).map(b => this.blockView(b))
-        const minutes = this.allBlocks.filter(b => b.date === date && !b.open).reduce((acc, b) => acc + b.end - b.start, 0)
+        const minutes = this.allBlocks.filter(b => b.date === date).reduce((acc, b) => acc + blockMinutes(b), 0)
         let ghost = null
         if (drag && drag.moved && !drag.block && drag.current.date === date) {
           const label = drag.kind === 'place' ? drag.activity.label : `${minutesLabel(drag.current.start)} – ${minutesLabel(drag.current.end)}`
@@ -326,14 +326,18 @@ export default {
         }
       })
     },
+    // seconds counted as the register does; a slot's hours = its minutes
+    totals () {
+      return hoursTotals(this.allBlocks, this.activities)
+    },
     clockMinutes () {
-      return this.allBlocks.filter(b => !b.open).reduce((acc, b) => acc + b.end - b.start, 0)
+      return this.totals.clock
     },
     projectMinutes () {
-      return Math.round(this.activities.reduce((acc, a) => acc + (a.project && a.project.id ? Number(a.hours) || 0 : 0), 0) * 60)
+      return this.totals.project
     },
     unassignedMinutes () {
-      return this.allBlocks.filter(b => !b.open && !b.project).reduce((acc, b) => acc + b.end - b.start, 0)
+      return this.totals.unassigned
     },
     expectedMinutes () {
       return Math.round(this.dates.reduce((acc, d) => acc + expectedHours(d, this.periods, this.festives), 0) * 60)
