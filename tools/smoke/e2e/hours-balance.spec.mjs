@@ -374,20 +374,6 @@ test('the person, date and project filters narrow #/dedicacio, and «Exporta» d
   ])
 })
 
-test('«Últimes modificades» lists what changed this week, whatever its date', async () => {
-  test.skip(!state.user, 'needs the user')
-  await visit('/dedicacio')
-  await pickPerson(USER.username)
-  await hoursListView()
-  // the current month: nothing of this person
-  await expect(page.locator('tr.hours-entry', { hasText: NAME })).toHaveCount(0)
-  await page.locator('.filter-bar .b-checkbox', { hasText: 'Últimes modificades' }).click()
-  await settle()
-  await expect(page.locator('.filter-dates input').first()).toBeDisabled()
-  for (const a of ACTIVITIES) await expect(hoursEntry(a.description)).toBeVisible()
-  await expect(total()).toHaveText('19,50 h')
-})
-
 test('an hours-only user enters hours and sees only hers', async ({ browser }) => {
   test.skip(!state.user, 'needs the user')
   // someone else's hours today, in the same project

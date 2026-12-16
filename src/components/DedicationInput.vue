@@ -460,10 +460,6 @@ export default {
       type: Number,
       default: null
     },
-    last: {
-      type: Boolean,
-      default: false
-    },
     projects: {
       type: Array
     }
@@ -580,7 +576,7 @@ export default {
     },
     // no person picked (not even «Totes», id 0): nobody's hours are loaded (issues/070)
     needsPerson() {
-      return (this.user === null || this.user === undefined) && !this.last;
+      return this.user === null || this.user === undefined;
     },
     trashObjectName() {
       if (this.trashObject) {
@@ -642,9 +638,6 @@ export default {
     project: function(newVal, oldVal) {
       this.getActivities();
     },
-    last: function(newVal, oldVal) {
-      this.getActivities();
-    },
     projects: {
       handler (newVal, oldVal) {
         this.getActivities();
@@ -696,7 +689,7 @@ export default {
       }
     },
     loadKey() {
-      return JSON.stringify([this.user, this.date1, this.date2, this.project, this.last, this.projects && this.projects.length]);
+      return JSON.stringify([this.user, this.date1, this.date2, this.project, this.projects && this.projects.length]);
     },
     async loadActivities() {
       if (
@@ -736,11 +729,6 @@ export default {
       ));
 
       let query = `activities/calendar?_where[date_gte]=${from}&[date_lte]=${to}`;
-      if (this.last) {
-        query = `activities/calendar?_where[updated_at_gte]=${moment()
-          .add(-7, "days")
-          .format("YYYY-MM-DD")}`;
-      }
       if (this.user) {
         query = `${query}&[users_permissions_user.id]=${this.user}`;
       }

@@ -1,10 +1,7 @@
 <template>
   <div v-if="!isLoading">
-    <title-bar :title-stack="titleStack" :subtitle="subtitle">
+    <title-bar :title-stack="titleStack">
       <hours-view-switch />
-      <b-button icon-left="file-pdf-box" :disabled="!filters.user" @click="$refs.log && $refs.log.generatePDF()">
-        Descarrega PDF
-      </b-button>
     </title-bar>
     <section class="section is-main-section">
       <form class="filter-bar" role="search" aria-label="Filtres" @submit.prevent>
@@ -35,6 +32,10 @@
           <button type="button" :class="{ 'is-on': !wholeYear }" @click="setWholeYear(false)">Mes</button>
           <button type="button" :class="{ 'is-on': wholeYear }" @click="setWholeYear(true)">Any sencer</button>
         </div>
+        <!-- here, not in the title bar: the head of the four views of Hores is the same (issues/492) -->
+        <b-button class="filter-end" icon-left="file-pdf-box" :disabled="!filters.user" @click="$refs.log && $refs.log.generatePDF()">
+          Descarrega PDF
+        </b-button>
       </form>
       <p v-if="!filters.user" class="notification is-info">Tria una persona per veure el seu registre.</p>
       <jornada-diaria
@@ -43,7 +44,6 @@
         :user="filters.user"
         :year="filters.year ? filters.year.year : null"
         :month="filters.month ? filters.month.month : null"
-        @summary="summary = $event"
       />
     </section>
   </div>
@@ -86,14 +86,14 @@ export default {
       userNameSearch: '',
       years: [],
       months: [],
-      summary: null,
       lastMonth: null
     }
   },
   computed: {
     ...mapState(useMainStore, ['userName']),
     titleStack () {
-      return ['Projectes', 'Registre de jornades']
+      // one title on the four views of Hores: the switch names the view (issues/492)
+      return ['Projectes', 'Hores']
     },
     wholeYear () {
       return !this.filters.month || this.filters.month.month === null
@@ -103,13 +103,6 @@ export default {
       return this.wholeYear
         ? String(this.filters.year.year)
         : moment({ year: this.filters.year.year, month: this.filters.month.month - 1 }).format('MMMM YYYY')
-    },
-    subtitle () {
-      const parts = []
-      if (this.summary && this.summary.person) parts.push(this.summary.person)
-      parts.push(this.periodLabel)
-      if (this.summary) parts.push(`${this.summary.slots} ${this.summary.slots === 1 ? 'tram' : 'trams'} en ${this.summary.days} ${this.summary.days === 1 ? 'dia' : 'dies'}`)
-      return parts.filter(Boolean).join(' · ')
     },
     filteredUsers () {
       return this.users.filter(option => {
@@ -194,6 +187,9 @@ export default {
 }
 </script>
 <style scoped>
+.filter-end {
+  margin-left: auto;
+}
 .filter-person {
   min-width: 18rem;
 }

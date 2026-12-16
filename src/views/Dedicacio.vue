@@ -43,7 +43,6 @@
             :locale="'ca-ES'"
             :first-day-of-week="1"
             icon="calendar-today"
-            :disabled="filters.lastUpdated"
             :editable="true"
             trap-focus
           />
@@ -55,12 +54,10 @@
             :locale="'ca-ES'"
             :first-day-of-week="1"
             icon="calendar-today"
-            :disabled="filters.lastUpdated"
             :editable="true"
             trap-focus
           />
         </div>
-        <b-checkbox v-model="filters.lastUpdated">Últimes modificades</b-checkbox>
       </form>
       <dedication-input
         @calendar-changed="calendarChanged"
@@ -69,7 +66,6 @@
         :date1="filters.date1"
         :date2="filters.date2"
         :project="filters.project"
-        :last="filters.lastUpdated"
         :projects="projects"
       />
     </section>
@@ -109,7 +105,6 @@ export default {
         date2: null,
         user: null,
         project: null,
-        lastUpdated: false,
       },
       projects: [],
       projectsList: [],
@@ -125,7 +120,8 @@ export default {
   computed: {
     ...mapState(useMainStore, ["userName"]),
     titleStack() {
-      return ["Projectes", "Hores dedicades"];
+      // one title on the four views of Hores: the switch names the view (issues/492)
+      return ["Projectes", "Hores"];
     },
     filteredUsers() {
       return this.users.filter((option) => {

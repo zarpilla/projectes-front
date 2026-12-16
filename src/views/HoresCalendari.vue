@@ -1,6 +1,6 @@
 <template>
   <div>
-    <title-bar :title-stack="['Projectes', 'Hores']" :subtitle="subtitle">
+    <title-bar :title-stack="['Projectes', 'Hores']">
       <hours-view-switch />
     </title-bar>
     <section class="section is-main-section">
@@ -233,9 +233,6 @@ export default {
       if (this.mode === 'dia') return moment(this.anchor).format('dddd D MMMM YYYY')
       const first = moment(this.dates[0])
       return `Setmana ${first.isoWeek()} · ${first.format('D MMM')} – ${moment(this.dates[this.dates.length - 1]).format('D MMM YYYY')}`
-    },
-    subtitle () {
-      return this.mode === 'dia' ? 'Vista diària' : 'Vista setmanal'
     },
     filteredUsers () {
       const q = (this.userNameSearch || '').toLowerCase()
