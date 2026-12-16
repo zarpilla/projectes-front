@@ -70,7 +70,7 @@
         <!-- the panel floats over the grid, which keeps its width (issues/492) -->
         <div ref="body" class="hc-body">
           <div ref="scroller" class="hc-scroll">
-            <div class="hc-grid" :class="{ 'has-focus': !!selected || !!selectedEvent, 'has-events': eventsOn }" :style="{ minWidth: mode === 'dia' ? '0' : (weekDays * 120 + 64) + 'px', gridTemplateColumns: `64px repeat(${days.length}, minmax(0, 1fr))` }">
+            <div class="hc-grid" @click="gridClicked" :class="{ 'has-focus': !!selected || !!selectedEvent, 'has-events': eventsOn }" :style="{ minWidth: mode === 'dia' ? '0' : (weekDays * 120 + 64) + 'px', gridTemplateColumns: `64px repeat(${days.length}, minmax(0, 1fr))` }">
               <!-- head: the day, its total and its holiday -->
               <div class="hc-corner" />
               <div v-for="d in days" :key="'h' + d.date" class="hc-head" :class="{ 'is-today': d.today, 'is-off': d.off }">
@@ -950,6 +950,14 @@ export default {
       const same = !!(this.selected && b && this.selected.id === b.id)
       if (this.selected && !(await this.leavePanel())) return
       this.selected = same ? null : b
+    },
+    // the day names, «Sense hora» and the hour labels: a click on their empty
+    // spots closes the panel too; the columns do it in onUp (issues/492)
+    gridClicked (event) {
+      const target = event && event.target
+      if (!target || !target.closest) return
+      if (target.closest('.hc-col, .hc-block, .hc-chip, .hc-event, button, a, input')) return
+      this.closePanels()
     },
     async closePanels () {
       if (!this.selected && !this.selectedEvent) return

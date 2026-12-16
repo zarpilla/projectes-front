@@ -139,6 +139,20 @@ describe('Hores, a click on an empty spot (issues/492)', () => {
     await w.vm.onUp()
     expect(w.vm.selected).toBeNull()
   })
+
+  it('so does a click on the empty part of «Sense hora» or a day name, not on hours there', async () => {
+    const w = await open()
+    await w.vm.pick(w.vm.allBlocks.find(b => b.id === 2))
+    await w.find('.hc-chip').trigger('click')
+    expect(w.vm.selected).not.toBeNull()
+    await w.findAll('.hc-tray')[3].trigger('click')
+    await flushPromises()
+    expect(w.vm.selected).toBeNull()
+    await w.vm.pick(w.vm.allBlocks.find(b => b.id === 2))
+    await w.findAll('.hc-head')[4].trigger('click')
+    await flushPromises()
+    expect(w.vm.selected).toBeNull()
+  })
 })
 
 describe('Hores, the whole day (issues/492)', () => {
