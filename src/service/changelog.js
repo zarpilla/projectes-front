@@ -57,6 +57,11 @@ export const CHANGELOG = [
   date: "2026.12.16",
   items: [
     {
+      type: "Novetats",
+      modules: ["Hores"],
+      text: ["A ", { to: "/hores/setmana", label: "Hores" }, ", amb l'interruptor «Calendari», els esdeveniments del teu calendari (Google o iCal) que encara no tenen hores surten al costat de les hores, a Mes, Setmana i Dia. Hi fas clic i «Afegeix registre» les apunta en aquell moment, a l'hora de l'esdeveniment i amb el projecte que diu el títol; si no en diu cap, queden com a temps fitxat lligat a l'esdeveniment, per posar-hi el projecte després."]
+    },
+    {
       type: "Millores",
       modules: ["Hores"],
       text: ["A ", { to: "/hores", label: "Hores" }, " hi ha un sol botó, «Absència», per a tots els dies que cada persona s'apunta: vacances, lliure elecció, permisos, baixes i també el seu festiu local. Els festius de tothom (estatals, autonòmics i de l'organització) s'afegeixen, canvien o esborren a ", { to: "/administracio/festius", label: "Taules auxiliars › Festius de totes" }, "; al calendari d'hores es veuen en només lectura."]

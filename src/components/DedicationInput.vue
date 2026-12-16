@@ -86,6 +86,8 @@
         <download-excel name="hores-dedicades" class="export" :data="activitiesJSON" :fields="exportFields">
           <b-button size="is-small" title="Exporta dades" icon-left="download">Exporta</b-button>
         </download-excel>
+        <!-- the person's calendar events in each day, to add with one click (issues/500) -->
+        <b-switch v-if="canShowEvents" class="events-switch" :model-value="showEvents" size="is-small" @update:model-value="toggleEvents">Calendari</b-switch>
         <b-button
           size="is-small"
           title="Importar des de calendari *.ics"
@@ -241,7 +243,7 @@
               </span>
               <span
                 v-if="attr.customData && attr.customData.type === 'ical'"
-                @click="showModalICal(attr)"
+                @click="pickEvent(attr)"
               >
                 {{ attr.customData.project }} - {{ attr.customData.username }}
                 {{ attr.customData.hours ? `- ${hoursLabel(attr.customData.hours)}` : "" }}
@@ -387,6 +389,17 @@
       @cancel="panelCancel"
       @delete="modalDelete"
     />
+    <calendar-event-panel
+      :panel="usePanel"
+      class="hours-panel"
+      :is-active="!!selectedEvent"
+      :pending="selectedEvent"
+      :projects="projects"
+      :saving="saving"
+      @add="addEvent"
+      @edit="editEvent"
+      @cancel="selectedEvent = null"
+    />
     </div>
   </div>
 </template>
@@ -421,6 +434,9 @@ import { dropAction, copyActivityPayload, HOURS_CLOCK_EVENT, eventSlot, minutesT
 import { entryColor as entryColorOf, entryTint } from "@/domain/entryColors.js";
 import { slotForEvent, saveEntry, carveDay } from "@/service/workdaySlots.js";
 import { confirmDiscard } from "@/helpers/confirmDiscard.js";
+import CalendarEventPanel from "@/components/CalendarEventPanel.vue";
+import { hasCalendar, monthsOf, readShowEvents, writeShowEvents, eventKey, isTaken, toPending } from "@/domain/calendarEvents.js";
+import { fetchEvents, addEventEntry } from "@/service/calendarEvents.js";
 
 // wide enough for the entry panel next to the calendar (issues/492)
 const wideScreen = () =>
@@ -444,7 +460,8 @@ export default {
     ModalBoxDedication,
     TimeCounter,
     ModalBoxFestive,
-    ModalBoxMoveProject
+    ModalBoxMoveProject,
+    CalendarEventPanel
   },
   props: {
     user: {
@@ -546,7 +563,13 @@ export default {
       isLoadingImport: false,
       icalVisible: false,
       isLoadingMove: false,
-      shouldImportFromCalendar: false
+      shouldImportFromCalendar: false,
+      // the calendar events in each day (issues/500)
+      entity: null,
+      showEvents: readShowEvents(),
+      eventLogs: [],
+      eventsSeq: 0,
+      selectedEvent: null
     };
   },
   computed: {
@@ -559,6 +582,13 @@ export default {
       const o = this.dedicationObject;
       const date = o && o.date ? moment(o.date).format("YYYY-MM-DD") : null;
       return { id: o && o.id ? o.id : null, date };
+    },
+    canShowEvents() {
+      const person = this.user ? (this.users || []).find(u => u.id === this.user) : null;
+      return hasCalendar(person, this.entity);
+    },
+    eventsOn() {
+      return this.showEvents && this.canShowEvents;
     },
     // the entry opens in the side panel, not in a dialog
     usePanel() {
@@ -676,6 +706,7 @@ export default {
         "festive-types?_limit=-1"
       )
     ).data;
+    service({ requiresAuth: true, cached: true }).get("me").then(r => { this.entity = r.data; this.loadEvents(); }).catch(() => {});
     try {
       const me = (await service({ requiresAuth: true, cached: true }).get("users/me")).data;
       this.isAdmin = ((me && me.permissions) || []).some(p => p.permission === "admin");
@@ -859,7 +890,9 @@ export default {
 
           this.getCounters();
 
-          if (this.icalEvents.length && this.icalVisible) {
+          if (this.eventsOn) {
+            this.loadEvents();
+          } else if (this.icalEvents.length && this.icalVisible) {
             this.showICalEvents();
           }
 
@@ -976,6 +1009,7 @@ export default {
       return chartConfig.chartDataColors[n];
     },
     async showModal(activity) {
+      this.selectedEvent = null;
       // the side panel already shows hours: a click on the same entry closes
       // it, on another one replaces it; changes not saved are asked about
       // first (issues/492)
@@ -1030,7 +1064,7 @@ export default {
     showModalMoveToProject() {
       this.isModalMoveToProject = true;
     },
-    showModalICal(event) {
+    showModalICal(event, chosen) {
       let firstWord = "";
       if (
         event.customData.a.summary &&
@@ -1040,7 +1074,9 @@ export default {
       } else if (event.customData.a.summary) {
         firstWord = event.customData.a.summary;
       }
-      const project = this.project
+      const project = chosen !== undefined
+        ? chosen
+        : this.project
         ? this.projects.find(p => p.id === this.project)
         : firstWord &&
           this.projects.filter(p => p.name === firstWord).length === 1
@@ -1052,7 +1088,7 @@ export default {
         hours: event.customData.hours,
         description: event.customData.a.summary,
         project: project,
-        uid_ical: event.customData.a.uid,
+        uid_ical: eventKey(event.customData.a),
         uid_word: firstWord
       };
       // the event's times: saved, they make its slot in the workday register
@@ -1322,9 +1358,80 @@ export default {
     agendaDayTitle(date) {
       return moment(date, "YYYY-MM-DD").format("dddd D MMMM");
     },
+    // ---- the calendar events (issues/500) ----
+    // the events of the months shown and the slots already linked to one
+    async loadEvents(fresh = false) {
+      if (!this.eventsOn || !this.date1 || !this.date2) return;
+      const seq = ++this.eventsSeq;
+      const { from, to } = monthsOf([moment(this.date1).format("YYYY-MM-DD"), moment(this.date2).format("YYYY-MM-DD")]);
+      const api = service({ requiresAuth: true });
+      try {
+        const [events, logs] = await Promise.all([
+          fetchEvents(api, { user: this.user, from, to, fresh }),
+          api.get(`workday-logs?_where[date_gte]=${from}&[date_lte]=${to}&[users_permissions_user.id]=${this.user}&_limit=-1`)
+        ]);
+        if (seq !== this.eventsSeq) return;
+        this.eventLogs = (logs.data || []).filter(l => l.uid_ical);
+        this.icalEvents = events;
+        this.icalVisible = true;
+        this.showICalEvents();
+      } catch (error) {
+        if (seq === this.eventsSeq) {
+          this.$buefy.toast.open({ message: "No s'ha pogut llegir el calendari", type: "is-danger", queue: false });
+        }
+      }
+    },
+    toggleEvents(on) {
+      this.showEvents = !!on;
+      writeShowEvents(this.showEvents);
+      if (this.showEvents) {
+        this.loadEvents();
+      } else {
+        this.selectedEvent = null;
+        this.icalVisible = false;
+        this.attributes = this.attributes.filter(a => !(a.customData && a.customData.type === "ical"));
+      }
+    },
+    // a click on an event: it opens in the panel (or a dialog), the one open closes it
+    async pickEvent(attr) {
+      const pending = toPending(attr.customData.a);
+      if (!pending) return;
+      const same = !!(this.selectedEvent && this.selectedEvent.key === pending.key);
+      if (this.isModalEditActive) {
+        if (this.usePanel && !(await this.leavePanel())) return;
+        this.modalCancel();
+      }
+      this.selectedEvent = same ? null : { ...pending, attr };
+    },
+    // «Afegeix registre»: its hours now
+    async addEvent(project) {
+      const e = this.selectedEvent;
+      if (!e || this.saving) return;
+      this.saving = true;
+      try {
+        await addEventEntry(service({ requiresAuth: true }), { event: e.event, project, user: this.user });
+        this.selectedEvent = null;
+        await this.getActivities();
+        window.dispatchEvent(new CustomEvent(HOURS_CLOCK_EVENT, { detail: { source: this } }));
+        this.$buefy.snackbar.open({ message: "Registre afegit", queue: false });
+      } catch (error) {
+        const data = error && error.response && error.response.data;
+        const reason = (data && data.error && data.error.message) || (error && error.message);
+        this.$buefy.toast.open({ message: reason ? `No s'ha pogut afegir: ${reason}` : "No s'ha pogut afegir", type: "is-danger", queue: false });
+      } finally {
+        this.saving = false;
+      }
+    },
+    // «Edita i afegeix»: the hours form, filled in from the event
+    editEvent(project) {
+      const e = this.selectedEvent;
+      if (!e) return;
+      this.selectedEvent = null;
+      this.showModalICal(e.attr, project || null);
+    },
     openAgendaEntry(entry) {
       if (entry.type === "festive") this.showModalFestive(entry.attr.customData.a);
-      else if (entry.type === "ical") this.showModalICal(entry.attr);
+      else if (entry.type === "ical") this.pickEvent(entry.attr);
       else this.showModal(entry.attr.customData.a);
     },
     // ---- month drag and drop (issues/492) ----
@@ -1668,26 +1775,27 @@ export default {
         return;
       }
       const user = this.users.find(u => u.id === this.user);
+      // shown again: the ones already in the month go first
+      this.attributes = this.attributes.filter(a => !(a.customData && a.customData.type === "ical"));
+      // hours of an event: an activity or, added without a project, a slot (issues/500)
+      const linked = [
+        ...(this.activities || []).map(a => ({ uid_ical: a.uid_ical, date: a.date })),
+        ...this.eventLogs.map(l => ({ uid_ical: l.uid_ical, date: l.date }))
+      ];
       this.icalEvents.forEach(event => {
         if (
           moment(event.start).isSameOrAfter(moment(this.date1)) &&
           moment(event.end).isSameOrBefore(moment(this.date2).endOf("day"))
         ) {
           // filter already used events
-          const attr = this.attributes.find(
-            a =>
-              a.customData &&
-              a.customData.type === "activity" &&
-              a.customData.a &&
-              a.customData.a.uid_ical === event.uid
-          );
-          if (!attr) {
+          const pending = toPending(event);
+          if (pending && !isTaken(event, pending.date, linked)) {
             // add to calendar
             this.attributes.push({
-              key: event.uid,
+              key: "ical-" + pending.key,
               customData: {
                 bg_project: "#17191E",
-                class: "tag tag-blink",
+                class: "tag tag-event",
                 project: event.summary,
                 username: user.username,
                 hours:
@@ -1696,7 +1804,7 @@ export default {
                 a: event,
                 pending: true
               },
-              dates: event.start
+              dates: pending.date
             });
           }
         }
@@ -2594,6 +2702,14 @@ export default {
 .tag-blink {
   animation: blink 5s infinite;
 }
+/* an event of the person's calendar, without hours yet (issues/500) */
+.custom-calendar .tag-event {
+  border: 1px dashed var(--a-fg-2, #555);
+  background: repeating-linear-gradient(45deg, var(--a-surface) 0 5px, var(--a-thead) 5px 10px) !important;
+  color: var(--a-fg-2) !important;
+  cursor: pointer;
+}
+.events-switch { margin: 0 .25rem; }
 .custom-calendar .vc-highlight {
   position: absolute;
   top: -2px;

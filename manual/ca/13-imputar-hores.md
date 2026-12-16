@@ -89,6 +89,25 @@ hores queden «Sense hora».
 Les hores entrades des d'un esdeveniment del calendari (Google o iCal) obren el formulari amb l'hora de
 l'esdeveniment, i en desar-les tenen el seu tram al registre de jornada.
 
+#### Els esdeveniments del calendari al costat de les hores
+
+Amb l'interruptor **Calendari** encès (el navegador se'n recorda), les vistes Mes, Setmana i Dia mostren els
+esdeveniments del calendari de la persona que encara no tenen hores: a Setmana i Dia, en una columna ratllada
+a la dreta de cada dia, a la seva hora (els de tot el dia, a la fila de dalt); a Mes, dins de cada dia.
+L'interruptor només surt si la persona té calendari (el seu iCal, o el Google de l'entitat).
+
+Fent clic en un esdeveniment, el panell mostra el títol, l'hora, el lloc i la descripció, i el **Projecte**
+que el títol anomena (la primera paraula, com a **Importa .ics**), que es pot canviar:
+
+- **Afegeix registre** apunta les hores en aquell moment, amb el seu tram al registre de jornada a l'hora de
+  l'esdeveniment. Sense projecte, queda com a temps fitxat sense projecte, lligat a l'esdeveniment: s'hi fa
+  clic i se li posa el projecte després.
+- **Edita i afegeix** obre el formulari **Hores** omplert amb l'esdeveniment, per canviar-hi el que calgui
+  abans de desar (també per als esdeveniments de tot el dia, que no tenen hora).
+
+L'esdeveniment desapareix de la columna quan ja té hores. El calendari es llegeix un mes de cop i es guarda
+uns minuts: el botó de fletxa al costat de l'interruptor el torna a llegir.
+
 ![Editar una entrada](img/13-imputar-hores/02-editar.png)
 
 ### 3. Les altres vistes

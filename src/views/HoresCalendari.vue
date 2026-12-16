@@ -33,6 +33,19 @@
           <button type="button" :class="{ 'is-on': weekDays === 5 }" @click="setWeekDays(5)">Dl–Dv</button>
           <button type="button" :class="{ 'is-on': weekDays === 7 }" @click="setWeekDays(7)">Tota la setmana</button>
         </div>
+        <!-- the person's calendar events beside the hours (issues/500) -->
+        <div v-if="canShowEvents" class="events-toggle">
+          <b-switch :model-value="showEvents" size="is-small" @update:model-value="toggleEvents">Calendari</b-switch>
+          <b-button
+            v-if="eventsOn"
+            size="is-small"
+            icon-left="refresh"
+            :loading="eventsLoading"
+            title="Torna a llegir el calendari"
+            aria-label="Torna a llegir el calendari"
+            @click="loadEvents(true)"
+          />
+        </div>
         <!-- as in Mes: a new slot, also without drawing it on the grid (issues/492) -->
         <b-button class="filter-end" type="is-primary" icon-left="plus" :disabled="!user" @click="addEntry">Afegeix hores</b-button>
       </form>
@@ -56,7 +69,7 @@
 
         <div class="hc-body">
           <div class="hc-scroll">
-            <div class="hc-grid" :class="{ 'has-focus': !!selected }" :style="{ minWidth: mode === 'dia' ? '0' : (weekDays * 120 + 64) + 'px', gridTemplateColumns: `64px repeat(${days.length}, minmax(0, 1fr))` }">
+            <div class="hc-grid" :class="{ 'has-focus': !!selected || !!selectedEvent, 'has-events': eventsOn }" :style="{ minWidth: mode === 'dia' ? '0' : (weekDays * 120 + 64) + 'px', gridTemplateColumns: `64px repeat(${days.length}, minmax(0, 1fr))` }">
               <!-- head: the day, its total and its holiday -->
               <div class="hc-corner" />
               <div v-for="d in days" :key="'h' + d.date" class="hc-head" :class="{ 'is-today': d.today, 'is-off': d.off }">
@@ -81,6 +94,17 @@
                   @keydown.enter.prevent="pickTray(a)"
                 >
                   <span>{{ a.label }}</span><b>{{ hoursLabel(a.hours) }} h</b>
+                </button>
+                <button
+                  v-for="e in d.allDayEvents"
+                  :key="'e' + e.key"
+                  type="button"
+                  class="hc-chip is-event"
+                  :class="{ 'is-selected': selectedEvent && selectedEvent.key === e.key }"
+                  :title="`${e.title}: esdeveniment del calendari de tot el dia`"
+                  @click="pickEvent(e)"
+                >
+                  <span>{{ e.title }}</span><b>tot el dia</b>
                 </button>
               </div>
               <!-- the time grid -->
@@ -113,6 +137,21 @@
                   <span class="hc-sub">{{ b.sub }}</span>
                   <span class="hc-handle is-bottom" aria-hidden="true" @pointerdown.stop="onBlockDown($event, b, 'bottom')" />
                 </button>
+                <button
+                  v-for="e in d.events"
+                  :key="'e' + e.key"
+                  type="button"
+                  class="hc-event"
+                  :class="{ 'is-selected': selectedEvent && selectedEvent.key === e.key, 'is-tiny': e.tiny }"
+                  :style="e.style"
+                  :aria-label="e.aria"
+                  :title="e.aria"
+                  @pointerdown.stop
+                  @click="pickEvent(e.pending)"
+                >
+                  <span class="hc-title">{{ e.title }}</span>
+                  <span v-if="!e.tiny" class="hc-sub">{{ e.sub }}</span>
+                </button>
                 <div v-if="d.counter" class="hc-block is-counter" :style="d.counter.style" :aria-label="d.counter.aria">
                   <span class="hc-title">{{ d.counter.title }}</span>
                   <span class="hc-sub">{{ d.counter.sub }}</span>
@@ -139,12 +178,24 @@
             @cancel="selected = null"
             @delete="deleteSelected"
           />
+          <calendar-event-panel
+            :panel="wide"
+            class="hc-panel"
+            :is-active="!!selectedEvent"
+            :pending="selectedEvent"
+            :projects="projects"
+            :saving="saving"
+            @add="addEvent"
+            @edit="editEvent"
+            @cancel="selectedEvent = null"
+          />
         </div>
         <p class="hc-help">
           Arrossega en un espai buit per crear una franja; arrossega una franja per moure-la d'hora o de dia, o estira-la per dalt o per baix.
           Les franges ratllades són temps fitxat sense projecte: per donar-ne una part a un projecte, fes-hi clic, tria el projecte i ajusta l'entrada i la sortida (la resta continua sense projecte),
           o arrossega-hi les hores «Sense hora». Amb Alt o Maj premuda, arrossegar a dins d'una franja ratllada en dibuixa una de nova.
           Cada franja amb projecte compta com les seves hores dedicades.
+          Amb «Calendari», a la dreta de cada dia hi ha els esdeveniments del teu calendari que encara no tenen hores: fes-hi clic i «Afegeix registre».
         </p>
       </template>
     </section>
@@ -173,9 +224,14 @@ import { formatNumber } from '@/helpers/format-number'
 import { parseHours } from '@/domain/hoursInput'
 import { confirmDiscard } from '@/helpers/confirmDiscard.js'
 import { entryTint } from '@/domain/entryColors.js'
+import CalendarEventPanel from '@/components/CalendarEventPanel.vue'
+import { hasCalendar, monthsOf, pendingEvents, readShowEvents, writeShowEvents, eventKey, eventDedicationType } from '@/domain/calendarEvents.js'
+import { fetchEvents, addEventEntry } from '@/service/calendarEvents.js'
 
 const WEEK_DAYS_KEY = 'hours-week-days'
 const PX_PER_HOUR = 48
+// the part of a day's column the calendar events take, at its right (issues/500)
+const EVENT_LANE = 40
 
 
 // wide enough for the panel next to the grid; else it is a dialog
@@ -192,7 +248,7 @@ const readWeekDays = () => {
 
 export default {
   name: 'HoresCalendari',
-  components: { TitleBar, HoursViewSwitch, LockedPerson, ModalBoxDedication },
+  components: { TitleBar, HoursViewSwitch, LockedPerson, ModalBoxDedication, CalendarEventPanel },
   props: {
     mode: { type: String, default: 'setmana' }
   },
@@ -219,7 +275,14 @@ export default {
       wide: wideScreen(),
       saving: false,
       loadSeq: 0,
-      pxPerHour: PX_PER_HOUR
+      pxPerHour: PX_PER_HOUR,
+      // the calendar events (issues/500)
+      entity: null,
+      showEvents: readShowEvents(),
+      events: [],
+      eventsLoading: false,
+      eventsSeq: 0,
+      selectedEvent: null
     }
   },
   computed: {
@@ -239,6 +302,24 @@ export default {
       if (this.mode === 'dia') return moment(this.anchor).format('dddd D MMMM YYYY')
       const first = moment(this.dates[0])
       return `Setmana ${first.isoWeek()} · ${first.format('D MMM')} – ${moment(this.dates[this.dates.length - 1]).format('D MMM YYYY')}`
+    },
+    person () {
+      return this.users.find(u => u.id === this.user) || null
+    },
+    canShowEvents () {
+      return hasCalendar(this.person, this.entity)
+    },
+    eventsOn () {
+      return this.showEvents && this.canShowEvents
+    },
+    // the events of the days shown that have no hours yet
+    pending () {
+      if (!this.eventsOn) return []
+      return pendingEvents(this.events, { dates: this.dates, activities: this.activities, logs: this.logs })
+    },
+    // the title of the event a slot without a project came from
+    eventTitles () {
+      return new Map(this.events.map(e => [eventKey(e), e.summary || '']))
     },
     filteredUsers () {
       const q = (this.userNameSearch || '').toLowerCase()
@@ -295,7 +376,7 @@ export default {
         if (drag && drag.moved && !drag.block && drag.current.date === date) {
           const label = drag.kind === 'place' ? drag.activity.label : `${minutesLabel(drag.current.start)} – ${minutesLabel(drag.current.end)}`
           ghost = { label, style: this.boxStyle(drag.current.start, drag.current.end, 0, 1) }
-        } else if (this.selected && this.selected.draft && this.selected.date === date) {
+        } else if (this.selected && this.selected.draft && this.selected.start !== null && this.selected.date === date) {
           // a new slot not saved yet: it is saved with «Desa» in the panel
           const start = this.selected.start
           const end = Math.max(this.selected.end, start + SNAP)
@@ -312,9 +393,12 @@ export default {
             aria: `Comptador en curs des de les ${minutesLabel(c.start)}`
           }
         }
+        const dayEvents = this.pending.filter(e => e.date === date)
         return {
           date,
           index,
+          events: layoutDay(dayEvents.filter(e => !e.allDay)).map(e => this.eventView(e)),
+          allDayEvents: dayEvents.filter(e => e.allDay),
           num: d.date(),
           name: d.format('dddd'),
           today: date === this.today,
@@ -370,15 +454,19 @@ export default {
       }
       const activity = b.activity ? this.activityById.get(b.activity.id) || b.activity : null
       const person = this.users.find(u => u.id === this.user)
+      const prefill = b.prefill || {}
+      const project = b.project || prefill.project || null
       return {
         ...(activity || {}),
         id: activity ? activity.id : 0,
         slotId: b.id || null,
         date: b.date,
-        hour_in: minutesLabel(b.start).padStart(5, '0'),
-        hour_out: b.open ? '' : minutesLabel(b.end).padStart(5, '0'),
-        project: b.project ? { id: b.project.id, name: b.project.name } : null,
-        description: activity ? activity.description || '' : '',
+        hour_in: b.start === null ? '' : minutesLabel(b.start).padStart(5, '0'),
+        hour_out: b.open || b.end === null ? '' : minutesLabel(b.end).padStart(5, '0'),
+        ...(prefill.hours ? { hours: prefill.hours } : {}),
+        ...(prefill.dedication_type ? { dedication_type: { id: prefill.dedication_type } } : {}),
+        project: project ? { id: project.id, name: project.name } : null,
+        description: activity ? activity.description || '' : prefill.description || '',
         users_permissions_user: person ? { id: person.id, username: person.username } : { id: this.user }
       }
     }
@@ -386,6 +474,8 @@ export default {
   watch: {
     user () {
       this.selected = null
+      this.selectedEvent = null
+      this.events = []
       this.load()
     },
     dates (a, b) {
@@ -393,6 +483,10 @@ export default {
     },
     mode () {
       this.selected = null
+    },
+    // one panel at a time: an entry or an event
+    selected (b) {
+      if (b) this.selectedEvent = null
     }
   },
   created () {
@@ -404,6 +498,7 @@ export default {
     window.addEventListener(HOURS_CLOCK_EVENT, this.clockChanged)
     window.addEventListener('resize', this.onWideChange)
     service({ requiresAuth: true, cached: true }).get('projects/basic?_limit=-1').then(r => { this.projects = r.data })
+    service({ requiresAuth: true, cached: true }).get('me').then(r => { this.entity = r.data }).catch(() => {})
     const r = await service({ requiresAuth: true, cached: true }).get('users')
     this.users = r.data.filter(u => !u.hidden)
     // the person picked on another view of Hores, else the one logged in
@@ -436,15 +531,31 @@ export default {
     top (minutes) {
       return ((minutes - this.range.start) / 60) * PX_PER_HOUR
     },
-    boxStyle (start, end, col, cols) {
+    // lane: 'hours', or 'events' (the right part of the day with «Calendari» on)
+    boxStyle (start, end, col, cols, lane = 'hours') {
       const top = this.top(start)
       // a 15-minute slot is 12 px: a taller minimum spilled over the next one
       const height = Math.max(((end - start) / 60) * PX_PER_HOUR - 1, 8)
+      const events = this.eventsOn ? EVENT_LANE : 0
+      const from = lane === 'events' ? 100 - events : 0
+      const width = lane === 'events' ? events : 100 - events
       return {
         top: top + 'px',
         height: height + 'px',
-        left: `calc(${(col / cols) * 100}% + 3px)`,
-        width: `calc(${100 / cols}% - 6px)`
+        left: `calc(${from + (col / cols) * width}% + ${lane === 'events' ? 1 : 3}px)`,
+        width: `calc(${width / cols}% - ${lane === 'events' ? 3 : 6}px)`
+      }
+    },
+    eventView (e) {
+      const time = `${minutesLabel(e.start)} – ${minutesLabel(e.end)}`
+      return {
+        key: e.key,
+        pending: e,
+        title: e.title,
+        sub: time,
+        tiny: e.end - e.start <= 30,
+        aria: `Esdeveniment del calendari: ${e.title}, ${time}`,
+        style: this.boxStyle(e.start, e.end, e.col || 0, e.cols || 1, 'events')
       }
     },
     blockView (b) {
@@ -453,7 +564,8 @@ export default {
       const short = b.end - b.start < 45
       const tiny = b.end - b.start <= 20
       const time = b.open ? `${minutesLabel(b.start)} – sense sortida` : `${minutesLabel(b.start)} – ${minutesLabel(b.end)}`
-      const desc = activity && activity.description ? ` · ${activity.description}` : ''
+      const fromEvent = !project && b.log && b.log.uid_ical ? this.eventTitles.get(b.log.uid_ical) : ''
+      const desc = activity && activity.description ? ` · ${activity.description}` : fromEvent ? ` · ${fromEvent}` : ''
       return {
         ...b,
         key: b.id,
@@ -494,6 +606,7 @@ export default {
       )
       this.counter = counters.data && counters.data.length ? counters.data[0] : null
       this.now = moment()
+      this.loadEvents()
       if (this.selected && this.selected.tray) {
         if (!this.trayEntry) this.selected = null
       } else if (this.selected) {
@@ -501,6 +614,82 @@ export default {
         if (b) this.select(b)
         else this.selected = null
       }
+    },
+    // the events of the months shown (issues/500); kept a few minutes, fresh:
+    // read the calendar again
+    async loadEvents (fresh = false) {
+      if (!this.eventsOn || !this.user) return
+      const seq = ++this.eventsSeq
+      const { from, to } = monthsOf(this.dates)
+      this.eventsLoading = true
+      try {
+        const events = await fetchEvents(service({ requiresAuth: true }), { user: this.user, from, to, fresh })
+        if (seq === this.eventsSeq) this.events = events
+      } catch (error) {
+        if (seq === this.eventsSeq) {
+          this.events = []
+          this.$buefy.toast.open({ message: "No s'ha pogut llegir el calendari", type: 'is-danger', queue: false })
+        }
+      } finally {
+        if (seq === this.eventsSeq) this.eventsLoading = false
+      }
+    },
+    toggleEvents (on) {
+      this.showEvents = !!on
+      writeShowEvents(this.showEvents)
+      if (!this.showEvents) this.selectedEvent = null
+      else this.loadEvents()
+    },
+    // a click on an event: it opens in the panel, the one open closes it
+    async pickEvent (e) {
+      const same = !!(this.selectedEvent && this.selectedEvent.key === e.key)
+      if (this.selected && !(await this.leavePanel())) return
+      this.selected = null
+      this.selectedEvent = same ? null : e
+    },
+    // «Afegeix registre»: its hours now; the new slot opens in the panel
+    async addEvent (project) {
+      const e = this.selectedEvent
+      if (!e) return
+      this.saving = true
+      try {
+        const api = service({ requiresAuth: true })
+        const r = await addEventEntry(api, { event: e.event, project, user: this.user })
+        this.selectedEvent = null
+        await this.load()
+        await this.tidy([e.date], [r.id])
+        const saved = this.allBlocks.find(x => x.id === r.id)
+        if (saved) this.select(saved)
+        this.notifyClock()
+        this.$buefy.snackbar.open({ message: 'Registre afegit', queue: false })
+      } catch (error) {
+        this.failed(error)
+      } finally {
+        this.saving = false
+      }
+    },
+    // «Edita i afegeix»: the hours form, filled in from the event
+    editEvent (project) {
+      const e = this.selectedEvent
+      if (!e) return
+      this.selectedEvent = null
+      this.select({
+        id: null,
+        draft: true,
+        date: e.date,
+        start: e.allDay ? null : e.start,
+        end: e.allDay ? null : e.end,
+        open: false,
+        project: null,
+        activity: null,
+        prefill: {
+          project,
+          description: e.title,
+          hours: e.allDay ? null : e.hours,
+          dedication_type: eventDedicationType(e.title, project),
+          uid_ical: e.key
+        }
+      })
     },
     move (step) {
       this.anchor = moment(this.anchor).add(step, this.mode === 'dia' ? 'day' : 'week').format('YYYY-MM-DD')
@@ -683,8 +872,9 @@ export default {
       const api = service({ requiresAuth: true })
       let changed = false
       for (const date of [...new Set(dates)]) {
+        // a slot added from a calendar event stays itself (issues/500)
         const free = this.allBlocks
-          .filter(b => b.date === date && !b.project && !b.open)
+          .filter(b => b.date === date && !b.project && !b.open && !(b.log && b.log.uid_ical))
           .map(b => ({ id: b.id, start: b.start, end: b.end }))
         const plan = await mergeFreeSlots(api, free, { date, touched })
         if (plan.updates.length || plan.deletes.length) changed = true
@@ -761,7 +951,10 @@ export default {
           description: form.description || '',
           dedication_type: form.dedication_type,
           activity_type: form.activity_type,
-          task: form.task
+          task: form.task,
+          // hours of a calendar event: from «Edita i afegeix», or a slot added
+          // without a project that gets one (issues/500)
+          uid_ical: (b.prefill && b.prefill.uid_ical) || (b.log && b.log.uid_ical) || undefined
         })
         if (r.id && form.project && r.end !== null) {
           await this.carve(api, { date, start, end: r.end, id: r.id })
@@ -932,5 +1125,25 @@ export default {
 .hc-now { position: absolute; left: 0; right: 0; height: 2px; background: #C2410C; pointer-events: none; z-index: 5; }
 
 .hc-panel { flex: 0 0 21rem; max-width: 100%; }
+.events-toggle { display: inline-flex; align-items: center; gap: .5rem; }
+/* the calendar events: a lane at the right of the day (issues/500) */
+.hc-grid.has-events .hc-col {
+  background-image:
+    linear-gradient(to bottom, var(--a-line-soft) 1px, transparent 1px),
+    linear-gradient(to right, transparent calc(60% - 1px), var(--a-line-soft) calc(60% - 1px), var(--a-line-soft) 60%, transparent 60%);
+}
+.hc-event {
+  position: absolute; box-sizing: border-box; overflow: hidden;
+  display: flex; flex-direction: column; align-items: flex-start; padding: 2px 5px;
+  border: 1px dashed var(--a-fg-2, #555); border-radius: 6px;
+  background: repeating-linear-gradient(45deg, var(--a-surface) 0 5px, var(--a-thead) 5px 10px);
+  color: var(--a-fg-2); font: inherit; text-align: left; cursor: pointer; z-index: 1;
+}
+.hc-event:hover { border-style: solid; color: var(--a-fg); }
+.hc-event.is-selected { border: 2px solid var(--a-fg); color: var(--a-fg); z-index: 2; }
+.hc-event.is-tiny { padding: 0 4px; justify-content: center; }
+.hc-event.is-tiny .hc-title { font-size: .6875rem; line-height: 1; }
+.hc-chip.is-event { cursor: pointer; border: 1px dashed var(--a-fg-2, #555); background: var(--a-surface); color: var(--a-fg-2); }
+.hc-grid.has-focus .hc-event:not(.is-selected) { opacity: .35; }
 .hc-help { margin-top: .75rem; font-size: .8125rem; color: var(--a-muted); }
 </style>
