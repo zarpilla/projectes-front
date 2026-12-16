@@ -288,10 +288,10 @@ const menu = [
   "Altres",
   [
     {
+      // for everybody: the page shows only the entries for her permissions
       to: "/novetats",
       icon: "math-log",
       label: "Registre de canvis",
-      permission: "projects",
       badge: "changelog"
     },
     {
