@@ -1,11 +1,15 @@
 // Every changelog entry says which modules it touches, so the Registre de
 // canvis can be filtered by module.
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
 import { CHANGELOG, CHANGELOG_MODULES, changelogItemVisible, visibleChangelog } from '@/service/changelog'
 import { mount } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import Buefy from 'buefy'
 import ChangeLog from '@/views/ChangeLog.vue'
+
+// ChangeLog marks the news as seen (the menu dot)
+beforeEach(() => setActivePinia(createPinia()))
 
 describe('changelog modules', () => {
   it('every item has at least one known module', () => {

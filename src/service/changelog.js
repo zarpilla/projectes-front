@@ -54,6 +54,16 @@ export const visibleChangelog = (permissions, changelog = CHANGELOG) =>
 
 export const CHANGELOG = [
 {
+  date: "2026.12.16",
+  items: [
+    {
+      type: "Millores",
+      modules: ["Plataforma"],
+      text: ["Al menú, els grups «Informes» i «Altres» recorden si els has plegat o desplegat (de primer, desplegats). Un punt vermell a «Registre de canvis» avisa que hi ha canvis nous que et toquen, i marxa quan obres les ", { to: "/novetats", label: "Novetats" }, ". Si el grup està plegat, el punt surt al costat del seu nom."]
+    }
+  ]
+},
+{
   date: "2026.12.15",
   items: [
     {

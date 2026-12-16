@@ -74,6 +74,7 @@ import { canOpenPath, storedPermissions } from "@/domain/routeAccess";
 import TitleBar from "@/components/TitleBar.vue";
 import { CHANGELOG_MODULES, changelogDate, visibleChangelog } from "@/service/changelog";
 import { openTickets, ticketsErrorMessage } from "@/service/tickets";
+import { useChangelogNews } from "@/stores/changelogNews";
 
 const textOf = item =>
   typeof item.text === "string"
@@ -93,6 +94,10 @@ export default {
       year: null,
       limit: 10
     };
+  },
+  mounted() {
+    // she has seen the news: the red dot of the menu goes away
+    useChangelogNews().markSeen();
   },
   computed: {
     allItems() {

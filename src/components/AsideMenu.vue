@@ -20,7 +20,15 @@
               :aria-expanded="isGroupOpen(index) ? 'true' : 'false'"
               @click="toggleGroup(menuGroup)"
             >
-              <span>{{ menuGroup }} · {{ groupSize(index) }}</span>
+              <span class="menu-group-name">
+                {{ menuGroup }} · {{ groupSize(index) }}
+                <!-- folded: the dot of an entry inside (news, tasks...) shows here -->
+                <span
+                  v-if="!isGroupOpen(index) && foldedMark(index)"
+                  class="menu-group-mark"
+                  :title="foldedMark(index).title"
+                ><span class="is-sr-only">{{ foldedMark(index).title }}</span></span>
+              </span>
               <b-icon :icon="isGroupOpen(index) ? 'chevron-up' : 'chevron-down'" custom-size="default" />
             </button>
             <!-- the Inici entry has no group label -->
@@ -67,9 +75,22 @@ import service from "@/service/index";
 import getConfig from "@/config";
 import { logosForDisplay } from "@/domain/logos";
 import { openTickets, ticketsErrorMessage } from "@/service/tickets";
+import { groupMark } from "@/domain/menuMarks";
+import { useChangelogNews } from "@/stores/changelogNews";
 
-// Long groups start folded; they open by themselves when the current page is in them
+// Long groups the user can fold; open until she folds them, and remembered
+// in this browser
 const COLLAPSIBLE_GROUPS = ['Informes', 'Altres']
+export const MENU_GROUPS_KEY = 'asideMenuGroups'
+
+const readOpenGroups = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(MENU_GROUPS_KEY))
+    return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}
+  } catch {
+    return {}
+  }
+}
 
 export default {
   name: 'AsideMenu',
@@ -101,12 +122,14 @@ export default {
     return {
       logos: [],
       isCollapsed: false,
-      openGroups: {}
+      openGroups: readOpenGroups()
     }
   },
   created() {
     this.fetchLogos();
     this.loadCollapsedState();
+    // the permissions that choose the news are known only once logged in
+    useChangelogNews().refresh();
   },
   beforeUnmount() {
     document.documentElement.classList.remove('has-aside-collapsed');
@@ -123,15 +146,19 @@ export default {
       return this.groupItems(labelIndex).length
     },
     isGroupOpen (labelIndex) {
-      const label = this.menu[labelIndex]
-      if (this.openGroups[label] !== undefined) {
-        return this.openGroups[label]
-      }
-      return this.groupItems(labelIndex).some(item => item.to && item.to === this.$route.path)
+      return this.openGroups[this.menu[labelIndex]] !== false
+    },
+    foldedMark (labelIndex) {
+      return groupMark(this.groupItems(labelIndex))
     },
     toggleGroup (label) {
       const labelIndex = this.menu.indexOf(label)
       this.openGroups = { ...this.openGroups, [label]: !this.isGroupOpen(labelIndex) }
+      try {
+        localStorage.setItem(MENU_GROUPS_KEY, JSON.stringify(this.openGroups))
+      } catch {
+        // private mode: forgotten on reload
+      }
     },
     async menuClick (item) {
       if (item.action === 'tickets') {
@@ -263,6 +290,17 @@ aside.aside .menu-group-toggle {
   cursor: pointer;
   height: 2.25rem;
   border-radius: 8px;
+}
+aside.aside .menu-group-name {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+}
+aside.aside .menu-group-mark {
+  width: .5rem;
+  height: .5rem;
+  border-radius: 50%;
+  background: var(--a-neg);
 }
 aside.aside .menu-group-toggle:hover {
   background: var(--a-chip);

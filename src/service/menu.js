@@ -291,7 +291,8 @@ const menu = [
       to: "/novetats",
       icon: "math-log",
       label: "Registre de canvis",
-      permission: "projects"
+      permission: "projects",
+      badge: "changelog"
     },
     {
       to: "/importar-exportar",

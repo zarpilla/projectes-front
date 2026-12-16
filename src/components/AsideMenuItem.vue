@@ -11,14 +11,14 @@
       <b-icon
         v-if="item.icon"
         :icon="item.icon"
-        :class="{ 'has-update-mark': item.updateMark || (isCollapsed && badge), 'is-late-mark': isCollapsed && badge && badge.late }"
+        :class="{ 'has-update-mark': item.updateMark || iconMark, 'is-late-mark': iconMark && badge.late }"
         custom-size="default"
       />
       <span v-if="item.label" :class="{ 'menu-item-label': !!item.icon }">{{
         item.label
       }}</span>
       <span
-        v-if="badge && !isCollapsed"
+        v-if="badge && badge.count && !isCollapsed"
         class="menu-badge"
         :class="{ 'is-late': badge.late }"
         :title="badge.title"
@@ -43,8 +43,7 @@
 
 <script>
 import { isAdminTablePath, isOfficeTablePath } from '@/service/adminTables'
-import { useTaskAlerts } from '@/stores/taskAlerts'
-import { usePointRequestAlerts } from '@/stores/pointRequestAlerts'
+import { menuItemMark } from '@/domain/menuMarks'
 import { useHomePins } from '@/stores/homePins'
 import { HOME_PATH } from '@/domain/home'
 import { isRoutesScreenPath } from '@/components/RoutesTabs.vue'
@@ -90,16 +89,13 @@ export default {
     },
     // a count next to the label (the Tasques entry: overdue and new tasks;
     // «Poblacions i rutes»: the delivery point requests to decide, issues/490)
+    // or only a dot («Registre de canvis»: news for her)
     badge () {
-      if (this.item.badge === 'pointRequests') {
-        const requests = usePointRequestAlerts()
-        if (!requests.count) return null
-        return { count: requests.count, late: true, title: requests.title }
-      }
-      if (this.item.badge !== 'tasks') return null
-      const alerts = useTaskAlerts()
-      if (!alerts.count) return null
-      return { count: alerts.count, late: alerts.overdue > 0, title: alerts.title }
+      return menuItemMark(this.item)
+    },
+    // on the collapsed rail the count becomes a dot on the icon
+    iconMark () {
+      return !!this.badge && (this.isCollapsed || !this.badge.count)
     },
     componentIs () {
       return this.item.to ? 'router-link' : 'a'
