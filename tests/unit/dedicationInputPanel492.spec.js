@@ -129,6 +129,60 @@ describe('the entry open in the panel stands out (issues/492)', () => {
   })
 })
 
+// 2026-12-16: a second click on the entry open in the panel closes it; changes
+// not saved are asked about before another click drops them
+describe('clicks while the panel shows hours (issues/492)', () => {
+  const other = { ...entry, id: 8, description: 'y' }
+  const openWith = async (dirty) => {
+    screen(1440)
+    const w = await mountInput()
+    await w.vm.showModal({ ...entry })
+    await flushPromises()
+    w.vm.$refs.entryPanel.isDirty = () => dirty
+    return w
+  }
+  const answer = (w, yes) => vi.spyOn(w.vm.$buefy.dialog, 'confirm').mockImplementation(o => (yes ? o.onConfirm() : o.onCancel()))
+
+  it('the same entry again: the panel closes', async () => {
+    const w = await openWith(false)
+    await w.vm.showModal({ ...entry })
+    expect(w.vm.isModalEditActive).toBe(false)
+  })
+
+  it('another entry: the panel shows it', async () => {
+    const w = await openWith(false)
+    await w.vm.showModal({ ...other })
+    expect(w.vm.isModalEditActive).toBe(true)
+    expect(w.vm.dedicationObject.id).toBe(8)
+  })
+
+  it('with changes, «Continua editant» keeps the entry open as it was', async () => {
+    const w = await openWith(true)
+    const confirm = answer(w, false)
+    await w.vm.showModal({ ...other })
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ confirmText: 'Descarta els canvis', cancelText: 'Continua editant' }))
+    expect(w.vm.dedicationObject.id).toBe(7)
+    await w.vm.showModal({ ...entry })
+    expect(w.vm.isModalEditActive).toBe(true)
+  })
+
+  it('with changes, «Descarta els canvis» goes on: closes, or shows the other one', async () => {
+    const w = await openWith(true)
+    answer(w, true)
+    await w.vm.showModal({ ...other })
+    expect(w.vm.dedicationObject.id).toBe(8)
+    await w.vm.showModal({ ...other })
+    expect(w.vm.isModalEditActive).toBe(false)
+  })
+
+  it('no question without changes', async () => {
+    const w = await openWith(false)
+    const confirm = answer(w, true)
+    await w.vm.showModal({ ...other })
+    expect(confirm).not.toHaveBeenCalled()
+  })
+})
+
 describe('a drop the API refuses (issues/492)', () => {
   it('shows the error and not «Hores mogudes»', async () => {
     screen(1440)

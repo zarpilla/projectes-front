@@ -78,7 +78,7 @@
                   :style="a.style"
                   :title="`${a.label}: clica per veure-ho, o arrossega-ho a l'hora en què ho vas fer`"
                   @pointerdown="onTrayDown($event, a)"
-                  @keydown.enter.prevent="selectTray(a)"
+                  @keydown.enter.prevent="pickTray(a)"
                 >
                   <span>{{ a.label }}</span><b>{{ hoursLabel(a.hours) }} h</b>
                 </button>
@@ -106,7 +106,7 @@
                   :aria-label="b.aria"
                   @pointerdown.stop="onBlockDown($event, b, 'move')"
                   @click="tapped(b)"
-                  @keydown.enter.prevent="select(b)"
+                  @keydown.enter.prevent="pick(b)"
                 >
                   <span class="hc-handle is-top" aria-hidden="true" @pointerdown.stop="onBlockDown($event, b, 'top')" />
                   <span class="hc-title">{{ b.title }}</span>
@@ -171,6 +171,7 @@ import {
 import { saveSlot, saveEntry, deleteSlot, placeActivity, carveFreeSlots, mergeFreeSlots, createFreeSlots } from '@/service/workdaySlots.js'
 import { formatNumber } from '@/helpers/format-number'
 import { parseHours } from '@/domain/hoursInput'
+import { confirmDiscard } from '@/helpers/confirmDiscard.js'
 import { entryTint } from '@/domain/entryColors.js'
 
 const WEEK_DAYS_KEY = 'hours-week-days'
@@ -601,8 +602,8 @@ export default {
       if (!d) return
       if (!d.moved) {
         this.drag = null
-        if (d.kind === 'place') this.selectTray(d.activity)
-        else if (d.block || d.free) this.select(d.block || d.free)
+        if (d.kind === 'place') await this.pickTray(d.activity)
+        else if (d.block || d.free) await this.pick(d.block || d.free)
         return
       }
       try {
@@ -648,7 +649,8 @@ export default {
     },
 
     // a new slot in the panel, saved only with «Desa»; closing it drops it
-    openDraft ({ date, start, end }) {
+    async openDraft ({ date, start, end }) {
+      if (this.selected && !(await this.leavePanel())) return
       this.select({ id: null, draft: true, date, start, end, open: false, project: null, activity: null })
       this.$nextTick(() => {
         const input = this.$refs.panel && this.$refs.panel.$refs.projectInput
@@ -665,7 +667,7 @@ export default {
     tapped (b) {
       if (!this.touchTap) return
       this.touchTap = false
-      this.select(b)
+      this.pick(b)
     },
     // the clocked time without a project of that day gives way to a slot
     carve (api, { date, start, end, id }) {
@@ -702,6 +704,22 @@ export default {
     // ---- the panel ----
     select (b) {
       this.selected = b
+    },
+    // a click on a slot (or hours «Sense hora»): opens it in the panel; the one
+    // open already closes it. Changes not saved are asked about first (issues/492)
+    async pick (b) {
+      const same = !!(this.selected && b && this.selected.id === b.id)
+      if (this.selected && !(await this.leavePanel())) return
+      this.selected = same ? null : b
+    },
+    pickTray (a) {
+      return this.pick({ tray: true, id: `tray-${a.id}`, activityId: a.id, date: a.date })
+    },
+    // true when the panel can be left: no changes, or they are dropped
+    async leavePanel () {
+      const panel = this.$refs.panel
+      if (!panel || !panel.isDirty || !panel.isDirty()) return true
+      return confirmDiscard(this.$buefy)
     },
     // hours without a time (the tray): a click shows them in the panel, as in Mes
     selectTray (a) {

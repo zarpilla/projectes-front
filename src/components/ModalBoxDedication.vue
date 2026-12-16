@@ -329,7 +329,9 @@ export default {
       counterDisplayTime: "",
       counterDisplayStartTime: "",
       counterDisplayTimeInHours: "",
-      counterInterval: 0
+      counterInterval: 0,
+      // the form as it was opened, to tell changes not saved (isDirty)
+      snapshot: null
     };
   },
   computed: {
@@ -454,6 +456,8 @@ export default {
   },
   methods: {
     show() {
+      this.snapshot = null;
+      let loading = Promise.resolve();
       this.isLoading1 = true;
       this.isLoading2 = true;
 
@@ -498,7 +502,7 @@ export default {
           : "";
 
         this.form.counter = null;
-        this.projectChanged();
+        loading = this.projectChanged();
       } else {
         this.form.description = null;
         this.form.date = moment().toDate();
@@ -558,6 +562,34 @@ export default {
       if (this.counter) {
         this.doCounter();
       }
+      // once the project's defaults and the hours of the times are in
+      Promise.resolve(loading)
+        .catch(() => {})
+        .then(() => this.$nextTick())
+        .then(() => {
+          this.snapshot = this.formKey();
+        });
+    },
+    // what the form would save, the same however it was typed («1,5» = «1:30»)
+    formKey() {
+      const f = this.form;
+      const hours = parseHours(f.hours);
+      return JSON.stringify([
+        f.date ? moment(f.date).format("YYYY-MM-DD") : null,
+        Number.isNaN(hours) ? String(f.hours) : hours,
+        f.hour_in || "",
+        f.hour_out || "",
+        f.project || null,
+        f.users_permissions_user || null,
+        f.description || "",
+        f.dedication_type || null,
+        f.activity_type || null,
+        f.task || null
+      ]);
+    },
+    // changes not saved since it was opened (issues/492)
+    isDirty() {
+      return this.snapshot !== null && this.formKey() !== this.snapshot;
     },
     doCounter() {
       this.counterInterval = setInterval(() => {

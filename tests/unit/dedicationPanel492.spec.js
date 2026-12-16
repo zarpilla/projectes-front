@@ -204,3 +204,34 @@ describe('Enter saves the form (issues/492)', () => {
   })
 })
 
+// 2026-12-16: the views ask before a click drops changes not saved
+describe('changes not saved (issues/492)', () => {
+  const entry = { id: 9, date: '2026-12-15', hours: 1.5, project: { id: 3, name: 'Web' }, users_permissions_user: { id: 5, username: 'Anna' } }
+
+  it('none right after opening, one after a change, none once it is undone', async () => {
+    const w = await mountPanel({ dedicationObject: entry })
+    await flushPromises()
+    expect(w.vm.isDirty()).toBe(false)
+    w.vm.form.description = 'Disseny'
+    expect(w.vm.isDirty()).toBe(true)
+    w.vm.form.description = null
+    expect(w.vm.isDirty()).toBe(false)
+  })
+
+  it('the same hours typed another way are no change', async () => {
+    const w = await mountPanel({ dedicationObject: entry })
+    await flushPromises()
+    w.vm.form.hours = '1:30'
+    expect(w.vm.isDirty()).toBe(false)
+    w.vm.form.hours = '2'
+    expect(w.vm.isDirty()).toBe(true)
+  })
+
+  it('an entry typed is a change', async () => {
+    const w = await mountPanel({ dedicationObject: entry })
+    await flushPromises()
+    await w.find('input[aria-label="Entrada"]').setValue('09:00')
+    expect(w.vm.isDirty()).toBe(true)
+  })
+})
+

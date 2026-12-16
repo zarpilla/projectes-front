@@ -271,4 +271,46 @@ describe('Hores, week view, with the pointer (issues/492)', () => {
       expect(logs.some(l => l.activity && l.activity.id === 11)).toBe(true)
     })
   })
+
+  // 2026-12-16: a second click on the slot open in the panel closes it;
+  // changes not saved are asked about before another click drops them
+  describe('clicks while the panel shows a slot', () => {
+    const click = async (w, b) => {
+      w.vm.onBlockDown(down, b, 'move')
+      await w.vm.onUp()
+      await flushPromises()
+    }
+    const answer = (w, yes) => vi.spyOn(w.vm.$buefy.dialog, 'confirm').mockImplementation(o => (yes ? o.onConfirm() : o.onCancel()))
+
+    it('the same slot again: the panel closes', async () => {
+      const w = await open()
+      await click(w, block(w, 2))
+      expect(w.vm.selected.id).toBe(2)
+      await click(w, block(w, 2))
+      expect(w.vm.selected).toBe(null)
+    })
+
+    it('with changes, «Continua editant» keeps it; «Descarta els canvis» shows the other', async () => {
+      const w = await open()
+      await click(w, block(w, 2))
+      w.vm.$refs.panel.isDirty = () => true
+      answer(w, false)
+      await click(w, block(w, 1))
+      expect(w.vm.selected.id).toBe(2)
+      w.vm.$buefy.dialog.confirm.mockRestore()
+      answer(w, true)
+      await click(w, block(w, 1))
+      expect(w.vm.selected.id).toBe(1)
+    })
+
+    it('«Afegeix hores» asks too before dropping the changes', async () => {
+      const w = await open()
+      await click(w, block(w, 2))
+      w.vm.$refs.panel.isDirty = () => true
+      answer(w, false)
+      await w.vm.addEntry()
+      expect(w.vm.selected.id).toBe(2)
+    })
+  })
 })
+

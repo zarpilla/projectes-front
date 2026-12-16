@@ -373,6 +373,7 @@
     </div>
     </div>
     <modal-box-dedication
+      ref="entryPanel"
       panel
       class="hours-panel"
       :is-active="isModalEditActive && usePanel"
@@ -417,6 +418,7 @@ import { dedicatedHoursFields } from "@/domain/hoursExport.js";
 import { dropAction, copyActivityPayload, HOURS_CLOCK_EVENT, eventSlot, minutesToTime, timeToMinutes } from "@/domain/hoursCalendar.js";
 import { entryColor as entryColorOf, entryTint } from "@/domain/entryColors.js";
 import { slotForEvent, saveEntry, carveDay } from "@/service/workdaySlots.js";
+import { confirmDiscard } from "@/helpers/confirmDiscard.js";
 
 // wide enough for the entry panel next to the calendar (issues/492)
 const wideScreen = () =>
@@ -968,6 +970,18 @@ export default {
       return chartConfig.chartDataColors[n];
     },
     async showModal(activity) {
+      // the side panel already shows hours: a click on the same entry closes
+      // it, on another one replaces it; changes not saved are asked about
+      // first (issues/492)
+      if (this.usePanel && this.isModalEditActive) {
+        const open = this.dedicationObject;
+        const same = !!(activity && activity.id && open && open.id === activity.id);
+        if (!(await this.leavePanel())) return;
+        if (same) {
+          this.modalCancel();
+          return;
+        }
+      }
 
       this.counterClicked = false;
       if (activity) {
@@ -1230,6 +1244,12 @@ export default {
     modalCancel() {
       this.counterClicked = false;
       this.isModalEditActive = false;
+    },
+    // true when the panel can be left: no changes, or they are dropped
+    async leavePanel() {
+      const panel = this.$refs.entryPanel;
+      if (!panel || !panel.isDirty || !panel.isDirty()) return true;
+      return confirmDiscard(this.$buefy);
     },
     // the panel closes itself when the dialog takes over (an old counter): only
     // its own close button or Cancel·la closes the entry
