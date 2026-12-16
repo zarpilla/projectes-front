@@ -68,7 +68,7 @@
         </div>
 
         <div class="hc-body">
-          <div class="hc-scroll">
+          <div ref="scroller" class="hc-scroll">
             <div class="hc-grid" :class="{ 'has-focus': !!selected || !!selectedEvent, 'has-events': eventsOn }" :style="{ minWidth: mode === 'dia' ? '0' : (weekDays * 120 + 64) + 'px', gridTemplateColumns: `64px repeat(${days.length}, minmax(0, 1fr))` }">
               <!-- head: the day, its total and its holiday -->
               <div class="hc-corner" />
@@ -257,6 +257,7 @@ export default {
       canPickPerson: canPickPerson(storedPermissions()),
       users: [],
       userNameSearch: '',
+      scrolledFor: null,
       user: null,
       // ?data=2026-07-20 opens that week / day (links, manual captures)
       anchor: moment(this.$route && this.$route.query.data, 'YYYY-MM-DD', true).isValid()
@@ -328,9 +329,15 @@ export default {
     allBlocks () {
       return slotBlocks(this.logs, { today: this.today, nowMinutes: this.nowMinutes })
     },
+    // the whole day, scrolled to the first hour with something (issues/492)
     range () {
+      return { start: 0, end: 24 * 60 }
+    },
+    // from 7:00, or earlier when something starts earlier
+    focusStart () {
       const extra = this.counterBlock ? [this.counterBlock] : []
-      return gridRange([...this.allBlocks, ...extra])
+      const events = this.eventsOn ? this.pending.filter(e => !e.allDay && this.dates.includes(e.date)) : []
+      return gridRange([...this.allBlocks, ...extra, ...events]).start
     },
     gridHeight () {
       return ((this.range.end - this.range.start) / 60) * PX_PER_HOUR
@@ -607,6 +614,7 @@ export default {
       this.counter = counters.data && counters.data.length ? counters.data[0] : null
       this.now = moment()
       this.loadEvents()
+      this.scrollToFocus()
       if (this.selected && this.selected.tray) {
         if (!this.trayEntry) this.selected = null
       } else if (this.selected) {
@@ -614,6 +622,17 @@ export default {
         if (b) this.select(b)
         else this.selected = null
       }
+    },
+    // once per period and person: later loads (a save) keep the scroll
+    scrollToFocus () {
+      const key = `${this.user}|${this.dates.join(',')}`
+      if (this.scrolledFor === key) return
+      this.scrolledFor = key
+      this.$nextTick(() => {
+        const el = this.$refs.scroller
+        // a quarter of an hour above, so the hour's label shows whole
+        if (el) el.scrollTop = Math.max(0, this.top(this.focusStart) - PX_PER_HOUR / 4)
+      })
     },
     // the events of the months shown (issues/500); kept a few minutes, fresh:
     // read the calendar again
@@ -1045,10 +1064,16 @@ export default {
 .hc-warn { padding: .25rem .625rem; border-radius: 8px; background: var(--a-warn-bg); color: var(--a-warn-fg); font-weight: 600; font-size: .875rem; }
 
 .hc-body { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+/* the whole day scrolls under the day names and «Sense hora» (issues/492) */
 .hc-scroll {
-  flex: 999 1 36rem; min-width: 0; overflow-x: auto;
+  --hc-head-h: 3.5rem;
+  flex: 999 1 36rem; min-width: 0; overflow: auto;
+  max-height: max(24rem, calc(100vh - 15rem));
   background: var(--a-surface); border: 1px solid var(--a-line); border-radius: 12px;
 }
+.hc-head, .hc-corner:not(.hc-tray-label) { position: sticky; top: 0; z-index: 6; height: var(--hc-head-h); box-sizing: border-box; background: var(--a-surface); }
+.hc-tray, .hc-tray-label { position: sticky; top: var(--hc-head-h); z-index: 6; }
+.hc-tray-label { background: var(--a-surface); border-bottom: 1px solid var(--a-line); }
 .hc-grid { display: grid; }
 .hc-corner { border-bottom: 1px solid var(--a-line); }
 .hc-head {

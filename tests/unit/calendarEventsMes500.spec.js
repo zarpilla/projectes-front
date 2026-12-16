@@ -58,6 +58,14 @@ beforeEach(() => {
   get.mockClear(); post.mockClear()
 })
 
+describe('Hores, Mes, today (issues/492)', () => {
+  it('marks today with the accent, like Setmana and Dia, not in red', async () => {
+    const w = await mountInput()
+    const today = w.vm.attributes.find(a => a.key === 'today')
+    expect(today.highlight).toEqual(expect.objectContaining({ class: 'is-today-mark', fillMode: 'solid' }))
+  })
+})
+
 describe('Hores, Mes, with «Calendari» on (issues/500)', () => {
   it('shows only the events without hours (an activity or a slot linked to them)', async () => {
     const w = await mountInput()

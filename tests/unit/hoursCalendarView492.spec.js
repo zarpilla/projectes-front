@@ -129,6 +129,36 @@ describe('Hores, week view (issues/492)', () => {
   })
 })
 
+describe('Hores, the whole day (issues/492)', () => {
+  const scroller = w => w.find('.hc-scroll').element
+
+  it('draws 0:00 to 24:00 and opens at 7:00, then keeps the scroll on a reload', async () => {
+    const w = await open()
+    const marks = w.findAll('.hc-gutter span').map(s => s.text())
+    expect(marks[0]).toBe('0:00')
+    expect(marks[marks.length - 1]).toBe('23:00')
+    expect(w.find('.hc-col').attributes('style')).toContain(`height: ${24 * 48}px`)
+    await flushPromises()
+    expect(scroller(w).scrollTop).toBe(7 * 48 - 12)
+    // a save loads again: the scroll the person chose stays
+    scroller(w).scrollTop = 100
+    await w.vm.load()
+    await flushPromises()
+    expect(scroller(w).scrollTop).toBe(100)
+  })
+
+  it('opens earlier when a slot starts earlier', async () => {
+    LOGS.push({ id: 3, date: '2026-07-22', hour_in: '05:30:00.000', hour_out: '06:00:00.000', activity: null })
+    try {
+      const w = await open()
+      await flushPromises()
+      expect(scroller(w).scrollTop).toBe(5 * 48 - 12)
+    } finally {
+      LOGS.pop()
+    }
+  })
+})
+
 describe('the hours view switch (issues/492)', () => {
   it('remembers the view shown, for «Hores» in the menu', () => {
     mount(HoursViewSwitch, {

@@ -866,7 +866,8 @@ export default {
           });
           this.attributes.unshift({
             key: "today",
-            highlight: "red",
+            // the accent, like the day number in Setmana and Dia (issues/492)
+            highlight: { color: "green", fillMode: "solid", class: "is-today-mark" },
             dates: new Date()
           });
           const len = this.activities.length;
@@ -2715,8 +2716,11 @@ export default {
   top: -2px;
   left: 1px;
 }
+.custom-calendar .vc-highlight.is-today-mark {
+  background-color: var(--a-accent);
+}
 .custom-calendar .is-today .day-label {
-  color: #fff;
+  color: var(--a-on-accent);
 }
 
 @keyframes blink {
