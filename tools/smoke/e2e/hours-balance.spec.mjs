@@ -382,6 +382,10 @@ test('an hours-only user enters hours and sees only hers', async ({ browser }) =
   state.myToday = await api('POST', 'activities', {
     data: { date: isoToday(), hours: 3, project: state.projectA, users_permissions_user: state.me.id, description: `${NAME} saldo d'una altra` }
   })
+  // and someone else's slot of the register today (issues/492)
+  const othersSlot = await api('POST', 'workday-logs', {
+    data: { date: isoToday(), hour_in: '06:00:00.000', hour_out: '06:30:00.000', users_permissions_user: state.me.id }
+  })
   const other = await openSession(browser, USER.email, USER.password)
   try {
     await other.goto('#/dedicacio')
@@ -413,7 +417,24 @@ test('an hours-only user enters hours and sees only hers', async ({ browser }) =
     const token = await other.evaluate(() => localStorage.getItem('jwt'))
     const asked = await api('GET', `activities?_where[users_permissions_user]=${state.me.id}&_where[date]=${isoToday()}&_limit=-1`, undefined, { token })
     expect(asked.filter(a => a.description === `${NAME} saldo d'una altra`)).toEqual([])
+
+    // Setmana / Dia and Registre (issues/492): «Persona» locked on her too, and
+    // someone else's slot is neither listed nor changed for her
+    for (const view of ['#/hores/setmana', '#/hores/dia', '#/registre-jornades']) {
+      await other.goto(view)
+      await other.waitForLoadState('networkidle')
+      await expect(other.locator('.filter-bar .locked-person')).toBeVisible()
+      await expect(other.locator('.filter-bar input[aria-label="Persona"], .filter-bar .filter-person input')).toHaveCount(0)
+    }
+    const logs = await api('GET', `workday-logs?_where[date]=${isoToday()}&[users_permissions_user.id]=${state.me.id}&_limit=-1`, undefined, { token })
+    expect(logs.map(l => l.id)).not.toContain(othersSlot.id)
+    const put = await api('PUT', `workday-logs/${othersSlot.id}`, { data: { hour_out: '23:00:00.000' } }, { token, raw: true })
+    const del = await api('DELETE', `workday-logs/${othersSlot.id}`, undefined, { token, raw: true })
+    expect([put.status, del.status].every(st => st === 403 || st === 404)).toBe(true)
+    const kept = await api('GET', `workday-logs/${othersSlot.id}`)
+    expect(kept.hour_out).toBe('06:30:00.000')
   } finally {
     await other.context().close()
+    await api('DELETE', `workday-logs/${othersSlot.id}`).catch(() => {})
   }
 })
