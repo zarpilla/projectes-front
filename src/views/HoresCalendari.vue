@@ -74,9 +74,11 @@
                   :key="a.id"
                   type="button"
                   class="hc-chip"
+                  :class="{ 'is-selected': trayEntry && trayEntry.id === a.id }"
                   :style="a.style"
-                  :title="`${a.label}: arrossega-ho a l'hora en què ho vas fer`"
+                  :title="`${a.label}: clica per veure-ho, o arrossega-ho a l'hora en què ho vas fer`"
                   @pointerdown="onTrayDown($event, a)"
+                  @keydown.enter.prevent="selectTray(a)"
                 >
                   <span>{{ a.label }}</span><b>{{ hoursLabel(a.hours) }} h</b>
                 </button>
@@ -126,10 +128,10 @@
           <modal-box-dedication
             ref="panel"
             :panel="wide"
-            slot-times
+            :slot-times="!trayEntry"
             class="hc-panel"
             :is-active="!!selected"
-            :title="selected && selected.draft ? 'Nova franja' : 'Franja'"
+            :title="trayEntry ? 'Hores sense hora' : selected && selected.draft ? 'Nova franja' : 'Franja'"
             :dedication-object="panelObject"
             :projects="projects"
             :saving="saving"
@@ -168,6 +170,7 @@ import {
 } from '@/domain/hoursCalendar.js'
 import { saveSlot, deleteSlot, placeActivity, carveFreeSlots, mergeFreeSlots, createFreeSlots } from '@/service/workdaySlots.js'
 import { formatNumber } from '@/helpers/format-number'
+import { parseHours } from '@/domain/hoursInput'
 import { entryTint } from '@/domain/entryColors.js'
 
 const WEEK_DAYS_KEY = 'hours-week-days'
@@ -346,9 +349,24 @@ export default {
     },
     // the selected slot as the panel reads an entry: its activity's fields
     // plus the slot's times (slotId, hour_in, hour_out)
+    // hours without a time clicked in the tray: the activity itself
+    trayEntry () {
+      const b = this.selected
+      if (!b || !b.tray) return null
+      return this.unslotted.find(a => a.id === b.activityId) || null
+    },
     panelObject () {
       const b = this.selected
       if (!b) return null
+      if (b.tray) {
+        const a = this.trayEntry
+        if (!a) return null
+        const person = this.users.find(u => u.id === this.user)
+        return {
+          ...a,
+          users_permissions_user: a.users_permissions_user || (person ? { id: person.id, username: person.username } : { id: this.user })
+        }
+      }
       const activity = b.activity ? this.activityById.get(b.activity.id) || b.activity : null
       const person = this.users.find(u => u.id === this.user)
       return {
@@ -475,7 +493,9 @@ export default {
       )
       this.counter = counters.data && counters.data.length ? counters.data[0] : null
       this.now = moment()
-      if (this.selected) {
+      if (this.selected && this.selected.tray) {
+        if (!this.trayEntry) this.selected = null
+      } else if (this.selected) {
         const b = this.allBlocks.find(x => x.id === this.selected.id)
         if (b) this.select(b)
         else this.selected = null
@@ -581,7 +601,8 @@ export default {
       if (!d) return
       if (!d.moved) {
         this.drag = null
-        if (d.block || d.free) this.select(d.block || d.free)
+        if (d.kind === 'place') this.selectTray(d.activity)
+        else if (d.block || d.free) this.select(d.block || d.free)
         return
       }
       try {
@@ -682,10 +703,38 @@ export default {
     select (b) {
       this.selected = b
     },
+    // hours without a time (the tray): a click shows them in the panel, as in Mes
+    selectTray (a) {
+      this.selected = { tray: true, id: `tray-${a.id}`, activityId: a.id, date: a.date }
+    },
+    // the panel of hours without a time sends Data, Hores, Projecte… as in Mes
+    async saveTray (form) {
+      const hours = parseHours(form.hours)
+      if (Number.isNaN(hours)) {
+        this.$buefy.toast.open({ message: 'Les hores han de ser un número, com 1,5 o 1:30', type: 'is-danger', queue: false })
+        return
+      }
+      const { slotId, hour_in: hourIn, hour_out: hourOut, counter, ...activity } = form
+      this.saving = true
+      try {
+        await service({ requiresAuth: true }).put(`activities/${this.selected.activityId}`, {
+          ...activity,
+          date: moment(form.date).format('YYYY-MM-DD'),
+          hours
+        })
+        await this.load()
+        this.$buefy.snackbar.open({ message: 'Desat', queue: false })
+      } catch (error) {
+        this.failed(error)
+      } finally {
+        this.saving = false
+      }
+    },
     // form: what the panel sends (hour_in, hour_out, project, description,
     // dedication_type, activity_type, task)
     async saveForm (form) {
       const b = this.selected
+      if (b && b.tray) return this.saveTray(form)
       const start = timeToMinutes(form.hour_in)
       const end = timeToMinutes(form.hour_out)
       if (start === null || (end !== null && end <= start)) {
@@ -727,6 +776,16 @@ export default {
     // the panel has asked «Esborrar?» already
     async deleteSelected () {
       const b = this.selected
+      if (b && b.tray) {
+        try {
+          await service({ requiresAuth: true }).delete(`activities/${b.activityId}`)
+          this.selected = null
+          await this.load()
+        } catch (error) {
+          this.failed(error)
+        }
+        return
+      }
       if (!b || !b.id) return
       try {
         await deleteSlot(service({ requiresAuth: true }), { id: b.id, activityId: b.activity ? b.activity.id : null })
@@ -814,6 +873,7 @@ export default {
 }
 .hc-chip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hc-chip b { margin-left: auto; white-space: nowrap; }
+.hc-chip.is-selected { box-shadow: 0 0 0 2px var(--a-focus); }
 .hc-gutter { position: relative; }
 .hc-gutter span {
   position: absolute; right: .5rem; transform: translateY(-50%);

@@ -12,6 +12,7 @@ import Buefy from 'buefy'
 let logs = []
 let activities = []
 let nextId = 500
+const NAMES = { 3: 'Web', 4: 'Fira' }
 const toLog = data => ({ ...data, activity: data.activity ? activities.find(a => a.id === data.activity) || { id: data.activity } : null })
 const get = vi.fn(async url => {
   if (url.startsWith('users')) return { data: [{ id: 5, username: 'Anna' }] }
@@ -33,7 +34,7 @@ const put = vi.fn(async (url, data) => {
     logs[i] = { ...logs[i], ...('activity' in data ? toLog(data) : data) }
   } else {
     const a = activities.find(x => x.id === +id)
-    Object.assign(a, data, data.project ? { project: { id: data.project } } : {})
+    Object.assign(a, data, data.project ? { project: { id: data.project, name: NAMES[data.project] } } : {})
   }
   return { data }
 })
@@ -173,5 +174,68 @@ describe('Hores, week view, with the pointer (issues/492)', () => {
     expect(w.vm.$buefy.toast.open).toHaveBeenCalledWith(expect.objectContaining({ message: "No s'ha pogut desar: Tancat", type: 'is-danger' }))
     expect(get).toHaveBeenCalledWith(expect.stringContaining('workday-logs'))
     expect(w.vm.drag).toBeNull()
+  })
+
+  // 2026-12-16: a click on hours «Sense hora» did nothing (only a drag placed
+  // them); it shows them in the panel, as in Mes, to read, change or delete
+  describe('hours without a time, clicked', () => {
+    const click = async (w, a) => {
+      w.vm.onTrayDown(down, a)
+      await w.vm.onUp()
+      await flushPromises()
+    }
+    const tray = w => w.vm.days.find(d => d.date === '2026-07-20').tray.find(a => a.id === 11)
+    const panel = w => w.findComponent({ name: 'ModalBoxDedication' })
+
+    it('open in the panel with Hores, not Entrada / Sortida', async () => {
+      const w = await open()
+      await click(w, tray(w))
+      expect(post).not.toHaveBeenCalled()
+      expect(w.vm.selected).toMatchObject({ tray: true, activityId: 11 })
+      expect(panel(w).props('slotTimes')).toBe(false)
+      expect(panel(w).props('dedicationObject')).toMatchObject({ id: 11, hours: 1.5, project: { id: 4, name: 'Fira' } })
+      expect(panel(w).props('title')).toBe('Hores sense hora')
+      expect(w.find('.hc-chip.is-selected').exists()).toBe(true)
+    })
+
+    it('saved from the panel: the activity changes, no slot is made', async () => {
+      const w = await open()
+      await click(w, tray(w))
+      await w.vm.saveForm({ id: 11, date: new Date(2026, 6, 20), hours: '2,5', project: 4, description: 'Estand', slotId: null, hour_in: '', hour_out: '', counter: null })
+      await flushPromises()
+      expect(put).toHaveBeenCalledWith('activities/11', expect.objectContaining({ date: '2026-07-20', hours: 2.5, description: 'Estand' }))
+      expect(put.mock.calls[0][1]).not.toHaveProperty('slotId')
+      expect(post).not.toHaveBeenCalled()
+      expect(logs).toHaveLength(2)
+      expect(w.vm.selected).toMatchObject({ tray: true, activityId: 11 })
+    })
+
+    it('hours that are not a number are refused', async () => {
+      const w = await open()
+      await click(w, tray(w))
+      await w.vm.saveForm({ id: 11, date: new Date(2026, 6, 20), hours: 'molt', project: 4 })
+      expect(put).not.toHaveBeenCalled()
+      expect(w.vm.$buefy.toast.open).toHaveBeenCalledWith(expect.objectContaining({ type: 'is-danger' }))
+    })
+
+    it('deleted from the panel: the activity goes, the register stays', async () => {
+      const w = await open()
+      await click(w, tray(w))
+      await w.vm.deleteSelected()
+      await flushPromises()
+      expect(del).toHaveBeenCalledWith('activities/11')
+      expect(activities.map(a => a.id)).toEqual([10])
+      expect(logs).toHaveLength(2)
+      expect(w.vm.selected).toBe(null)
+    })
+
+    it('a drag still places them on the grid', async () => {
+      const w = await open()
+      w.vm.onTrayDown(down, tray(w))
+      w.vm.onMove({ clientX: 0, clientY: PX * 3 })
+      await w.vm.onUp()
+      await flushPromises()
+      expect(logs.some(l => l.activity && l.activity.id === 11)).toBe(true)
+    })
   })
 })
