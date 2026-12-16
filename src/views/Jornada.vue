@@ -15,7 +15,7 @@
             :data="filteredUsers"
             field="username"
             :clearable="true"
-            @select="option => (filters.user = option ? option.id : null)"
+            @select="pickPerson"
           />
         </label>
         <locked-person v-else />
@@ -56,7 +56,7 @@ import LockedPerson from "@/components/LockedPerson.vue";
 import CardComponent from '@/components/CardComponent.vue'
 import JornadaDiaria from '@/components/JornadaDiaria.vue'
 import service from '@/service/index'
-import { findCurrentUser, currentUserId } from '@/domain/currentUser'
+import { findCurrentUser, currentUserId, hoursPerson, rememberHoursPerson } from '@/domain/currentUser'
 import { canPickPerson, storedPermissions } from '@/domain/routeAccess'
 import { mapState } from 'pinia'
 import { useMainStore } from '@/stores/main.js'
@@ -134,7 +134,8 @@ export default {
       this.users = r.data.filter(u => !u.hidden)
       this.usersList = JSON.parse(JSON.stringify(r.data.filter(u => u.username !== 'app')))
       this.usersList.unshift({ id: 0, username: 'Totes' })
-      const user = findCurrentUser(r.data)
+      // the person picked on another view of Hores, else the one logged in
+      const user = this.canPickPerson ? hoursPerson(r.data) : findCurrentUser(r.data)
       if (user && user.id) {
         this.userNameSearch = user.username
         this.filters.user = user.id
@@ -146,6 +147,10 @@ export default {
     this.isLoading = false
   },
   methods: {
+    pickPerson (option) {
+      this.filters.user = option ? option.id : null
+      rememberHoursPerson(this.filters.user)
+    },
     monthObject (number) {
       return this.months.find(m => m.month !== null && Number(m.month) === number)
     },

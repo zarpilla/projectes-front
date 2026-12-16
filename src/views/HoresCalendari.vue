@@ -15,7 +15,7 @@
             :data="filteredUsers"
             field="username"
             :clearable="true"
-            @select="option => (user = option ? option.id : null)"
+            @select="pickPerson"
           />
         </label>
         <locked-person v-else />
@@ -159,7 +159,7 @@ import HoursViewSwitch from '@/components/HoursViewSwitch.vue'
 import LockedPerson from '@/components/LockedPerson.vue'
 import ModalBoxDedication from '@/components/ModalBoxDedication.vue'
 import service from '@/service/index'
-import { findCurrentUser, currentUserId } from '@/domain/currentUser'
+import { findCurrentUser, currentUserId, hoursPerson, rememberHoursPerson } from '@/domain/currentUser'
 import { canPickPerson, storedPermissions } from '@/domain/routeAccess'
 import { expectedHours, festiveOn, festivesBetween, formatDuration } from '@/domain/workdayLog.js'
 import {
@@ -387,7 +387,8 @@ export default {
     service({ requiresAuth: true, cached: true }).get('projects/basic?_limit=-1').then(r => { this.projects = r.data })
     const r = await service({ requiresAuth: true, cached: true }).get('users')
     this.users = r.data.filter(u => !u.hidden)
-    const me = findCurrentUser(r.data)
+    // the person picked on another view of Hores, else the one logged in
+    const me = this.canPickPerson ? hoursPerson(r.data) : findCurrentUser(r.data)
     if (me && me.id) {
       this.userNameSearch = me.username
       this.user = me.id
@@ -632,6 +633,10 @@ export default {
         const input = this.$refs.panel && this.$refs.panel.$refs.projectInput
         if (input) input.focus()
       })
+    },
+    pickPerson (option) {
+      this.user = option ? option.id : null
+      rememberHoursPerson(this.user)
     },
     addEntry () {
       this.openDraft(newEntrySlot({ dates: this.dates, today: this.today, nowMinutes: this.nowMinutes, blocks: this.allBlocks }))

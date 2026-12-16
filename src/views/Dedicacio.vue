@@ -21,7 +21,7 @@
             :data="filteredUsers"
             field="username"
             :clearable="true"
-            @select="(option) => (filters.user = option ? option.id : 0)"
+            @select="pickPerson"
           />
         </label>
         <locked-person v-else />
@@ -97,7 +97,7 @@ import LockedPerson from "@/components/LockedPerson.vue";
 // import HeroBar from '@/components/HeroBar.vue'
 import DedicationInput from "@/components/DedicationInput.vue";
 import service from "@/service/index";
-import { findCurrentUser, currentUserId } from "@/domain/currentUser";
+import { findCurrentUser, currentUserId, hoursPerson, rememberHoursPerson } from "@/domain/currentUser";
 import { canPickPerson, storedPermissions } from "@/domain/routeAccess";
 import moment from "moment";
 import { PERIOD_SCOPES, periodRange, shiftPeriod, periodLabel, isCurrentPeriod } from "@/domain/hoursPeriod.js";
@@ -204,8 +204,12 @@ export default {
           JSON.stringify(r.data.filter((u) => u.username !== "app"))
         );
         this.usersList.unshift({ id: 0, username: "Totes" });
-        const user = findCurrentUser(r.data);
-        if (user && user.id) {
+        // the person picked on another view of Hores («Totes» too), else the one logged in
+        const user = this.canPickPerson ? hoursPerson(r.data, { allowAll: true }) : findCurrentUser(r.data);
+        if (user && user.id === 0) {
+          this.userNameSearch = "";
+          this.filters.user = 0;
+        } else if (user && user.id) {
           this.userNameSearch = user.username;
           this.filters.user = user.id;
         } else if (!this.canPickPerson) {
@@ -229,6 +233,11 @@ export default {
         message: "Reset successfully",
         queue: false,
       });
+    },
+    // emptied: «Totes» (0)
+    pickPerson(option) {
+      this.filters.user = option ? option.id : 0;
+      rememberHoursPerson(this.filters.user);
     },
     setRange({ date1, date2 }) {
       this.filters.date1 = date1;
