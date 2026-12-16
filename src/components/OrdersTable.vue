@@ -178,7 +178,7 @@
 
       <div v-if="checkedRows.length" class="selection-bar" role="region" aria-label="Selecció">
         <b>{{ checkedRows.length }} {{ checkedRows.length === 1 ? "seleccionada" : "seleccionades" }}</b>
-        <span class="selection-sums">{{ formatNum(sumUnits) }} {{ Number(sumUnits) === 1 ? "caixa" : "caixes" }} · {{ formatNum(sumKg) }} kg</span>
+        <span class="selection-sums">{{ formatNum(sumUnits) }} {{ Number(sumUnits) === 1 ? "caixa" : "caixes" }} · {{ formatNum(sumKg) }} kg · {{ money(sumPrice) }}</span>
         <b-select v-model="newState" placeholder="Canvia l'estat a…" size="is-small" aria-label="Nou estat">
           <option v-for="s in bulkStatusOptions" :key="s" :value="s">{{ statusLabel(s) }}</option>
         </b-select>
@@ -1098,8 +1098,8 @@ export default {
           )
         : this.theOrders;
     },
-    // the boxes and kg of the selection (or of the list), cancelled ones
-    // left out as in the figures above
+    // the boxes, kg and euros of the selection (or of the list), cancelled
+    // ones left out as in the figures above (issues/497)
     sumRows() {
       return (this.checkedRows.length ? this.checkedRows : this.theOrders).filter(o => o.status !== "cancelled");
     },
