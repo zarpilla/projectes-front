@@ -129,6 +129,18 @@ describe('Hores, week view (issues/492)', () => {
   })
 })
 
+describe('Hores, a click on an empty spot (issues/492)', () => {
+  it('closes the slot open in the panel', async () => {
+    const w = await open()
+    await w.vm.pick(w.vm.allBlocks.find(b => b.id === 2))
+    expect(w.vm.selected.id).toBe(2)
+    // pointer down and up on the grid without moving
+    w.vm.drag = { kind: 'create', moved: false, index: 0, current: { date: '2026-07-20', start: 1200, end: 1215 } }
+    await w.vm.onUp()
+    expect(w.vm.selected).toBeNull()
+  })
+})
+
 describe('Hores, the whole day (issues/492)', () => {
   const scroller = w => w.find('.hc-scroll').element
 

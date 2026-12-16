@@ -139,7 +139,7 @@
          The panel floats over the month (it doesn't narrow it): at the right,
          or at the left for a weekend day it would cover, at its row -->
     <div ref="hoursBody" class="hours-body" :style="panelPlace.style">
-    <div class="hours-main">
+    <div class="hours-main" @click="calendarClicked">
     <p v-if="needsPerson" class="notification is-light">Tria una persona per veure'n les hores.</p>
     <v-calendar
       ref="calendar"
@@ -1311,6 +1311,12 @@ export default {
         this.counter = null;
       }
     },
+    async closePanels() {
+      if (this.selectedEvent) this.selectedEvent = null;
+      if (!this.usePanel || !this.isModalEditActive) return;
+      if (!(await this.leavePanel())) return;
+      this.modalCancel();
+    },
     modalCancel() {
       this.counterClicked = false;
       this.isModalEditActive = false;
@@ -1376,6 +1382,14 @@ export default {
         window.matchMedia("(max-width: 768px)").matches;
     },
     // on a phone, a day with entries scrolls to them in the list; an empty day adds hours
+    // a click on a day's empty spot closes what the panel shows (issues/492)
+    calendarClicked(event) {
+      if (this.isPhone()) return;
+      const target = event && event.target;
+      if (!target || !target.closest || !target.closest(".vc-day")) return;
+      if (target.closest(".tag, .day-label, button, a, input")) return;
+      this.closePanels();
+    },
     dayTapped(day) {
       if (!this.isPhone()) return;
       const date = moment(day.date).format("YYYY-MM-DD");

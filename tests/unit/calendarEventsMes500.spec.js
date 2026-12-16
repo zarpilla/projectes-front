@@ -66,6 +66,27 @@ describe('Hores, Mes, today (issues/492)', () => {
   })
 })
 
+describe('Hores, Mes, a click on an empty spot of a day (issues/492)', () => {
+  const inDay = html => {
+    const day = document.createElement('div')
+    day.className = 'vc-day'
+    day.innerHTML = html
+    return day.firstElementChild
+  }
+  it('closes the panel; a click on an entry or the day number does not', async () => {
+    const w = await mountInput()
+    w.vm.wide = true
+    w.vm.isModalEditActive = true
+    await flushPromises()
+    await w.vm.calendarClicked({ target: inDay('<span class="tag tag-hours">Web</span>') })
+    await w.vm.calendarClicked({ target: inDay('<span class="day-label">3</span>') })
+    expect(w.vm.isModalEditActive).toBe(true)
+    await w.vm.calendarClicked({ target: inDay('<div class="empty"></div>') })
+    await flushPromises()
+    expect(w.vm.isModalEditActive).toBe(false)
+  })
+})
+
 describe('Hores, Mes, with «Calendari» on (issues/500)', () => {
   it('shows only the events without hours (an activity or a slot linked to them)', async () => {
     const w = await mountInput()

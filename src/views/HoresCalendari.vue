@@ -840,6 +840,8 @@ export default {
         this.drag = null
         if (d.kind === 'place') await this.pickTray(d.activity)
         else if (d.block || d.free) await this.pick(d.block || d.free)
+        // a click on an empty spot closes what the panel shows (issues/492)
+        else await this.closePanels()
         return
       }
       try {
@@ -948,6 +950,12 @@ export default {
       const same = !!(this.selected && b && this.selected.id === b.id)
       if (this.selected && !(await this.leavePanel())) return
       this.selected = same ? null : b
+    },
+    async closePanels () {
+      if (!this.selected && !this.selectedEvent) return
+      if (this.selected && !(await this.leavePanel())) return
+      this.selected = null
+      this.selectedEvent = null
     },
     pickTray (a) {
       return this.pick({ tray: true, id: `tray-${a.id}`, activityId: a.id, date: a.date })

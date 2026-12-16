@@ -834,6 +834,15 @@ export default {
   min-width: 0;
   flex-wrap: wrap;
 }
+/* a grouped field keeps each option from shrinking: a long task overflowed */
+.dedication-panel .field.has-check .field.is-grouped > .control {
+  flex-shrink: 1;
+  max-width: 100%;
+}
+.dedication-panel .field.has-check .b-radio.radio {
+  align-items: flex-start;
+  max-width: 100%;
+}
 .dedication-panel .modal-card-foot .button.is-primary {
   order: -1;
 }
