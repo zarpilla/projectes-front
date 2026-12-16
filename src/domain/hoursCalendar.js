@@ -362,3 +362,27 @@ export function newEntrySlot ({ dates, today, nowMinutes, blocks = [] }) {
   start = Math.min(start, DAY_END - 60)
   return { date, start, end: Math.min(DAY_END, start + 60) }
 }
+
+// Hours entered from a calendar event get their slot in the workday register
+// from this day on (issues/492): the event's start, as long as the hours
+// entered. Older entries stay «Sense hora».
+export const EVENT_SLOTS_FROM = '2026-12-01'
+
+/**
+ * The slot of hours entered from a calendar event: { date, start, end }
+ * (minutes, local time), or null for an all-day event, one before
+ * EVENT_SLOTS_FROM or one without a length. `hours` are the hours entered
+ * (someone may have changed them); without them, the event's length.
+ */
+export function eventSlot (event, hours = null) {
+  if (!event || !event.start || event.allDay || event.datetype === 'date') return null
+  const start = moment(event.start)
+  if (!start.isValid()) return null
+  const date = start.format('YYYY-MM-DD')
+  if (date < EVENT_SLOTS_FROM) return null
+  const from = start.hours() * 60 + start.minutes()
+  const entered = hours === null || hours === undefined || hours === '' ? NaN : Number(hours)
+  const minutes = Number.isNaN(entered) ? moment(event.end).diff(start, 'minutes') : Math.round(entered * 60)
+  if (!(minutes > 0)) return null
+  return { date, start: from, end: Math.min(DAY_END, from + minutes) }
+}

@@ -5,7 +5,7 @@
 // `api` is service({ requiresAuth: true }), passed in for the tests
 // (tests/unit/workdaySlots.spec.js).
 import { slotActivityHours } from '@/domain/workdayLog.js'
-import { minutesToTime, planCarve, planMerge, clockOutMinutes, DAY_END } from '@/domain/hoursCalendar.js'
+import { minutesToTime, timeToMinutes, planCarve, planMerge, clockOutMinutes, eventSlot, DAY_END } from '@/domain/hoursCalendar.js'
 
 /**
  * slot: { id?, date, start, end (minutes), user, project (id|null),
@@ -135,4 +135,25 @@ export async function createFreeSlots (api, pieces, { date, user }) {
   for (const p of pieces) {
     await api.post('workday-logs', { date, hour_in: minutesToTime(p.start), hour_out: minutesToTime(p.end), users_permissions_user: user, activity: null })
   }
+}
+
+/**
+ * Hours entered from a calendar event (issues/492): their slot in the workday
+ * register, at the event's time (eventSlot), linked to the activity. The
+ * clocked time without a project of that day gives way to it, as when a slot
+ * is saved in the calendar. Returns the slot's id, or null when the event
+ * gives no slot or the activity already has one.
+ */
+export async function slotForEvent (api, { activityId, event, hours = null, user }) {
+  const slot = eventSlot(event, hours)
+  if (!slot || !activityId || !user) return null
+  const { date, start, end } = slot
+  const logs = (await api.get(`workday-logs?_where[date_gte]=${date}&[date_lte]=${date}&[users_permissions_user.id]=${user}&_limit=-1`)).data || []
+  if (logs.some(l => l.activity && l.activity.id === activityId)) return null
+  const free = logs
+    .filter(l => !(l.activity && l.activity.id) && l.hour_in && l.hour_out)
+    .map(l => ({ id: l.id, start: timeToMinutes(l.hour_in), end: timeToMinutes(l.hour_out) }))
+  await carveFreeSlots(api, free, { date, start, end, user })
+  const log = { date, hour_in: minutesToTime(start), hour_out: minutesToTime(end), users_permissions_user: user, activity: activityId }
+  return (await api.post('workday-logs', log)).data.id
 }

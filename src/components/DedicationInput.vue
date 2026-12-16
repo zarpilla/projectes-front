@@ -415,6 +415,7 @@ import { festiveTaken, festiveRangeDates } from "@/domain/workdayLog.js";
 import { dedicatedHoursFields } from "@/domain/hoursExport.js";
 import { dropAction, copyActivityPayload, HOURS_CLOCK_EVENT } from "@/domain/hoursCalendar.js";
 import { entryColor as entryColorOf, entryTint } from "@/domain/entryColors.js";
+import { slotForEvent } from "@/service/workdaySlots.js";
 
 // wide enough for the entry panel next to the calendar (issues/492)
 const wideScreen = () =>
@@ -537,6 +538,7 @@ export default {
         "2022-05-27": [{ title: "Rehearsal", url: "http://www.google.com" }]
       },
       icalEvents: [],
+      pendingEvent: null,
       isLoadingImport: false,
       icalVisible: false,
       isLoadingMove: false,
@@ -1006,6 +1008,8 @@ export default {
         uid_ical: event.customData.a.uid,
         uid_word: firstWord
       };
+      // its slot in the workday register is made when it is saved (issues/492)
+      this.pendingEvent = event.customData.a;
 
 
       this.counterClicked = false;
@@ -1035,6 +1039,21 @@ export default {
       // this.showModal(null)
       this.dedicationObject = null;
       this.isModalEditActive = true;
+    },
+    // hours entered from a calendar event: their slot in the workday register,
+    // at the event's time (issues/492); the hours stay saved if it fails
+    async slotForEvent(saved, event, user, hours = null) {
+      const activityId = saved && saved.data && saved.data.id;
+      try {
+        await slotForEvent(service({ requiresAuth: true }), { activityId, event, hours, user });
+      } catch (err) {
+        console.error("workday-logs error", err);
+        this.$buefy.snackbar.open({
+          message: "Les hores s'han desat, però no s'ha pogut crear el tram del registre de jornada",
+          type: "is-warning",
+          queue: false
+        });
+      }
     },
     async modalSubmit(activity) {
       if (this.saving) {
@@ -1079,8 +1098,13 @@ export default {
             activity2
           );
         } else {
-          await service({ requiresAuth: true }).post("activities", activity2);
+          const created = await service({ requiresAuth: true }).post("activities", activity2);
+          const event = this.pendingEvent;
+          if (event && activity2.uid_ical && event.uid === activity2.uid_ical) {
+            await this.slotForEvent(created, event, activity2.users_permissions_user, hours);
+          }
         }
+        this.pendingEvent = null;
       } catch (err) {
         console.error("activities error", err);
         // the reason, and the modal stays open with what was typed (issues/245)
@@ -1789,7 +1813,8 @@ export default {
               users_permissions_user: this.user,
               uid_ical: eventData.uid
             };
-            await service({ requiresAuth: true }).post("activities", activity);
+            const saved = await service({ requiresAuth: true }).post("activities", activity);
+            await this.slotForEvent(saved, eventData, this.user);
             created++;
             this.$buefy.snackbar.open({
               message: `Dedicació creada (${created})`,
@@ -1839,7 +1864,8 @@ export default {
               users_permissions_user: this.user,
               uid_ical: eventData.uid
             };
-            await service({ requiresAuth: true }).post("activities", activity);
+            const saved = await service({ requiresAuth: true }).post("activities", activity);
+            await this.slotForEvent(saved, eventData, this.user);
 
             created++;
             this.$buefy.snackbar.open({
@@ -1885,10 +1911,11 @@ export default {
                   users_permissions_user: this.user,
                   uid_ical: eventData.uid
                 };
-                await service({ requiresAuth: true }).post(
+                const saved = await service({ requiresAuth: true }).post(
                   "activities",
                   activity
                 );
+                await this.slotForEvent(saved, eventData, this.user);
                 created++;
                 this.$buefy.snackbar.open({
                   message: `Dedicació creada (${created})`,
