@@ -63,8 +63,8 @@ vacances i de lliure elecció d'una persona en un any, quan és diferent del gen
 festius de tothom: és l'únic lloc on s'afegeixen, canvien o esborren), **Tipus de festiu** (Festiu Estatal,
 Festiu Catalunya, Festiu Local…) i **Tipus d'absència** (Vacances, Lliure Elecció, Permís retribuït, Baixa per
 incapacitat temporal…). Cada tipus de festiu diu si és **Personal** (s'apunta a una persona, amb el botó
-**Absència** d'Hores, com el festiu local; si no, és un festiu de tothom, que s'afegeix a **Festius de totes**);
-les absències són sempre d'una persona i s'apunten amb el mateix botó **Absència**. Tots dos tenen el **Màxim de dies** a l'any (buit: sense
+**Festiu/Absència** d'Hores, com el festiu local; si no, és un festiu de tothom, que s'afegeix a **Festius de totes**);
+les absències són sempre d'una persona i s'apunten amb el mateix botó **Festiu/Absència**. Tots dos tenen el **Màxim de dies** a l'any (buit: sense
 màxim) i es resten igual a **Hores anuals** i al **Saldo d'hores**. **Hores de jornada laboral**: les jornades
 completes que es poden triar a cada període de Persones (per exemple, *Jornada de 7 h*). Un cop creada, se'n pot
 canviar el nom però no les hores, i no es pot esborrar si algun període la fa servir.

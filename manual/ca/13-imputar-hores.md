@@ -32,8 +32,8 @@ d'hores de cada persona i els informes de dedicació. La pantalla és **Projecte
 ![Les hores d'una persona en un mes, en forma de calendari](img/13-imputar-hores/01-calendari.png)
 
 **Filtres de dalt**: **Persona** (en entrar, la persona que ha entrat; amb la creu es buida per veure les de
-tothom), **Projecte** i el període: les fletxes ‹ › canvien de mes (o d'any), **Avui** torna al d'ara, i
-**Mes**, **Any sencer** o **Interval** (dues dates qualssevol, per exemple un trimestre).
+tothom), **Projecte** i el període: les fletxes ‹ › canvien de mes, **Avui** torna al d'ara, i
+**Mes** o **Interval** (dues dates qualssevol, per exemple un trimestre o un any sencer).
 
 **Barra d'eines**:
 
@@ -43,7 +43,7 @@ tothom), **Projecte** i el període: les fletxes ‹ › canvien de mes (o d'any
 - **Tipus**: **Festius**, **Absències** i **Projectes**, que es poden encendre i apagar per separat per veure
   només una part (per exemple, només les absències per veure les vacances de tothom d'un cop d'ull). Les hores
   totals no canvien, i l'elecció es recorda en aquest navegador.
-- **Exporta**: les hores en un full de càlcul. **Importa .ics**, **Mou hores** i **Absència**:
+- **Exporta**: les hores en un full de càlcul. **Importa .ics**, **Mou hores** i **Festiu/Absència**:
   vegeu més avall.
 - **Afegeix hores**, al final de la fila dels filtres (com a Setmana i Dia): una entrada nova.
 - **Fitxa l'entrada**, a dalt al costat de les vistes: vegeu *Comptador de temps* més avall.
@@ -97,12 +97,14 @@ esdeveniments del calendari de la persona que encara no tenen hores: a Setmana i
 a la dreta de cada dia, a la seva hora (els de tot el dia, a la fila de dalt); a Mes, dins de cada dia.
 L'interruptor només surt si la persona té calendari (el seu iCal, o el Google de l'entitat).
 
-Fent clic en un esdeveniment, el panell mostra el títol, l'hora, el lloc i la descripció, i el **Projecte**
-que el títol anomena (la primera paraula, com a **Importa .ics**), que es pot canviar:
+A la columna, cada esdeveniment diu també el projecte que el seu títol anomena, amb les mateixes regles que
+**Importa .ics**: la primera paraula, o el codi entre claudàtors (per exemple *[TERRAPRIMS] Jornada*).
+
+Fent clic en un esdeveniment, el panell mostra el títol, l'hora, el lloc i la descripció, i aquest
+**Projecte**, que es pot canviar:
 
 - **Afegeix registre** apunta les hores en aquell moment, amb el seu tram al registre de jornada a l'hora de
-  l'esdeveniment. Sense projecte, queda com a temps fitxat sense projecte, lligat a l'esdeveniment: s'hi fa
-  clic i se li posa el projecte després.
+  l'esdeveniment. Cal un projecte: si el títol no n'anomena cap, primer s'ha de triar.
 - **Edita i afegeix** obre el formulari **Hores** omplert amb l'esdeveniment, per canviar-hi el que calgui
   abans de desar (també per als esdeveniments de tot el dia, que no tenen hora).
 
@@ -147,7 +149,7 @@ Quan s'han imputat hores al projecte equivocat:
 
 ### 6. Festius i vacances
 
-**Absència** obre **Entrada absència**: la **Data** (i la **Data Final** si són dies seguits), la **Persona**
+**Festiu/Absència** obre **Entrada absència**: la **Data** (i la **Data Final** si són dies seguits), la **Persona**
 (per defecte, la del filtre) i el **Tipus**: les absències (**Vacances**, **Lliure Elecció**, **Permís
 retribuït**, **Baixa per incapacitat temporal**…) i els festius de cada persona, com el **Festiu Local**. Els
 tipus es configuren a **Taules auxiliars** (vegeu [35](35-taules-auxiliars.md)). Aquests dies no compten com a

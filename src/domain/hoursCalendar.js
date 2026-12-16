@@ -386,3 +386,22 @@ export function eventSlot (event, hours = null) {
   if (!(minutes > 0)) return null
   return { date, start: from, end: Math.min(DAY_END, from + minutes) }
 }
+
+/**
+ * Where the floating panel of Mes goes for a day (issues/492): at the right,
+ * over Saturday and Sunday, unless the day is one of them; then at the left.
+ */
+export function panelSide (date) {
+  const weekday = date ? moment(date, 'YYYY-MM-DD').isoWeekday() : 1
+  return weekday >= 6 ? 'left' : 'right'
+}
+
+/**
+ * Setmana / Dia: the panel floats at the right of the grid unless it would
+ * cover the day it shows; then at the left (issues/492). Rects as from
+ * getBoundingClientRect; one day alone (Dia) keeps it at the right.
+ */
+export function panelSideFor (column, body, panelWidth, alone = false) {
+  if (alone || !column || !body) return 'right'
+  return column.right > body.right - panelWidth ? 'left' : 'right'
+}

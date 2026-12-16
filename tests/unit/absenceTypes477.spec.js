@@ -253,7 +253,8 @@ describe('one «Absència» button (issues/499)', () => {
     const fs = await import('node:fs')
     const source = fs.readFileSync('src/components/DedicationInput.vue', 'utf8')
     expect(source).not.toMatch(/>Festiu<\/b-button>/)
-    expect(source).toMatch(/>Absència<\/b-button>/)
+    // one button for both: «Festiu/Absència» (a local holiday is also a person's)
+    expect(source).toMatch(/>Festiu\/Absència<\/b-button>/)
     expect(source).not.toMatch(/:can-edit-common="isAdmin"/)
   })
 

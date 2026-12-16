@@ -47,8 +47,8 @@
           type="button"
           class="button is-primary"
           :class="{ 'is-loading': saving }"
-          :disabled="saving || pending.allDay"
-          @click="$emit('add', project)"
+          :disabled="saving || pending.allDay || !project"
+          @click="project && $emit('add', project)"
         >
           Afegeix registre
         </button>
@@ -100,7 +100,8 @@ export default {
     },
     projectNote () {
       if (this.project && this.matched) return 'Trobat pel títol de l\'esdeveniment'
-      if (!this.project) return 'Sense projecte, queda com a temps fitxat lligat a l\'esdeveniment: hi pots posar el projecte després'
+      // hours always go to a project: without one, «Afegeix registre» waits (issues/500)
+      if (!this.project) return 'Tria el projecte per afegir el registre'
       return ''
     },
     shellAttrs () {

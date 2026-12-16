@@ -106,7 +106,7 @@
         >Mou hores</b-button>
         <!-- vacances, permisos, baixes and one's own holidays, festiu local… (issues/477);
              the holidays for everyone are entered in Taules auxiliars › Calendari (issues/499) -->
-        <b-button size="is-small" title="Afegir absència o festiu local" icon-left="calendar-remove" @click="showModalFestive(null)">Absència</b-button>
+        <b-button size="is-small" title="Afegir absència o festiu local" icon-left="calendar-remove" @click="showModalFestive(null)">Festiu/Absència</b-button>
         <!-- «Comptador» is now «Fitxa l'entrada» at the top (HoursClock, issues/492);
              a counter started before still shows below and stops as it did.
              «Afegeix hores» is in the filter row, as in Setmana and Dia (Dedicacio.vue) -->
@@ -135,8 +135,10 @@
     </card-component>
 
     <!-- clicking an entry opens it in a panel at the side, as on the week / day
-         grid (issues/492); a dialog on narrow screens and for an old counter -->
-    <div class="hours-body">
+         grid (issues/492); a dialog on narrow screens and for an old counter.
+         The panel floats over the month (it doesn't narrow it): at the right,
+         or at the left for a weekend day it would cover, at its row -->
+    <div ref="hoursBody" class="hours-body" :style="panelPlace.style">
     <div class="hours-main">
     <p v-if="needsPerson" class="notification is-light">Tria una persona per veure'n les hores.</p>
     <v-calendar
@@ -379,6 +381,7 @@
       ref="entryPanel"
       panel
       class="hours-panel"
+      :class="usePanel ? 'is-' + panelPlace.side : ''"
       :is-active="isModalEditActive && usePanel"
       :dedication-object="dedicationObject"
       :projects="projects"
@@ -392,6 +395,7 @@
     <calendar-event-panel
       :panel="usePanel"
       class="hours-panel"
+      :class="usePanel ? 'is-' + panelPlace.side : ''"
       :is-active="!!selectedEvent"
       :pending="selectedEvent"
       :projects="projects"
@@ -430,7 +434,7 @@ import { hoursAgenda } from "@/domain/hoursAgenda";
 import { parseHours } from "@/domain/hoursInput";
 import { festiveTaken, festiveRangeDates } from "@/domain/workdayLog.js";
 import { dedicatedHoursFields } from "@/domain/hoursExport.js";
-import { dropAction, copyActivityPayload, HOURS_CLOCK_EVENT, eventSlot, minutesToTime, timeToMinutes } from "@/domain/hoursCalendar.js";
+import { dropAction, copyActivityPayload, HOURS_CLOCK_EVENT, eventSlot, minutesToTime, timeToMinutes, panelSide } from "@/domain/hoursCalendar.js";
 import { entryColor as entryColorOf, entryTint } from "@/domain/entryColors.js";
 import { slotForEvent, saveEntry, carveDay } from "@/service/workdaySlots.js";
 import { confirmDiscard } from "@/helpers/confirmDiscard.js";
@@ -569,13 +573,20 @@ export default {
       showEvents: readShowEvents(),
       eventLogs: [],
       eventsSeq: 0,
-      selectedEvent: null
+      selectedEvent: null,
+      // where the floating panel goes: { side: 'right' | 'left', style: { '--panel-top' } }
+      panelPlace: { side: "right", style: {} }
     };
   },
   computed: {
     // Taules auxiliars › Calendari › Festius de totes (issues/499)
     commonFestivesPath() {
       return entityPath("festive");
+    },
+    // the day of what the panel shows (an entry or a calendar event)
+    panelDate() {
+      if (this.selectedEvent) return this.selectedEvent.date;
+      return this.panelFocus ? this.panelFocus.date : null;
     },
     panelFocus() {
       if (!this.isModalEditActive || !this.usePanel) return null;
@@ -672,6 +683,12 @@ export default {
     }
   },
   watch: {
+    // the day open in the panel: place it next to that day
+    panelDate: {
+      handler() {
+        this.$nextTick(() => this.placePanel());
+      }
+    },
     user: function(newVal, oldVal) {
       this.getActivities();
     },
@@ -715,6 +732,16 @@ export default {
     }
   },
   methods: {
+    // the floating panel at the row of its day, on the side that leaves the day
+    // in sight (issues/492)
+    placePanel() {
+      const date = this.panelDate;
+      const body = this.$refs.hoursBody;
+      let top = 0;
+      const cell = date && body ? body.querySelector(`.vc-day.id-${date}`) : null;
+      if (cell) top = Math.max(0, cell.getBoundingClientRect().top - body.getBoundingClientRect().top);
+      this.panelPlace = { side: panelSide(date), style: { "--panel-top": `${top}px` } };
+    },
     formatHours,
     async getActivities() {
       if (this.isLoading) {
@@ -2272,18 +2299,26 @@ export default {
   background: var(--a-accent-soft);
 }
 .hours-body {
-  display: flex;
-  gap: 1rem;
-  align-items: flex-start;
+  position: relative;
 }
 .hours-main {
-  flex: 1 1 auto;
   min-width: 0;
 }
-.hours-panel {
-  flex: 0 0 20rem;
-  position: sticky;
-  top: 1rem;
+/* over the month, not beside it: the calendar keeps its width (issues/492) */
+.hours-panel.is-right,
+.hours-panel.is-left {
+  position: absolute;
+  top: var(--panel-top, 0);
+  width: 20rem;
+  max-width: calc(100% - 2rem);
+  z-index: 20;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .18);
+}
+.hours-panel.is-right {
+  right: .5rem;
+}
+.hours-panel.is-left {
+  left: .5rem;
 }
 /* the entries wrap inside their day: as Bulma tags they kept one line and
    spilled into the next day's cell, which then caught the click (issues/182).

@@ -88,7 +88,7 @@ async function fillDate (input, text) {
 
 // Vacances, Lliure Elecció… and a person's own holidays (Festiu Local) are
 // entered with «Absència», the only button since issues/499 (issues/477)
-const ABSENCE = { button: 'Absència', title: 'Entrada absència' }
+const ABSENCE = { button: 'Festiu/Absència', title: 'Entrada absència' }
 
 // fills «Entrada absència»: dates d/m/yyyy, the type as offered
 async function fillFestive ({ from, to, person, type, kind = ABSENCE }) {

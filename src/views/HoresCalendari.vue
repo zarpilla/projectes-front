@@ -67,7 +67,8 @@
           <span v-if="unassignedMinutes" class="hc-warn">{{ duration(unassignedMinutes) }} fitxades sense projecte</span>
         </div>
 
-        <div class="hc-body">
+        <!-- the panel floats over the grid, which keeps its width (issues/492) -->
+        <div ref="body" class="hc-body">
           <div ref="scroller" class="hc-scroll">
             <div class="hc-grid" :class="{ 'has-focus': !!selected || !!selectedEvent, 'has-events': eventsOn }" :style="{ minWidth: mode === 'dia' ? '0' : (weekDays * 120 + 64) + 'px', gridTemplateColumns: `64px repeat(${days.length}, minmax(0, 1fr))` }">
               <!-- head: the day, its total and its holiday -->
@@ -169,6 +170,7 @@
             :panel="wide"
             person-fixed
             class="hc-panel"
+            :class="wide ? 'is-' + panelSide : ''"
             :is-active="!!selected"
             :title="selected && selected.draft ? 'Noves hores' : 'Hores'"
             :dedication-object="panelObject"
@@ -181,6 +183,7 @@
           <calendar-event-panel
             :panel="wide"
             class="hc-panel"
+            :class="wide ? 'is-' + panelSide : ''"
             :is-active="!!selectedEvent"
             :pending="selectedEvent"
             :projects="projects"
@@ -217,7 +220,7 @@ import { canPickPerson, storedPermissions } from '@/domain/routeAccess'
 import { expectedHours, festiveOn, festivesBetween, formatDuration } from '@/domain/workdayLog.js'
 import {
   viewDates, slotBlocks, layoutDay, gridRange, unslottedActivities, dragTimes,
-  timeToMinutes, minutesLabel, snap, SNAP, DAY_END, remainderPieces, HOURS_CLOCK_EVENT, blockMinutes, hoursTotals, newEntrySlot
+  timeToMinutes, minutesLabel, snap, SNAP, DAY_END, remainderPieces, HOURS_CLOCK_EVENT, blockMinutes, hoursTotals, newEntrySlot, panelSideFor
 } from '@/domain/hoursCalendar.js'
 import { saveSlot, saveEntry, deleteSlot, placeActivity, carveFreeSlots, mergeFreeSlots, createFreeSlots } from '@/service/workdaySlots.js'
 import { formatNumber } from '@/helpers/format-number'
@@ -225,7 +228,7 @@ import { parseHours } from '@/domain/hoursInput'
 import { confirmDiscard } from '@/helpers/confirmDiscard.js'
 import { entryTint } from '@/domain/entryColors.js'
 import CalendarEventPanel from '@/components/CalendarEventPanel.vue'
-import { hasCalendar, monthsOf, pendingEvents, readShowEvents, writeShowEvents, eventKey, eventDedicationType } from '@/domain/calendarEvents.js'
+import { hasCalendar, monthsOf, pendingEvents, readShowEvents, writeShowEvents, eventKey, eventDedicationType, matchEventProject, assignableProjects } from '@/domain/calendarEvents.js'
 import { fetchEvents, addEventEntry } from '@/service/calendarEvents.js'
 
 const WEEK_DAYS_KEY = 'hours-week-days'
@@ -283,7 +286,8 @@ export default {
       events: [],
       eventsLoading: false,
       eventsSeq: 0,
-      selectedEvent: null
+      selectedEvent: null,
+      panelSide: 'right'
     }
   },
   computed: {
@@ -317,6 +321,14 @@ export default {
     pending () {
       if (!this.eventsOn) return []
       return pendingEvents(this.events, { dates: this.dates, activities: this.activities, logs: this.logs })
+    },
+    // the day of what the panel shows
+    panelDate () {
+      if (this.selectedEvent) return this.selectedEvent.date
+      return this.selected ? this.selected.date || null : null
+    },
+    assignable () {
+      return assignableProjects(this.projects)
     },
     // the title of the event a slot without a project came from
     eventTitles () {
@@ -479,6 +491,9 @@ export default {
     }
   },
   watch: {
+    panelDate () {
+      this.$nextTick(() => this.placePanel())
+    },
     user () {
       this.selected = null
       this.selectedEvent = null
@@ -555,13 +570,16 @@ export default {
     },
     eventView (e) {
       const time = `${minutesLabel(e.start)} – ${minutesLabel(e.end)}`
+      // the project its title names, by the rules of «Importa .ics» (issues/500)
+      const project = matchEventProject(e.title, this.assignable)
       return {
         key: e.key,
         pending: e,
         title: e.title,
-        sub: time,
+        project: project ? project.name : '',
+        sub: project ? `${time} · ${project.name}` : time,
         tiny: e.end - e.start <= 30,
-        aria: `Esdeveniment del calendari: ${e.title}, ${time}`,
+        aria: `Esdeveniment del calendari: ${e.title}, ${time}${project ? `, projecte ${project.name}` : ''}`,
         style: this.boxStyle(e.start, e.end, e.col || 0, e.cols || 1, 'events')
       }
     },
@@ -586,6 +604,16 @@ export default {
           flexDirection: short ? 'row' : 'column'
         }
       }
+    },
+    // at the right, or at the left when it would cover the day it shows
+    placePanel () {
+      const index = this.panelDate ? this.dates.indexOf(this.panelDate) : -1
+      const column = index >= 0 ? this.columns[index] : null
+      const body = this.$refs.body
+      const width = this.$el && this.$el.querySelector ? (this.$el.querySelector('.hc-panel') || {}).offsetWidth || 336 : 336
+      this.panelSide = panelSideFor(
+        column && column.getBoundingClientRect(), body && body.getBoundingClientRect(), width, this.dates.length === 1
+      )
     },
     setColumn (el, index) {
       this.columns[index] = el
@@ -1063,7 +1091,7 @@ export default {
 .hc-bar small { color: var(--a-muted); }
 .hc-warn { padding: .25rem .625rem; border-radius: 8px; background: var(--a-warn-bg); color: var(--a-warn-fg); font-weight: 600; font-size: .875rem; }
 
-.hc-body { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+.hc-body { position: relative; }
 /* the whole day scrolls under the day names and «Sense hora» (issues/492) */
 .hc-scroll {
   --hc-head-h: 3.5rem;
@@ -1104,6 +1132,9 @@ export default {
 .hc-chip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hc-chip b { margin-left: auto; white-space: nowrap; }
 .hc-chip.is-selected { box-shadow: 0 0 0 2px var(--a-fg); }
+/* the hours «Sense hora» look like the ones on the grid: border and name (issues/492) */
+.hc-chip:not(.is-event) { border-left: 4px solid var(--c); border-radius: 6px; padding-left: 7px; }
+.hc-chip:not(.is-event) span { font-weight: 700; }
 .hc-gutter { position: relative; }
 .hc-gutter span {
   position: absolute; right: .5rem; transform: translateY(-50%);
@@ -1149,7 +1180,13 @@ export default {
 }
 .hc-now { position: absolute; left: 0; right: 0; height: 2px; background: #C2410C; pointer-events: none; z-index: 5; }
 
-.hc-panel { flex: 0 0 21rem; max-width: 100%; }
+/* wide screens: over the grid; narrow ones get a dialog */
+.hc-panel.is-right, .hc-panel.is-left {
+  position: absolute; top: 3rem; z-index: 20; width: 21rem; max-width: calc(100% - 2rem);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .18);
+}
+.hc-panel.is-right { right: .5rem; }
+.hc-panel.is-left { left: 4.5rem; }
 .events-toggle { display: inline-flex; align-items: center; gap: .5rem; }
 /* the calendar events: a lane at the right of the day (issues/500) */
 .hc-grid.has-events .hc-col {

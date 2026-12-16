@@ -141,13 +141,10 @@ describe('calendar events, the API (issues/500)', () => {
     expect(api.calls[1]).toEqual(['workday-logs', expect.objectContaining({ hour_in: '09:00:00.000', hour_out: '10:30:00.000', activity: 70 })])
   })
 
-  it('without a project: a slot without hours, linked to the event', async () => {
+  it('without a project it refuses: nothing is saved', async () => {
     const api = fakeApi()
-    const r = await addEventEntry(api, { event, project: null, user: 5 })
-    expect(r).toEqual({ id: 80, activityId: null })
-    expect(api.calls).toEqual([['workday-logs', {
-      date: '2026-07-21', hour_in: '09:00:00.000', hour_out: '10:30:00.000', users_permissions_user: 5, activity: null, uid_ical: 'ev1'
-    }]])
+    await expect(addEventEntry(api, { event, project: null, user: 5 })).rejects.toThrow(/Tria el projecte/)
+    expect(api.post).not.toHaveBeenCalled()
   })
 
   it('a whole-day event needs the form', async () => {
@@ -247,6 +244,12 @@ describe('Hores, week view, with «Calendari» on (issues/500)', () => {
     expect(w.find('.hc-event').attributes('style')).toContain('left: calc(60% + 1px)')
   })
 
+  it('each event in the lane names the project its title points to, as «Importa .ics» does', async () => {
+    const w = await open()
+    const subs = w.findAll('.hc-event').map(b => b.find('.hc-sub').text())
+    expect(subs).toEqual(['10:00 – 11:30 · Web', '14:00 – 15:00'])
+  })
+
   it('off, nothing is read and the hours take the whole day', async () => {
     localStorage.setItem(EVENTS_KEY, '0')
     const w = await open()
@@ -277,25 +280,28 @@ describe('Hores, week view, with «Calendari» on (issues/500)', () => {
     expect(w.vm.selectedEvent).toBeNull()
   })
 
-  it('without a project: clocked time linked to the event, kept apart from the free time it touches; given a project later, the hours keep the link', async () => {
+  it('without a project «Afegeix registre» is off until one is chosen; then the hours go to it, linked to the event', async () => {
     const w = await open()
     await w.findAll('.hc-event')[1].trigger('click')
     await flushPromises()
     expect(panel(w).vm.project).toBeNull()
-    await panel(w).findAll('button').find(b => b.text() === 'Afegeix registre').trigger('click')
+    const add = () => panel(w).findAll('button').find(b => b.text() === 'Afegeix registre')
+    expect(add().attributes('disabled')).toBeDefined()
+    expect(panel(w).text()).toContain('Tria el projecte per afegir el registre')
+    await add().trigger('click')
     await flushPromises()
-    const linked = logs.find(l => l.uid_ical === 'lunch')
-    expect([linked.hour_in, linked.hour_out, linked.activity]).toEqual(['14:00:00.000', '15:00:00.000', null])
-    // 13–14 free time is not merged into it
-    expect(logs.find(l => l.id === 2)).toMatchObject({ hour_in: '13:00:00.000', hour_out: '14:00:00.000' })
-    expect(lane(w)).toEqual(['Web reunió'])
-    const block = w.findAll('.hc-block').find(b => b.text().includes('Dinar de feina'))
-    expect(block.text()).toContain('Sense projecte')
+    expect(logs.find(l => l.uid_ical === 'lunch')).toBeUndefined()
 
-    // the panel has it: a project now
-    await w.vm.saveForm({ date: new Date(2026, 6, 21), hours: '1', hour_in: '14:00', hour_out: '15:00', project: 4, description: 'Dinar de feina' })
+    panel(w).vm.project = PROJECTS.find(p => p.id === 4)
     await flushPromises()
-    expect(activities.find(a => a.project.id === 4)).toMatchObject({ uid_ical: 'lunch', hours: 1 })
+    expect(add().attributes('disabled')).toBeUndefined()
+    await add().trigger('click')
+    await flushPromises()
+    const hours = activities.find(a => a.project.id === 4)
+    expect(hours).toMatchObject({ uid_ical: 'lunch', hours: 1 })
+    const slot = logs.find(l => l.activity && (l.activity.id || l.activity) === hours.id)
+    expect([slot.hour_in, slot.hour_out]).toEqual(['14:00:00.000', '15:00:00.000'])
+    expect(lane(w)).toEqual(['Web reunió'])
   })
 
   it('«Edita i afegeix» opens the hours form filled in from the event', async () => {

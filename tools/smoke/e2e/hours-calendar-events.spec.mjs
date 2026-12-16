@@ -7,7 +7,7 @@
 // needs OUTBOUND_ALLOW_PRIVATE=true to read it (.github/workflows/e2e.yml).
 import http from 'node:http'
 import { test, expect } from '@playwright/test'
-import { useE2E, page, state, STAMP, api, settle, visit, button, createProject, onCleanup } from './helpers.mjs'
+import { useE2E, page, state, STAMP, api, settle, visit, button, createProject, onCleanup, pickAutocomplete } from './helpers.mjs'
 
 useE2E()
 
@@ -89,21 +89,24 @@ test('«Calendari» shows the events beside the hours; «Afegeix registre» make
   expect(activity.uid_ical).toBe(events[0].uid)
 })
 
-test('an event that names no project: clocked time linked to it, it stays out of the lane', async () => {
+test('an event that names no project: «Afegeix registre» waits for one; chosen, the hours go to it', async () => {
   test.skip(!state.projectId, 'needs the setup')
   await visit(`/hores/setmana?data=${DAY}`)
   await expect(lane()).toHaveCount(1)
   await lane().first().click()
   await expect(eventPanel().locator('input').first()).toHaveValue('')
+  await expect(button('Afegeix registre', eventPanel())).toBeDisabled()
+  await expect(eventPanel()).toContainText('Tria el projecte per afegir el registre')
+
+  await pickAutocomplete('Projecte', PROJECT, PROJECT, eventPanel())
   await button('Afegeix registre', eventPanel()).click()
   await settle()
   await expect(lane()).toHaveCount(0)
-  const free = (await logsOfDay()).find(l => l.uid_ical === events[1].uid)
-  expect([free.hour_in.slice(0, 5), free.hour_out.slice(0, 5), free.activity]).toEqual(['14:00', '15:00', null])
-  await expect(page.locator('.hc-block', { hasText: 'Dinar de feina' })).toContainText('Sense projecte')
+  const slot = (await logsOfDay()).find(l => l.hour_in.startsWith('14:00'))
+  expect([slot.hour_in.slice(0, 5), slot.hour_out.slice(0, 5)]).toEqual(['14:00', '15:00'])
+  expect(slot.activity).toBeTruthy()
 
   // read again, it is still not offered
   await visit(`/hores/setmana?data=${DAY}`)
-  await expect(page.locator('.hc-block', { hasText: 'Dinar de feina' })).toBeVisible()
   await expect(lane()).toHaveCount(0)
 })

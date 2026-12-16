@@ -1,6 +1,6 @@
 // issues/492 — Hores › Mes has the same filters as Setmana / Dia and Registre:
-// «Persona», and a ‹ month › navigation with «Avui», «Mes», «Any sencer» and
-// «Interval» (the two dates it had before).
+// «Persona», and a ‹ month › navigation with «Avui», «Mes» and «Interval»
+// (the two dates it had before); «Any sencer» went, Interval covers it.
 import { describe, it, expect, vi } from 'vitest'
 import moment from 'moment'
 import { periodRange, shiftPeriod, periodLabel, isCurrentPeriod, PERIOD_SCOPES } from '@/domain/hoursPeriod.js'
@@ -30,7 +30,7 @@ describe('the period of Mes (issues/492)', () => {
     expect(isCurrentPeriod(new Date(2026, 11, 1), 'month', new Date(2026, 11, 16))).toBe(true)
     expect(isCurrentPeriod(new Date(2026, 10, 1), 'month', new Date(2026, 11, 16))).toBe(false)
     expect(isCurrentPeriod(new Date(2026, 0, 1), 'year', new Date(2026, 11, 16))).toBe(true)
-    expect(PERIOD_SCOPES.map(s => s.label)).toEqual(['Mes', 'Any sencer', 'Interval'])
+    expect(PERIOD_SCOPES.map(s => s.label)).toEqual(['Mes', 'Interval'])
   })
 
   it('Mes › Any sencer › Interval: the year of the month shown; Interval keeps the dates', () => {

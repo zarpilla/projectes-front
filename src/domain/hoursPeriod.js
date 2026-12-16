@@ -1,11 +1,11 @@
 // The period of Hores › Mes (issues/492): the same ‹ month › navigation as
-// Setmana / Dia and Registre, with «Mes», «Any sencer» or a free «Interval»
-// (the two dates it had before, for a quarter or a project's span).
+// Setmana / Dia and Registre, with «Mes» or a free «Interval» (the two dates
+// it had before, for a quarter, a year or a project's span). «Any sencer» is
+// gone: Interval does it (issues/492). The year helpers stay for old states.
 import moment from 'moment'
 
 export const PERIOD_SCOPES = [
   { key: 'month', label: 'Mes' },
-  { key: 'year', label: 'Any sencer' },
   { key: 'range', label: 'Interval' }
 ]
 
