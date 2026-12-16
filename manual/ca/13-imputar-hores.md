@@ -32,7 +32,8 @@ d'hores de cada persona i els informes de dedicació. La pantalla és **Projecte
 ![Les hores d'una persona en un mes, en forma de calendari](img/13-imputar-hores/01-calendari.png)
 
 **Filtres de dalt**: **Persona** (en entrar, la persona que ha entrat; amb la creu es buida per veure les de
-tothom), **Projecte** i les dates d'inici i final.
+tothom), **Projecte** i el període: les fletxes ‹ › canvien de mes (o d'any), **Avui** torna al d'ara, i
+**Mes**, **Any sencer** o **Interval** (dues dates qualssevol, per exemple un trimestre).
 
 **Barra d'eines**:
 

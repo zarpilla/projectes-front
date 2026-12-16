@@ -53,7 +53,7 @@ async function removeGlobalFestive () {
 
 // --- screen ----------------------------------------------------------------------
 
-// the person filter of #/dedicacio (an autocomplete without a visible label)
+// the person filter of #/dedicacio («Persona», as in Setmana / Dia and Registre)
 async function pickPerson (username) {
   const input = page.locator('.filter-bar input[aria-label="Persona"]')
   await input.click()
@@ -63,8 +63,10 @@ async function pickPerson (username) {
   await settle()
 }
 
-// the date filters of #/dedicacio (d/m/yyyy); the calendar follows the first one
+// the date filters of #/dedicacio (d/m/yyyy), under «Interval» since the ‹ month ›
+// navigation (issues/492); the calendar follows the first one
 async function showDates (from, to) {
+  await page.locator('.filter-bar .segmented button', { hasText: 'Interval' }).click()
   const dates = page.locator('.filter-dates input')
   await fillDate(dates.nth(0), from)
   await fillDate(dates.nth(1), to)
