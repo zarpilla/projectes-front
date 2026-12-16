@@ -403,14 +403,15 @@ test('an hours-only user enters hours and sees only hers', async ({ browser }) =
     await expect(other.locator('.filter-bar input[aria-label="Persona"]')).toHaveCount(0)
 
     await other.locator('button[title="Afegir dedicació"]').click()
-    const box = other.locator('.modal.is-active').filter({ hasText: 'Entrada hores' }).last()
+    // the side panel on a wide screen, the dialog on a narrow one (issues/492)
+    const box = other.locator('.dedication-panel, .modal.is-active').filter({ hasText: 'Entrada hores' }).filter({ visible: true }).last()
     const input = label => box.locator('.field').filter({ has: other.locator(':scope > .label, :scope > .field-label > .label', { hasText: new RegExp(`^\\s*${label}\\s*\\*?\\s*$`) }) }).first().locator('input').first()
     await input('Hores').fill('1,25')
     await input('Projecte').click()
     await input('Projecte').pressSequentially(PROJECT_A, { delay: 20 })
     await box.locator('.autocomplete .dropdown-item', { hasText: new RegExp(`^\\s*${escapeRegExp(PROJECT_A)}\\s*$`) }).first().click()
     await input('Descripció').fill(`${NAME} saldo meva`)
-    await box.locator('button', { hasText: "D'acord" }).click()
+    await box.locator('footer button[type="submit"]').filter({ visible: true }).first().click()
     await expect(other.locator('.snackbar', { hasText: 'Guardat' })).toBeVisible()
     await expect(box).toBeHidden()
 
