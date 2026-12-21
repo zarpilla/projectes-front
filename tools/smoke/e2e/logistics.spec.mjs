@@ -261,7 +261,8 @@ test('"Incidències": the red counter of the office and of the member (issues/46
   const member = await openSession(browser, MEMBER.email, MEMBER.password)
   try {
     const badge = member.locator('aside a[href$="/incidencies"] .menu-badge')
-    await expect(badge).toHaveText('1', { timeout: 20_000 })
+    // the number (the rest of the badge is its title for screen readers)
+    await expect(badge.locator('[aria-hidden="true"]')).toHaveText('1', { timeout: 20_000 })
     await member.goto('#/incidencies')
     const mine = member.locator('tr.inc-row', { hasText: `#${incidence.id}` })
     await expect(mine.locator('.new-dot')).toBeVisible({ timeout: 20_000 })
