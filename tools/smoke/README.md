@@ -118,7 +118,8 @@ which is then the e2e login:
 ```sh
 mysql -uadmin -p -e "CREATE DATABASE projectes_v5_empty_e2e CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 # from ../projectes-v5; the first boot creates every table, give it a few minutes
-CRON_ENABLED=false PORT=1339 DATABASE_NAME=projectes_v5_empty_e2e \
+# OUTBOUND_ALLOW_PRIVATE: hours-calendar-events.spec.mjs serves its iCal on 127.0.0.1
+CRON_ENABLED=false PORT=1339 DATABASE_NAME=projectes_v5_empty_e2e OUTBOUND_ALLOW_PRIVATE=true \
   EMAIL_PROVIDER=nodemailer SMTP_HOST=127.0.0.1 SMTP_PORT=9 \
   SEED_USER_EMAIL=e2e@exemple.coop SEED_USER_PASSWORD=... SEED_USER_NAME=e2e \
   RESET_PASSWORD_URL='http://localhost:8082/#/canviar-clau' npx strapi start

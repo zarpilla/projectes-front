@@ -55,6 +55,9 @@ export const ROUTE_PERMISSIONS = {
   // hours
   '/dedicacio': HOURS,
   '/registre-jornades': HOURS,
+  '/hores': HOURS,
+  '/hores/setmana': HOURS,
+  '/hores/dia': HOURS,
   '/panell-dedicacio': [...HOURS, ...PROJECTS],
   // her own data for a worker (issues/476)
   '/panell-dedicacio-real': [...HOURS, ...PROJECTS],
@@ -163,7 +166,8 @@ export const isHoursWorker = permissions => Boolean(permissions) && permissions.
 export function landingPath (permissions) {
   if (permissions.includes('projects')) return '/projectes'
   if (permissions.includes('orders')) return '/comandes'
-  if (permissions.includes('hours')) return '/dedicacio'
+  // «Hores» opens the view used last (issues/492)
+  if (permissions.includes('hours')) return '/hores'
   if (permissions.some(p => LOGISTICS.includes(p))) return '/comandes'
   if (permissions.includes('admin_energy')) return '/energia/socies'
   return '/el-meu-compte'

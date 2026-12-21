@@ -7,7 +7,7 @@
       @cancel="trashCancel"
     />
     <modal-box-dedication
-      :is-active="isModalEditActive"
+      :is-active="isModalEditActive && !usePanel"
       :dedication-object="dedicationObject"
       :projects="projects"
       :users="users"
@@ -24,7 +24,8 @@
       :users="users"
       :festive-types="festiveTypes"
       :kind="festiveKind"
-      :can-edit-common="isAdmin"
+      :common-link="isAdmin ? commonFestivesPath : ''"
+      :person="user || null"
       @submit="modalFestiveSubmit"
       @cancel="modalFestiveCancel"
       @delete="modalFestiveDelete"
@@ -85,6 +86,8 @@
         <download-excel name="hores-dedicades" class="export" :data="activitiesJSON" :fields="exportFields">
           <b-button size="is-small" title="Exporta dades" icon-left="download">Exporta</b-button>
         </download-excel>
+        <!-- the person's calendar events in each day, to add with one click (issues/500) -->
+        <b-switch v-if="canShowEvents" class="events-switch" :model-value="showEvents" size="is-small" @update:model-value="toggleEvents">Calendari</b-switch>
         <b-button
           size="is-small"
           title="Importar des de calendari *.ics"
@@ -101,11 +104,12 @@
           icon-left="swap-horizontal"
           @click="showModalMoveToProject"
         >Mou hores</b-button>
-        <b-button size="is-small" title="Afegir festiu" icon-left="calendar-star" @click="showModalFestive(null)">Festiu</b-button>
-        <!-- vacances, permisos, baixes… (issues/477) -->
-        <b-button size="is-small" title="Afegir absència" icon-left="calendar-remove" @click="showModalFestive(null, 'absence')">Absència</b-button>
-        <b-button id="time-counter-button" size="is-small" title="Començar dedicació" icon-left="clock-outline" @click="showModalCounter">Comptador</b-button>
-        <b-button type="is-primary" title="Afegir dedicació" icon-left="plus" @click="showModal(null)">Afegeix hores</b-button>
+        <!-- vacances, permisos, baixes and one's own holidays, festiu local… (issues/477);
+             the holidays for everyone are entered in Taules auxiliars › Calendari (issues/499) -->
+        <b-button size="is-small" title="Afegir absència o festiu local" icon-left="calendar-remove" @click="showModalFestive(null)">Festiu/Absència</b-button>
+        <!-- «Comptador» is now «Fitxa l'entrada» at the top (HoursClock, issues/492);
+             a counter started before still shows below and stops as it did.
+             «Afegeix hores» is in the filter row, as in Setmana and Dia (Dedicacio.vue) -->
       </div>
     </div>
 
@@ -130,11 +134,18 @@
       </div>
     </card-component>
 
+    <!-- clicking an entry opens it in a panel at the side, as on the week / day
+         grid (issues/492); a dialog on narrow screens and for an old counter.
+         The panel floats over the month (it doesn't narrow it): at the right,
+         or at the left for a weekend day it would cover, at its row -->
+    <div ref="hoursBody" class="hours-body" :style="panelPlace.style">
+    <div class="hours-main" @click="calendarClicked">
     <p v-if="needsPerson" class="notification is-light">Tria una persona per veure'n les hores.</p>
     <v-calendar
       ref="calendar"
       locale="ca"
       class="custom-calendar max-w-full mb-5"
+      :class="{ 'has-focus': !!panelFocus }"
       :first-day-of-week="2"
       :masks="masks"
       :attributes="attributes"
@@ -145,7 +156,16 @@
       v-if="viewType == 'all' || viewType == 'calendar'"
     >
       <template v-slot:day-content="{ day, attributes }">
-        <div class="flex flex-col h-full z-10 overflow-hidden" @click="dayTapped(day)">
+        <!-- drop target: an entry dragged here moves (Alt / Ctrl: copies), its
+             handle repeats it on the working days up to here (issues/492) -->
+        <div
+          class="flex flex-col h-full z-10 overflow-hidden"
+          :class="{ 'is-drop-target': dropDate && dropDate === isoDay(day), 'is-focus-day': panelFocus && panelFocus.date === isoDay(day) }"
+          @click="dayTapped(day)"
+          @dragover="dragOverDay($event, day)"
+          @dragleave="dragLeaveDay(day)"
+          @drop.prevent="dropOnDay($event, day)"
+        >
           <span
             class="day-label text-sm text-gray-900"
             @click="dayClicked(day)"
@@ -190,12 +210,14 @@
                 mb-1
                 tag tag-hours
               "
-              :class="attr.customData ? attr.customData.class : null"
-              :style="{
-                backgroundColor: attr.customData
-                  ? attr.customData.bg_project
-                  : 'transparent'
-              }"
+              :class="[attr.customData ? attr.customData.class : null, { 'is-draggable': isDraggableEntry(attr), 'is-selected': isOpenEntry(attr) }]"
+              :style="attr.customData && attr.customData.tint
+                ? { ...attr.customData.tint, borderLeft: '3px solid var(--c)' }
+                : { backgroundColor: attr.customData ? attr.customData.bg_project : 'transparent' }"
+              :draggable="isDraggableEntry(attr) ? 'true' : null"
+              :title="isDraggableEntry(attr) ? 'Arrossega-ho a un altre dia per moure-ho (amb Alt, per copiar-ho)' : null"
+              @dragstart="dragStartEntry($event, attr)"
+              @dragend="dragEnd"
             >
               <span
                 v-if="attr.customData && attr.customData.type === 'activity'"
@@ -204,6 +226,16 @@
                 {{ attr.customData.project }} - {{ attr.customData.username }}
                 {{ attr.customData.hours ? `- ${hoursLabel(attr.customData.hours)}` : "" }}
               </span>
+              <!-- Chrome drags the entry even from inside the handle: the
+                   pointer going down here makes that drag a repeat -->
+              <span
+                v-if="isDraggableEntry(attr)"
+                class="repeat-handle"
+                title="Arrossega fins a un altre dia per repetir-ho els dies laborables fins allà"
+                aria-hidden="true"
+                @click.stop
+                @pointerdown="armRepeat"
+              >⇥</span>
               <span
                 v-if="attr.customData && attr.customData.type === 'festive'"
                 @click="showModalFestive(attr.customData.a)"
@@ -213,7 +245,7 @@
               </span>
               <span
                 v-if="attr.customData && attr.customData.type === 'ical'"
-                @click="showModalICal(attr)"
+                @click="pickEvent(attr)"
               >
                 {{ attr.customData.project }} - {{ attr.customData.username }}
                 {{ attr.customData.hours ? `- ${hoursLabel(attr.customData.hours)}` : "" }}
@@ -344,6 +376,35 @@
         </table>
       </div>
     </div>
+    </div>
+    <modal-box-dedication
+      ref="entryPanel"
+      panel
+      class="hours-panel"
+      :class="usePanel ? 'is-' + panelPlace.side : ''"
+      :is-active="isModalEditActive && usePanel"
+      :dedication-object="dedicationObject"
+      :projects="projects"
+      :users="users"
+      :counter="null"
+      :saving="saving"
+      @submit="modalSubmit"
+      @cancel="panelCancel"
+      @delete="modalDelete"
+    />
+    <calendar-event-panel
+      :panel="usePanel"
+      class="hours-panel"
+      :class="usePanel ? 'is-' + panelPlace.side : ''"
+      :is-active="!!selectedEvent"
+      :pending="selectedEvent"
+      :projects="projects"
+      :saving="saving"
+      @add="addEvent"
+      @edit="editEvent"
+      @cancel="selectedEvent = null"
+    />
+    </div>
   </div>
 </template>
 
@@ -361,7 +422,8 @@ import TimeCounter from "@/components/TimeCounter.vue";
 import * as chartConfig from "@/components/Charts/chart.config";
 import ModalBoxDedication from "@/components/ModalBoxDedication.vue";
 import ModalBoxFestive from "@/components/ModalBoxFestive.vue";
-import { kindOfFestive } from "@/domain/festiveKinds";
+import { dialogKindOf } from "@/domain/festiveKinds";
+import { entityPath } from "@/router/paths";
 import { TYPE_OPTIONS, loadTypeFilter, saveTypeFilter, isShown, entryType } from "@/domain/hoursTypeFilter";
 import ModalBoxMoveProject from "@/components/ModalBoxMoveProject.vue";
 import { mapState } from "pinia"
@@ -372,6 +434,19 @@ import { hoursAgenda } from "@/domain/hoursAgenda";
 import { parseHours } from "@/domain/hoursInput";
 import { festiveTaken, festiveRangeDates } from "@/domain/workdayLog.js";
 import { dedicatedHoursFields } from "@/domain/hoursExport.js";
+import { dropAction, copyActivityPayload, HOURS_CLOCK_EVENT, eventSlot, minutesToTime, timeToMinutes, panelSide } from "@/domain/hoursCalendar.js";
+import { entryColor as entryColorOf, entryTint } from "@/domain/entryColors.js";
+import { slotForEvent, saveEntry, carveDay } from "@/service/workdaySlots.js";
+import { confirmDiscard } from "@/helpers/confirmDiscard.js";
+import CalendarEventPanel from "@/components/CalendarEventPanel.vue";
+import { hasCalendar, monthsOf, readShowEvents, writeShowEvents, eventKey, isTaken, toPending } from "@/domain/calendarEvents.js";
+import { fetchEvents, addEventEntry } from "@/service/calendarEvents.js";
+
+// wide enough for the entry panel next to the calendar (issues/492)
+const wideScreen = () =>
+  typeof window !== "undefined" && typeof window.matchMedia === "function"
+    ? window.matchMedia("(min-width: 1100px)").matches
+    : true;
 
 window.setImmediate = window.setTimeout;
 // import WeekCalendar from "./week-calendar.vue"
@@ -389,7 +464,8 @@ export default {
     ModalBoxDedication,
     TimeCounter,
     ModalBoxFestive,
-    ModalBoxMoveProject
+    ModalBoxMoveProject,
+    CalendarEventPanel
   },
   props: {
     user: {
@@ -411,16 +487,17 @@ export default {
       type: Number,
       default: null
     },
-    last: {
-      type: Boolean,
-      default: false
-    },
     projects: {
       type: Array
     }
   },
   data() {
     return {
+      // month drag and drop (issues/492)
+      dragEntry: null,
+      dropDate: null,
+      repeatArmed: false,
+      monthFestives: [],
       moving: false,
       lastCalendarPage: null,
       firstTime: true,
@@ -475,6 +552,7 @@ export default {
       attributes: [],
       counter: null,
       counterClicked: false,
+      wide: wideScreen(),
       counterDisplayTime: "",
       counterDisplayTimeInHours: "",
       counterInterval: 0,
@@ -489,10 +567,44 @@ export default {
       isLoadingImport: false,
       icalVisible: false,
       isLoadingMove: false,
-      shouldImportFromCalendar: false
+      shouldImportFromCalendar: false,
+      // the calendar events in each day (issues/500)
+      entity: null,
+      showEvents: readShowEvents(),
+      eventLogs: [],
+      eventsSeq: 0,
+      selectedEvent: null,
+      // where the floating panel goes: { side: 'right' | 'left', style: { '--panel-top' } }
+      panelPlace: { side: "right", style: {} }
     };
   },
   computed: {
+    // Taules auxiliars › Calendari › Festius de totes (issues/499)
+    commonFestivesPath() {
+      return entityPath("festive");
+    },
+    // the day of what the panel shows (an entry or a calendar event)
+    panelDate() {
+      if (this.selectedEvent) return this.selectedEvent.date;
+      return this.panelFocus ? this.panelFocus.date : null;
+    },
+    panelFocus() {
+      if (!this.isModalEditActive || !this.usePanel) return null;
+      const o = this.dedicationObject;
+      const date = o && o.date ? moment(o.date).format("YYYY-MM-DD") : null;
+      return { id: o && o.id ? o.id : null, date };
+    },
+    canShowEvents() {
+      const person = this.user ? (this.users || []).find(u => u.id === this.user) : null;
+      return hasCalendar(person, this.entity);
+    },
+    eventsOn() {
+      return this.showEvents && this.canShowEvents;
+    },
+    // the entry opens in the side panel, not in a dialog
+    usePanel() {
+      return this.wide && !this.counterClicked;
+    },
     // the list under the grid, on a phone
     agenda() {
       return hoursAgenda(this.attributes);
@@ -521,7 +633,7 @@ export default {
     },
     // no person picked (not even «Totes», id 0): nobody's hours are loaded (issues/070)
     needsPerson() {
-      return (this.user === null || this.user === undefined) && !this.last;
+      return this.user === null || this.user === undefined;
     },
     trashObjectName() {
       if (this.trashObject) {
@@ -571,6 +683,12 @@ export default {
     }
   },
   watch: {
+    // the day open in the panel: place it next to that day
+    panelDate: {
+      handler() {
+        this.$nextTick(() => this.placePanel());
+      }
+    },
     user: function(newVal, oldVal) {
       this.getActivities();
     },
@@ -583,9 +701,6 @@ export default {
     project: function(newVal, oldVal) {
       this.getActivities();
     },
-    last: function(newVal, oldVal) {
-      this.getActivities();
-    },
     projects: {
       handler (newVal, oldVal) {
         this.getActivities();
@@ -593,7 +708,15 @@ export default {
       deep: 1
     }
   },
+  beforeUnmount() {
+    this.disarmRepeat();
+    window.removeEventListener(HOURS_CLOCK_EVENT, this.getActivities);
+    window.removeEventListener("resize", this.onWideChange);
+  },
   async mounted() {
+    window.addEventListener("resize", this.onWideChange);
+    // a slot clocked out with a project adds hours (HoursClock, issues/492)
+    window.addEventListener(HOURS_CLOCK_EVENT, this.getActivities);
     this.getActivities();
     // this.users = (await service({ requiresAuth: true, cached: true }).get('users')).data.filter(u => u.hidden !== true)
     this.festiveTypes = (
@@ -601,6 +724,7 @@ export default {
         "festive-types?_limit=-1"
       )
     ).data;
+    service({ requiresAuth: true, cached: true }).get("me").then(r => { this.entity = r.data; this.loadEvents(); }).catch(() => {});
     try {
       const me = (await service({ requiresAuth: true, cached: true }).get("users/me")).data;
       this.isAdmin = ((me && me.permissions) || []).some(p => p.permission === "admin");
@@ -609,6 +733,16 @@ export default {
     }
   },
   methods: {
+    // the floating panel at the row of its day, on the side that leaves the day
+    // in sight (issues/492)
+    placePanel() {
+      const date = this.panelDate;
+      const body = this.$refs.hoursBody;
+      let top = 0;
+      const cell = date && body ? body.querySelector(`.vc-day.id-${date}`) : null;
+      if (cell) top = Math.max(0, cell.getBoundingClientRect().top - body.getBoundingClientRect().top);
+      this.panelPlace = { side: panelSide(date), style: { "--panel-top": `${top}px` } };
+    },
     formatHours,
     async getActivities() {
       if (this.isLoading) {
@@ -630,7 +764,7 @@ export default {
       }
     },
     loadKey() {
-      return JSON.stringify([this.user, this.date1, this.date2, this.project, this.last, this.projects && this.projects.length]);
+      return JSON.stringify([this.user, this.date1, this.date2, this.project, this.projects && this.projects.length]);
     },
     async loadActivities() {
       if (
@@ -662,19 +796,14 @@ export default {
       const festives = (
         await service({ requiresAuth: true }).get(festivesQuery)
       ).data;
-      const userFestives = festives.filter(
+      const userFestives = (this.monthFestives = festives.filter(
         f =>
           f.users_permissions_user == null ||
           (f.users_permissions_user &&
             f.users_permissions_user.id === this.user)
-      );
+      ));
 
       let query = `activities/calendar?_where[date_gte]=${from}&[date_lte]=${to}`;
-      if (this.last) {
-        query = `activities/calendar?_where[updated_at_gte]=${moment()
-          .add(-7, "days")
-          .format("YYYY-MM-DD")}`;
-      }
       if (this.user) {
         query = `${query}&[users_permissions_user.id]=${this.user}`;
       }
@@ -752,18 +881,8 @@ export default {
               key: i + 1,
               customData: {
                 a: a,
-                bg_project:
-                  this.colorType === "user"
-                    ? this.getChartColor(
-                        this.distinctUsers.findIndex(
-                          p => p === (a.users_permissions_user && a.users_permissions_user.username)
-                        )
-                      )
-                    : this.getChartColor(
-                        this.distinctProjects.findIndex(
-                          p => a.project && p === a.project.name
-                        )
-                      ),
+                bg_project: this.entryColor(a),
+                tint: this.entryTint(a),
                 class: "tag zis-primary",
                 project: a.project ? a.project.name : "",
                 username: a.users_permissions_user ? a.users_permissions_user.username : "",
@@ -775,7 +894,8 @@ export default {
           });
           this.attributes.unshift({
             key: "today",
-            highlight: "red",
+            // the accent, like the day number in Setmana and Dia (issues/492)
+            highlight: { color: "green", fillMode: "solid", class: "is-today-mark" },
             dates: new Date()
           });
           const len = this.activities.length;
@@ -799,7 +919,9 @@ export default {
 
           this.getCounters();
 
-          if (this.icalEvents.length && this.icalVisible) {
+          if (this.eventsOn) {
+            this.loadEvents();
+          } else if (this.icalEvents.length && this.icalVisible) {
             this.showICalEvents();
           }
 
@@ -915,29 +1037,64 @@ export default {
     getChartColor(n) {
       return chartConfig.chartDataColors[n];
     },
-    showModal(activity) {
+    async showModal(activity) {
+      this.selectedEvent = null;
+      // the side panel already shows hours: a click on the same entry closes
+      // it, on another one replaces it; changes not saved are asked about
+      // first (issues/492)
+      if (this.usePanel && this.isModalEditActive) {
+        const open = this.dedicationObject;
+        const same = !!(activity && activity.id && open && open.id === activity.id);
+        if (!(await this.leavePanel())) return;
+        if (same) {
+          this.modalCancel();
+          return;
+        }
+      }
 
       this.counterClicked = false;
       if (activity) {
         activity.counter = null;
-        this.dedicationObject = activity;
+        // its slot in the workday register, if it has one: Entrada / Sortida
+        // in the form, the same as Setmana and Dia (issues/492)
+        this.dedicationObject = Number.isInteger(activity.id)
+          ? { ...activity, ...(await this.slotOf(activity.id)) }
+          : activity;
       } else {
         this.dedicationObject = null;
       }
       this.isModalEditActive = true;
     },
-    // A holiday for everyone opens too: the dialog shows it read-only to anyone
-    // but an admin (issues/140).
-    // An absence entered before opens as an absence (issues/477).
-    showModalFestive(festive, kind) {
+    async slotOf(activityId) {
+      try {
+        const logs = (await service({ requiresAuth: true }).get(
+          `workday-logs?_where[activity.id]=${activityId}&_limit=-1`
+        )).data || [];
+        // only the slot of these hours: never another one of the list
+        const log = logs.find(l => l.activity && l.activity.id === activityId);
+        if (!log) return {};
+        return {
+          slotId: log.id,
+          hour_in: log.hour_in ? log.hour_in.slice(0, 5) : "",
+          hour_out: log.hour_out ? log.hour_out.slice(0, 5) : ""
+        };
+      } catch (err) {
+        console.error("workday-logs error", err);
+        return {};
+      }
+    },
+    // One «Absència» dialog for every day a person enters for herself: absences
+    // and her own holidays (festiu local), new or entered before. A holiday for
+    // everyone opens read-only: it is changed in Taules auxiliars (issues/499).
+    showModalFestive(festive) {
       this.festiveObject = festive;
-      this.festiveKind = festive ? kindOfFestive(festive, this.festiveTypes) : kind || "festive";
+      this.festiveKind = dialogKindOf(festive, this.festiveTypes);
       this.isModalFestiveActive = true;
     },
     showModalMoveToProject() {
       this.isModalMoveToProject = true;
     },
-    showModalICal(event) {
+    showModalICal(event, chosen) {
       let firstWord = "";
       if (
         event.customData.a.summary &&
@@ -947,7 +1104,9 @@ export default {
       } else if (event.customData.a.summary) {
         firstWord = event.customData.a.summary;
       }
-      const project = this.project
+      const project = chosen !== undefined
+        ? chosen
+        : this.project
         ? this.projects.find(p => p.id === this.project)
         : firstWord &&
           this.projects.filter(p => p.name === firstWord).length === 1
@@ -959,9 +1118,17 @@ export default {
         hours: event.customData.hours,
         description: event.customData.a.summary,
         project: project,
-        uid_ical: event.customData.a.uid,
+        uid_ical: eventKey(event.customData.a),
         uid_word: firstWord
       };
+      // the event's times: saved, they make its slot in the workday register
+      // (issues/492); whole-day events and older ones come without
+      const slot = eventSlot(event.customData.a);
+      if (slot) {
+        activity.date = slot.date;
+        activity.hour_in = minutesToTime(slot.start).slice(0, 5);
+        activity.hour_out = minutesToTime(slot.end).slice(0, 5);
+      }
 
 
       this.counterClicked = false;
@@ -991,6 +1158,21 @@ export default {
       // this.showModal(null)
       this.dedicationObject = null;
       this.isModalEditActive = true;
+    },
+    // hours entered from a calendar event: their slot in the workday register,
+    // at the event's time (issues/492); the hours stay saved if it fails
+    async slotForEvent(saved, event, user, hours = null) {
+      const activityId = saved && saved.data && saved.data.id;
+      try {
+        await slotForEvent(service({ requiresAuth: true }), { activityId, event, hours, user });
+      } catch (err) {
+        console.error("workday-logs error", err);
+        this.$buefy.snackbar.open({
+          message: "Les hores s'han desat, però no s'ha pogut crear el tram del registre de jornada",
+          type: "is-warning",
+          queue: false
+        });
+      }
     },
     async modalSubmit(activity) {
       if (this.saving) {
@@ -1028,8 +1210,42 @@ export default {
       activity2.date = moment(activity.date).format("YYYY-MM-DD");
       activity2.hours = hours;
 
+      const start = timeToMinutes(activity.hour_in || null);
+      const end = timeToMinutes(activity.hour_out || null);
+      if (start !== null && end !== null && end <= start) {
+        this.$buefy.snackbar.open({
+          message: "La sortida ha de ser després de l'entrada",
+          type: "is-danger",
+          queue: false
+        });
+        return;
+      }
+
       try {
-        if (activity.id) {
+        if (start !== null || activity.slotId) {
+          // with an entry, or a slot it had: the same as Setmana and Dia (issues/492)
+          const api = service({ requiresAuth: true });
+          const user = activity2.users_permissions_user;
+          const r = await saveEntry(api, {
+            activityId: activity.id > 0 ? activity.id : null,
+            slotId: activity.slotId || null,
+            date: activity2.date,
+            start,
+            end,
+            hours,
+            user,
+            project: activity2.project || null,
+            description: activity2.description || "",
+            dedication_type: activity2.dedication_type,
+            activity_type: activity2.activity_type,
+            task: activity2.task,
+            uid_ical: activity2.uid_ical || undefined
+          });
+          if (r.id && activity2.project && r.end !== null) {
+            await carveDay(api, { date: activity2.date, start, end: r.end, user, except: r.id });
+          }
+          window.dispatchEvent(new CustomEvent(HOURS_CLOCK_EVENT, { detail: { source: this } }));
+        } else if (activity.id) {
           await service({ requiresAuth: true }).put(
             `activities/${activity.id}`,
             activity2
@@ -1066,6 +1282,10 @@ export default {
         await service({ requiresAuth: true }).delete(
           `activities/${activity.id}`
         );
+        // its slot goes with it, as «Esborra» in Setmana and Dia (issues/492)
+        if (activity.slotId) {
+          await service({ requiresAuth: true }).delete(`workday-logs/${activity.slotId}`);
+        }
         this.isModalEditActive = false;
         this.getActivities();
         this.$buefy.snackbar.open({
@@ -1093,9 +1313,35 @@ export default {
         this.counter = null;
       }
     },
+    async closePanels() {
+      if (this.selectedEvent) this.selectedEvent = null;
+      if (!this.usePanel || !this.isModalEditActive) return;
+      if (!(await this.leavePanel())) return;
+      this.modalCancel();
+    },
     modalCancel() {
       this.counterClicked = false;
       this.isModalEditActive = false;
+    },
+    // true when the panel can be left: no changes, or they are dropped
+    async leavePanel() {
+      const panel = this.$refs.entryPanel;
+      if (!panel || !panel.isDirty || !panel.isDirty()) return true;
+      return confirmDiscard(this.$buefy);
+    },
+    // the panel closes itself when the dialog takes over (an old counter): only
+    // its own close button or Cancel·la closes the entry
+    panelCancel() {
+      if (this.usePanel) this.modalCancel();
+    },
+    // the entry (or the day) open in the side panel: the rest of the month is
+    // dimmed, as the dialog did (issues/492)
+    isOpenEntry(attr) {
+      const a = attr && attr.customData && attr.customData.a;
+      return !!(this.isModalEditActive && this.usePanel && a && a.id && this.dedicationObject && this.dedicationObject.id === a.id);
+    },
+    onWideChange() {
+      this.wide = wideScreen();
     },
     pageChange(page) {
       // v-calendar 3 re-emits update:pages when it refreshes the same month;
@@ -1138,6 +1384,14 @@ export default {
         window.matchMedia("(max-width: 768px)").matches;
     },
     // on a phone, a day with entries scrolls to them in the list; an empty day adds hours
+    // a click on a day's empty spot closes what the panel shows (issues/492)
+    calendarClicked(event) {
+      if (this.isPhone()) return;
+      const target = event && event.target;
+      if (!target || !target.closest || !target.closest(".vc-day")) return;
+      if (target.closest(".tag, .day-label, button, a, input")) return;
+      this.closePanels();
+    },
     dayTapped(day) {
       if (!this.isPhone()) return;
       const date = moment(day.date).format("YYYY-MM-DD");
@@ -1148,10 +1402,185 @@ export default {
     agendaDayTitle(date) {
       return moment(date, "YYYY-MM-DD").format("dddd D MMMM");
     },
+    // ---- the calendar events (issues/500) ----
+    // the events of the months shown and the slots already linked to one
+    async loadEvents(fresh = false) {
+      if (!this.eventsOn || !this.date1 || !this.date2) return;
+      const seq = ++this.eventsSeq;
+      const { from, to } = monthsOf([moment(this.date1).format("YYYY-MM-DD"), moment(this.date2).format("YYYY-MM-DD")]);
+      const api = service({ requiresAuth: true });
+      try {
+        const [events, logs] = await Promise.all([
+          fetchEvents(api, { user: this.user, from, to, fresh }),
+          api.get(`workday-logs?_where[date_gte]=${from}&[date_lte]=${to}&[users_permissions_user.id]=${this.user}&_limit=-1`)
+        ]);
+        if (seq !== this.eventsSeq) return;
+        this.eventLogs = (logs.data || []).filter(l => l.uid_ical);
+        this.icalEvents = events;
+        this.icalVisible = true;
+        this.showICalEvents();
+      } catch (error) {
+        if (seq === this.eventsSeq) {
+          this.$buefy.toast.open({ message: "No s'ha pogut llegir el calendari", type: "is-danger", queue: false });
+        }
+      }
+    },
+    toggleEvents(on) {
+      this.showEvents = !!on;
+      writeShowEvents(this.showEvents);
+      if (this.showEvents) {
+        this.loadEvents();
+      } else {
+        this.selectedEvent = null;
+        this.icalVisible = false;
+        this.attributes = this.attributes.filter(a => !(a.customData && a.customData.type === "ical"));
+      }
+    },
+    // a click on an event: it opens in the panel (or a dialog), the one open closes it
+    async pickEvent(attr) {
+      const pending = toPending(attr.customData.a);
+      if (!pending) return;
+      const same = !!(this.selectedEvent && this.selectedEvent.key === pending.key);
+      if (this.isModalEditActive) {
+        if (this.usePanel && !(await this.leavePanel())) return;
+        this.modalCancel();
+      }
+      this.selectedEvent = same ? null : { ...pending, attr };
+    },
+    // «Afegeix registre»: its hours now
+    async addEvent(project) {
+      const e = this.selectedEvent;
+      if (!e || this.saving) return;
+      this.saving = true;
+      try {
+        await addEventEntry(service({ requiresAuth: true }), { event: e.event, project, user: this.user });
+        this.selectedEvent = null;
+        await this.getActivities();
+        window.dispatchEvent(new CustomEvent(HOURS_CLOCK_EVENT, { detail: { source: this } }));
+        this.$buefy.snackbar.open({ message: "Registre afegit", queue: false });
+      } catch (error) {
+        const data = error && error.response && error.response.data;
+        const reason = (data && data.error && data.error.message) || (error && error.message);
+        this.$buefy.toast.open({ message: reason ? `No s'ha pogut afegir: ${reason}` : "No s'ha pogut afegir", type: "is-danger", queue: false });
+      } finally {
+        this.saving = false;
+      }
+    },
+    // «Edita i afegeix»: the hours form, filled in from the event
+    editEvent(project) {
+      const e = this.selectedEvent;
+      if (!e) return;
+      this.selectedEvent = null;
+      this.showModalICal(e.attr, project || null);
+    },
     openAgendaEntry(entry) {
       if (entry.type === "festive") this.showModalFestive(entry.attr.customData.a);
-      else if (entry.type === "ical") this.showModalICal(entry.attr);
+      else if (entry.type === "ical") this.pickEvent(entry.attr);
       else this.showModal(entry.attr.customData.a);
+    },
+    // ---- month drag and drop (issues/492) ----
+    isoDay(day) {
+      return moment(day.date).format("YYYY-MM-DD");
+    },
+    isDraggableEntry(attr) {
+      return !!(attr && attr.customData && attr.customData.type === "activity" && attr.customData.a && attr.customData.a.id);
+    },
+    // the pointer down on ⇥: the drag that starts from it repeats. Let go
+    // without dragging (a click), it is forgotten: the next drag moves
+    armRepeat() {
+      this.repeatArmed = true;
+      window.addEventListener("pointerup", this.disarmRepeat);
+      window.addEventListener("pointercancel", this.disarmRepeat);
+    },
+    disarmRepeat() {
+      this.repeatArmed = false;
+      window.removeEventListener("pointerup", this.disarmRepeat);
+      window.removeEventListener("pointercancel", this.disarmRepeat);
+    },
+    dragStartEntry(event, attr) {
+      const mode = this.repeatArmed ? "repeat" : "move";
+      this.repeatArmed = false;
+      if (!this.isDraggableEntry(attr)) return;
+      this.dragEntry = { activity: attr.customData.a, mode };
+      event.dataTransfer.effectAllowed = "copyMove";
+      // Firefox drags nothing without data
+      event.dataTransfer.setData("text/plain", String(attr.customData.a.id));
+    },
+    dragOverDay(event, day) {
+      if (!this.dragEntry) return;
+      event.preventDefault();
+      const copy = this.dragEntry.mode === "repeat" || event.altKey || event.ctrlKey || event.metaKey;
+      event.dataTransfer.dropEffect = copy ? "copy" : "move";
+      this.dropDate = this.isoDay(day);
+    },
+    dragLeaveDay(day) {
+      if (this.dropDate === this.isoDay(day)) this.dropDate = null;
+    },
+    dragEnd() {
+      this.repeatArmed = false;
+      this.dragEntry = null;
+      this.dropDate = null;
+    },
+    async dropOnDay(event, day) {
+      const drag = this.dragEntry;
+      this.dragEnd();
+      if (!drag) return;
+      const a = drag.activity;
+      const action = dropAction({
+        mode: drag.mode,
+        copy: event.altKey || event.ctrlKey || event.metaKey,
+        from: a.date,
+        to: this.isoDay(day),
+        festives: this.monthFestives
+      });
+      if (!action) {
+        if (drag.mode === "repeat") {
+          this.$buefy.snackbar.open({ message: "Per repetir-ho, arrossega-ho fins a un dia laborable posterior", queue: false });
+        }
+        return;
+      }
+      const api = service({ requiresAuth: true });
+      let failed = false;
+      try {
+        if (action.type === "move") {
+          // with the person, the lifecycle recomputes the cost of the new day;
+          // a slot of the workday register linked to it moves too
+          const user = a.users_permissions_user && (a.users_permissions_user.id || a.users_permissions_user);
+          await api.put(`activities/${a.id}`, user ? { date: action.date, users_permissions_user: user } : { date: action.date });
+          // the time it takes on the new day isn't free time any more (or
+          // «Fitxat» would count it twice), as when it is moved on Setmana
+          const slot = user ? await this.slotOf(a.id) : {};
+          const start = timeToMinutes(slot.hour_in);
+          const end = timeToMinutes(slot.hour_out);
+          if (slot.slotId && start !== null && end !== null && end > start) {
+            await carveDay(api, { date: action.date, start, end, user, except: slot.slotId });
+            window.dispatchEvent(new CustomEvent(HOURS_CLOCK_EVENT, { detail: { source: this } }));
+          }
+        } else {
+          for (const date of action.dates) {
+            await api.post("activities", copyActivityPayload(a, date));
+          }
+        }
+      } catch (err) {
+        failed = true;
+        const data = err && err.response && err.response.data;
+        const reason = data && data.error && data.error.message;
+        this.$buefy.snackbar.open({
+          message: reason ? `No s'han pogut desar les hores: ${reason}` : "No s'han pogut desar les hores",
+          type: "is-danger",
+          queue: false
+        });
+      }
+      // what did get saved (a repeat can stop half way)
+      await this.getActivities();
+      // the error stays on screen: «Hores mogudes» came right after it and hid it
+      if (failed) return;
+      this.$buefy.snackbar.open({
+        message: action.type === "move"
+          ? "Hores mogudes"
+          : action.dates.length === 1 ? "Hores copiades" : `Hores repetides en ${action.dates.length} dies`,
+        queue: false
+      });
     },
     dayClicked(day) {
       if (this.isPhone()) return;
@@ -1411,26 +1840,27 @@ export default {
         return;
       }
       const user = this.users.find(u => u.id === this.user);
+      // shown again: the ones already in the month go first
+      this.attributes = this.attributes.filter(a => !(a.customData && a.customData.type === "ical"));
+      // hours of an event: an activity or, added without a project, a slot (issues/500)
+      const linked = [
+        ...(this.activities || []).map(a => ({ uid_ical: a.uid_ical, date: a.date })),
+        ...this.eventLogs.map(l => ({ uid_ical: l.uid_ical, date: l.date }))
+      ];
       this.icalEvents.forEach(event => {
         if (
           moment(event.start).isSameOrAfter(moment(this.date1)) &&
           moment(event.end).isSameOrBefore(moment(this.date2).endOf("day"))
         ) {
           // filter already used events
-          const attr = this.attributes.find(
-            a =>
-              a.customData &&
-              a.customData.type === "activity" &&
-              a.customData.a &&
-              a.customData.a.uid_ical === event.uid
-          );
-          if (!attr) {
+          const pending = toPending(event);
+          if (pending && !isTaken(event, pending.date, linked)) {
             // add to calendar
             this.attributes.push({
-              key: event.uid,
+              key: "ical-" + pending.key,
               customData: {
                 bg_project: "#17191E",
-                class: "tag tag-blink",
+                class: "tag tag-event",
                 project: event.summary,
                 username: user.username,
                 hours:
@@ -1439,7 +1869,7 @@ export default {
                 a: event,
                 pending: true
               },
-              dates: event.start
+              dates: pending.date
             });
           }
         }
@@ -1650,7 +2080,8 @@ export default {
               users_permissions_user: this.user,
               uid_ical: eventData.uid
             };
-            await service({ requiresAuth: true }).post("activities", activity);
+            const saved = await service({ requiresAuth: true }).post("activities", activity);
+            await this.slotForEvent(saved, eventData, this.user);
             created++;
             this.$buefy.snackbar.open({
               message: `Dedicació creada (${created})`,
@@ -1700,7 +2131,8 @@ export default {
               users_permissions_user: this.user,
               uid_ical: eventData.uid
             };
-            await service({ requiresAuth: true }).post("activities", activity);
+            const saved = await service({ requiresAuth: true }).post("activities", activity);
+            await this.slotForEvent(saved, eventData, this.user);
 
             created++;
             this.$buefy.snackbar.open({
@@ -1746,10 +2178,11 @@ export default {
                   users_permissions_user: this.user,
                   uid_ical: eventData.uid
                 };
-                await service({ requiresAuth: true }).post(
+                const saved = await service({ requiresAuth: true }).post(
                   "activities",
                   activity
                 );
+                await this.slotForEvent(saved, eventData, this.user);
                 created++;
                 this.$buefy.snackbar.open({
                   message: `Dedicació creada (${created})`,
@@ -1776,16 +2209,18 @@ export default {
       const person = !this.user && a.users_permissions_user ? a.users_permissions_user.username : "";
       return [person, this.entryType(a)].filter(Boolean).join(" · ");
     },
+    // the same colour for a project (or person) every month and on the week /
+    // day grid (domain/entryColors.js, issues/492)
+    entryRef(a) {
+      const ref = this.colorType === "user" ? a.users_permissions_user : a.project;
+      return ref && typeof ref === "object" ? ref.id : ref;
+    },
     entryColor(a) {
-      return this.colorType === "user"
-        ? this.getChartColor(
-            this.distinctUsers.findIndex(
-              p => p === (a.users_permissions_user && a.users_permissions_user.username)
-            )
-          )
-        : this.getChartColor(
-            this.distinctProjects.findIndex(p => a.project && p === a.project.name)
-          );
+      return entryColorOf(this.entryRef(a));
+    },
+    // the light look of the entry, as the blocks of the week / day grid
+    entryTint(a) {
+      return entryTint(this.entryRef(a));
     },
     // «1,00 h», as the calendar view (issues/127)
     hoursLabel(hours) {
@@ -1883,6 +2318,44 @@ export default {
 .tag-hours {
   cursor: pointer;
   color: #fff;
+}
+.tag-hours {
+  transition: opacity .15s ease;
+}
+.tag-hours.is-selected {
+  box-shadow: 0 0 0 2px var(--a-fg);
+  position: relative;
+  z-index: 1;
+}
+/* an entry open in the side panel: the rest of the month steps back */
+.custom-calendar.has-focus .tag-hours:not(.is-selected) {
+  opacity: .35;
+}
+.custom-calendar .is-focus-day {
+  box-shadow: inset 0 0 0 2px var(--a-focus);
+  background: var(--a-accent-soft);
+}
+.hours-body {
+  position: relative;
+}
+.hours-main {
+  min-width: 0;
+}
+/* over the month, not beside it: the calendar keeps its width (issues/492) */
+.hours-panel.is-right,
+.hours-panel.is-left {
+  position: absolute;
+  top: var(--panel-top, 0);
+  width: 20rem;
+  max-width: calc(100% - 2rem);
+  z-index: 20;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .18);
+}
+.hours-panel.is-right {
+  right: .5rem;
+}
+.hours-panel.is-left {
+  left: .5rem;
 }
 /* the entries wrap inside their day: as Bulma tags they kept one line and
    spilled into the next day's cell, which then caught the click (issues/182).
@@ -2199,6 +2672,33 @@ export default {
   bottom: 0;
   right: 4px;
 }
+/* month drag and drop (issues/492) */
+.tag-hours.is-draggable {
+  position: relative;
+  cursor: grab;
+}
+.tag-hours .repeat-handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: ew-resize;
+  font-size: 11px;
+  background: rgba(0, 0, 0, .12);
+  border-radius: 0 2px 2px 0;
+}
+.tag-hours.is-draggable:hover .repeat-handle {
+  display: flex;
+}
+.is-drop-target {
+  outline: 2px dashed var(--a-accent);
+  outline-offset: -2px;
+  background: var(--a-accent-soft);
+}
 </style>
 
 <style lang="postcss">
@@ -2275,13 +2775,24 @@ export default {
 .tag-blink {
   animation: blink 5s infinite;
 }
+/* an event of the person's calendar, without hours yet (issues/500) */
+.custom-calendar .tag-event {
+  border: 1px dashed var(--a-fg-2, #555);
+  background: repeating-linear-gradient(45deg, var(--a-surface) 0 5px, var(--a-thead) 5px 10px) !important;
+  color: var(--a-fg-2) !important;
+  cursor: pointer;
+}
+.events-switch { margin: 0 .25rem; }
 .custom-calendar .vc-highlight {
   position: absolute;
   top: -2px;
   left: 1px;
 }
+.custom-calendar .vc-highlight.is-today-mark {
+  background-color: var(--a-accent);
+}
 .custom-calendar .is-today .day-label {
-  color: #fff;
+  color: var(--a-on-accent);
 }
 
 @keyframes blink {

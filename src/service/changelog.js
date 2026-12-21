@@ -54,6 +54,36 @@ export const visibleChangelog = (permissions, changelog = CHANGELOG) =>
 
 export const CHANGELOG = [
 {
+  date: "2026.12.21",
+  items: [
+    {
+      type: "Novetats",
+      modules: ["Hores"],
+      text: ["Hores dedicades i Registre jornades són ara una sola entrada del menú, ", { to: "/hores", label: "Hores" }, ", amb quatre vistes: Mes, Setmana, Dia i Registre. S'obre la vista que vas fer servir l'última vegada. A ", { to: "/hores/setmana", label: "Setmana" }, " i Dia el temps es veu com a franges en un horari: arrossega en un espai buit per crear-ne una, arrossega-la per moure-la d'hora o de dia, o estira-la per canviar-ne l'entrada o la sortida. Cada franja amb projecte compta com a hores dedicades; les hores apuntades sense hora es poden arrossegar a l'horari. Al Mes, arrossega unes hores a un altre dia per moure-les (amb Alt, per copiar-les), o des de la vora dreta per repetir-les els dies laborables fins allà. «Comptador» i «Fitxa l'entrada» són ara un sol botó, a dalt de les quatre vistes: fitxa la teva entrada i, si tries un projecte mentre corre, en fitxar la sortida aquell temps compta com a hores dedicades. Clicant unes hores, a qualsevol vista, s'obre el mateix panell al costat (amb el Tipus dedicació), i ara s'hi pot canviar el projecte d'unes hores ja desades."]
+    },
+    {
+      type: "Novetats",
+      modules: ["Hores"],
+      text: ["A ", { to: "/hores/setmana", label: "Hores" }, ", amb l'interruptor «Calendari», els esdeveniments del teu calendari (Google o iCal) que encara no tenen hores surten al costat de les hores, a Mes, Setmana i Dia. Hi fas clic i «Afegeix registre» les apunta en aquell moment, a l'hora de l'esdeveniment i amb el projecte que diu el títol (el primer mot o el codi entre claudàtors, com a «Importa .ics»); si no en diu cap, el tries abans d'afegir-lo."]
+    },
+    {
+      type: "Millores",
+      modules: ["Hores"],
+      text: ["A ", { to: "/hores", label: "Hores" }, " hi ha un sol botó, «Festiu/Absència», per a tots els dies que cada persona s'apunta: vacances, lliure elecció, permisos, baixes i també el seu festiu local. Els festius de tothom (estatals, autonòmics i de l'organització) s'afegeixen, canvien o esborren a ", { to: "/administracio/festius", label: "Taules auxiliars › Festius de totes" }, "; al calendari d'hores es veuen en només lectura."]
+    },
+    {
+      type: "Novetats",
+      modules: ["Hores"],
+      text: ["La primera vegada que entres a ", { to: "/hores", label: "Hores" }, ", una guia curta t'ensenya les quatre vistes (Mes, Setmana, Dia i Registre), el botó per fitxar i «Afegeix hores». La pots tornar a veure quan vulguis amb el botó ? del costat de les vistes."]
+    },
+    {
+      type: "Millores",
+      modules: ["Logística"],
+      text: ["La facturació automàtica mensual es fa ara a les 16:00 (abans, a les 14:10) del penúltim dia laborable del mes, perquè hi entrin les comandes del migdia."]
+    }
+  ]
+},
+{
   date: "2026.12.16",
   items: [
     {

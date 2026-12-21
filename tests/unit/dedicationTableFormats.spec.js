@@ -6,6 +6,7 @@ vi.mock('@/service/index', () => ({ default: () => ({ get: vi.fn() }) }))
 import moment from 'moment'
 import 'moment/dist/locale/ca'
 import DedicationInput from '@/components/DedicationInput.vue'
+import { entryColor } from '@/domain/entryColors.js'
 
 describe('Hores dedicades table formats (issues/127)', () => {
   it('writes hours in Catalan format with two decimals', () => {
@@ -56,21 +57,20 @@ describe('Hores dedicades table rows', () => {
         hours: 3,
         activities: [
           { id: 'Total', project: { name: 'Total' }, hours: 3 },
-          { id: 1, project: { name: 'B' }, users_permissions_user: { username: 'Marina' }, hours: 1 },
-          { id: 2, project: { name: 'A' }, users_permissions_user: { username: 'Katia' }, hours: 2 }
+          { id: 1, project: { id: 8, name: 'B' }, users_permissions_user: { id: 4, username: 'Marina' }, hours: 1 },
+          { id: 2, project: { id: 7, name: 'A' }, users_permissions_user: { id: 5, username: 'Katia' }, hours: 2 }
         ]
       }],
-      distinctProjects: ['A', 'B'],
-      distinctUsers: ['Marina', 'Katia'],
-      colorType: 'project',
-      getChartColor: i => 'c' + i
+      colorType: 'project'
     }
+    ctx.entryRef = a => DedicationInput.methods.entryRef.call(ctx, a)
     ctx.entryColor = a => DedicationInput.methods.entryColor.call(ctx, a)
     const days = DedicationInput.computed.tableDays.call(ctx)
     expect(days).toHaveLength(1)
-    expect(days[0].entries.map(e => [e.id, e.color])).toEqual([[1, 'c1'], [2, 'c0']])
+    // fixed by the id, as on the week / day grid (issues/492)
+    expect(days[0].entries.map(e => [e.id, e.color])).toEqual([[1, entryColor(8)], [2, entryColor(7)]])
     ctx.colorType = 'user'
-    expect(DedicationInput.computed.tableDays.call(ctx)[0].entries.map(e => e.color)).toEqual(['c0', 'c1'])
+    expect(DedicationInput.computed.tableDays.call(ctx)[0].entries.map(e => e.color)).toEqual([entryColor(4), entryColor(5)])
   })
 })
 

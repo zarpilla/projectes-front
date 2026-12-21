@@ -22,3 +22,38 @@ export function findCurrentUser (users) {
   const id = currentUserId()
   return id ? (users || []).find(u => u.id === id) : undefined
 }
+
+// The person picked on Hores (issues/492), kept while switching between Mes,
+// Setmana, Dia and Registre: each view used to start again on the person
+// logged in. Kept for this browser tab only, and only for whoever picked it.
+const HOURS_PERSON_KEY = 'hours-person'
+
+/** Remembers the person picked (0 = «Totes», Mes only); null forgets nothing. */
+export function rememberHoursPerson (id) {
+  if (id === null || id === undefined) return
+  try {
+    sessionStorage.setItem(HOURS_PERSON_KEY, JSON.stringify({ by: currentUserId(), id }))
+  } catch {
+    // no storage: each view starts on the person logged in, as before
+  }
+}
+
+/**
+ * The person a view of Hores opens on: the one picked on another view, if this
+ * view can show her (`allowAll`: «Totes» too), else the person logged in.
+ * Returns the user, `{ id: 0, username: '' }` for «Totes», or undefined.
+ */
+export function hoursPerson (users, { allowAll = false } = {}) {
+  let saved = null
+  try {
+    saved = JSON.parse(sessionStorage.getItem(HOURS_PERSON_KEY) || 'null')
+  } catch {
+    saved = null
+  }
+  if (saved && saved.by === currentUserId()) {
+    if (saved.id === 0 && allowAll) return { id: 0, username: '' }
+    const found = (users || []).find(u => u.id === saved.id)
+    if (found) return found
+  }
+  return findCurrentUser(users)
+}

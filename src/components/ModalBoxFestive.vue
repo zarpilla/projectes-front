@@ -17,6 +17,7 @@
                   :first-day-of-week="1"
                   icon="calendar-today"                  
                   :editable="true"
+                  append-to-body
                   trap-focus>
               </b-datepicker>
             </b-field>
@@ -28,12 +29,15 @@
                   :first-day-of-week="1"
                   icon="calendar-today"                  
                   :editable="true"
+                  append-to-body
                   trap-focus>
               </b-datepicker>
             </b-field>
           </div>
             <p v-if="readOnlyCommon" class="notification is-info is-light">
-              Aquest festiu és per a totes: només el pot canviar o esborrar una persona administradora.
+              Aquest festiu és per a totes: es canvia o s'esborra a
+              <router-link v-if="commonLink" :to="commonLink">Taules auxiliars › Calendari › Festius de totes</router-link>
+              <template v-else>Taules auxiliars (una persona administradora)</template>.
             </p>
             <b-field v-if="selectedPersonal" label="Persona" horizontal>
               <b-autocomplete
@@ -102,16 +106,23 @@ export default {
       type: Object,
       default: null
     },
-    // admins also enter the holidays for everyone (non-personal types, issues/140)
+    // holidays for everyone (non-personal types, issues/140): since issues/499
+    // they are entered only in Taules auxiliars, so Hores shows them read-only
     canEditCommon: {
       type: Boolean,
       default: false
+    },
+    // for an admin: the link to them in Taules auxiliars › Calendari
+    commonLink: {
+      type: String,
+      default: ''
     },
     festiveTypes: {
       type: Array,
       default: []
     },
-    // «festive» (button «Festiu») or «absence» (button «Absència»), issues/477
+    // «absence» (button «Absència»: absences and one's own holidays, issues/499)
+    // or «festive» (a holiday for everyone, looked at), issues/477
     kind: {
       type: String,
       default: FESTIVE
@@ -119,6 +130,11 @@ export default {
     users: {
       type: Array,
       default: []
+    },
+    // the person of the Hores filter: a new day off is hers (issues/499)
+    person: {
+      type: Number,
+      default: null
     }
   },
   data () {
@@ -222,7 +238,7 @@ export default {
         this.form.id = 0
       }
 
-      const user = findCurrentUser(this.users)
+      const user = (this.person && this.users.find(u => u.id === this.person)) || findCurrentUser(this.users)
       if (this.selectedPersonal && user && user.id && this.form.users_permissions_user === null) {
         this.userNameSearch = user.username
         this.form.users_permissions_user = user.id
@@ -294,9 +310,8 @@ export default {
 .modal-card-dedication .modal-card-body {
   max-height: calc(100vh - 200px);
 }
-.modal-card-body-festive {
-  min-height: 450px;
-}
+/* the calendars open over the page (append-to-body): no room kept below the
+   fields for them, which left the dialog half empty (issues/499) */
 .festive-everyone {
   display: inline-block;
   padding-top: .375rem;

@@ -80,7 +80,7 @@ Al peu de **Tot el menú**, **En entrar, obre** diu quina pantalla s'obre despr�
 | Opció | Què obre |
 |---|---|
 | **L'inici** | Aquesta pàgina. És l'opció de partida. |
-| ***Pantalla* (com fins ara)** | La pantalla que obria l'aplicació abans que hi hagués Inici, segons els permisos: **Projectes**, **Hores dedicades** per a qui només imputa hores, o **Comandes** a la logística. |
+| ***Pantalla* (com fins ara)** | La pantalla que obria l'aplicació abans que hi hagués Inici, segons els permisos: **Projectes**, **Hores** (la vista feta servir l'última vegada) per a qui només imputa hores, o **Comandes** a la logística. |
 | **El primer accés fixat** | La primera fitxa de **Els meus accessos**. Si no n'hi ha cap, Inici. |
 
 Si s'entra des d'un enllaç a una pantalla concreta (per exemple, d'un correu d'avís d'una tasca), després

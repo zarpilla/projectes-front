@@ -218,7 +218,7 @@ projecte del trimestre és el que porta *logística*, l'any i el trimestre al no
 que proposa **Facturar**; les seves dates no hi compten. Cada trimestre cal el seu projecte, amb l'opció: el que
 es crea amb **Crea «…»** ja la porta si l'anterior la tenia.
 
-El **penúltim dia laborable del mes, a les 14:10** (segons els **Dies laborables** de **Configuració general** i
+El **penúltim dia laborable del mes, a les 16:00** (segons els **Dies laborables** de **Configuració general** i
 els festius de tothom), l'aplicació:
 
 - agafa totes les comandes amb **entrega prevista** dins el mes que no estiguin anul·lades ni ja facturades,

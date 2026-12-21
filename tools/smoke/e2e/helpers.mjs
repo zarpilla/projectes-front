@@ -54,8 +54,13 @@ const errors = []
 // what a spec's tests share: the logged-in user (`me`) and whatever they create
 export const state = {}
 
+// The guided tours seen by every e2e user, so their overlay never covers the
+// screen a spec works on (issues/508); hours-tour.spec.mjs opts out to test it.
+export const SEEN_TOURS = { 'hores-2026': '2026-01-01T00:00:00.000Z' }
+
 // A page pointed at the e2e backend, with every other backend blocked, not logged in.
-export async function openAnonymous (browser) {
+// `tours`: true to show the guided tours as to a new user.
+export async function openAnonymous (browser, { tours = false } = {}) {
   const host = new URL(API_URL).hostname
   if (!['127.0.0.1', 'localhost', '::1'].includes(host)) throw new Error(`E2E_API_URL must be local, got ${API_URL}`)
   const context = await browser.newContext({ baseURL: BASE_URL, viewport: { width: 1440, height: 900 }, locale: 'ca-ES', timezoneId: 'Europe/Madrid' })
@@ -69,12 +74,17 @@ export async function openAnonymous (browser) {
   const allowed = new URL(API_URL).origin
   await context.route(/\/(api|uploads)\//, route =>
     new URL(route.request().url()).origin === allowed ? route.continue() : route.abort())
+  if (!tours) {
+    await context.route(/\/api\/users\/me\/tours(\?|$)/, route => route.request().method() === 'GET'
+      ? route.fulfill({ contentType: 'application/json', body: JSON.stringify({ tours: SEEN_TOURS }) })
+      : route.continue())
+  }
   return context.newPage()
 }
 
 // Same, logged in as `user`
-export async function openSession (browser, user = env.E2E_USER, password = env.E2E_PASSWORD) {
-  const p = await openAnonymous(browser)
+export async function openSession (browser, user = env.E2E_USER, password = env.E2E_PASSWORD, options = {}) {
+  const p = await openAnonymous(browser, options)
   await login(p, user, password)
   return p
 }
@@ -226,13 +236,19 @@ export async function hoursListView () {
   await page.waitForTimeout(300)
 }
 // a row of that list (the redesigned «Taula»: one tr.hours-entry per activity);
-// a click on its project/description cell opens it in "Entrada hores"
+// a click on its project/description cell opens it in the «Hores» form (entryBox)
 export const hoursEntry = description => page.locator('tr.hours-entry', { hasText: description }).first()
 export const openHoursEntry = description => hoursEntry(description).locator('td').nth(1).click()
 // a titled box: an old .card or a redesign box (.report-box, .a-box); the title matches case-insensitively
 export const card = title => page.locator('.card, .report-box, .a-box')
   .filter({ has: page.locator('.card-header-title, .report-box-head h2, .box-head h2', { hasText: title }) }).first()
 export const modal = title => page.locator('.modal.is-active').filter({ hasText: title }).last()
+// The «Hores» form (Data, Hores, Entrada, Sortida…), the same on every view: a side
+// panel next to the calendar on a wide screen, a dialog on a narrow one (issues/492).
+// Its save button is «Desa» in the panel, «D'acord» in the dialog.
+export const entryBox = () => page.locator('.dedication-panel, .modal.is-active')
+  .filter({ has: page.locator('input[aria-label="Sortida"]') }).filter({ visible: true }).last()
+export const saveEntry = box => box.locator('footer button[type="submit"]').filter({ visible: true }).first().click()
 
 // accepts the Buefy confirm dialog that reads `text`
 export async function confirmDialog (text) {
@@ -388,7 +404,7 @@ export async function calendarMonth (isoDate) {
 export async function addActivity ({ project, hours, description, day }) {
   if (day) await page.locator(`.vc-day.id-${day} .day-label`).first().click()
   else await visible('button[title="Afegir dedicació"], a[title="Afegir dedicació"]').click()
-  const box = modal('Entrada hores')
+  const box = entryBox()
   await expect(box).toBeVisible()
   await field('Hores', box).locator('input').fill(String(hours))
   const input = field('Projecte', box).locator('input')
@@ -398,7 +414,7 @@ export async function addActivity ({ project, hours, description, day }) {
   // name can be the start of another's ("E2E <stamp>" / "E2E <stamp> hores A")
   await box.locator('.autocomplete .dropdown-item', { hasText: new RegExp(`^\\s*${escapeRegExp(project)}\\s*$`) }).first().click()
   await field('Descripció', box).locator('input').fill(description)
-  await button("D'acord", box).click()
+  await saveEntry(box)
   await expectSnackbar('Guardat')
   await expect(box).toBeHidden()
   await settle()

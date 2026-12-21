@@ -61,14 +61,16 @@ describe('«Festiu» and «Absència» dialogs (issues/477)', () => {
     expect(c.texts.typeLabel).toBe('Tipus de festiu')
   })
 
-  it('«Absència» offers only the absences, for the person entering it', () => {
-    const c = dialog({ kind: 'absence', canEditCommon: false, festiveObject: null })
+  // issues/499: «Absència» is the only button: the absences first, then the
+  // person's own holidays (festiu local); never the holidays for everyone
+  it('«Absència» offers the absences and the own holidays, for the person entering it', () => {
+    const c = dialog({ kind: 'absence', canEditCommon: true, festiveObject: null })
     ModalBoxFestive.methods.show.call(c)
-    expect(offered(c).sort()).toEqual([4, 6, 7, 9])
+    expect(offered(c).sort((a, b) => a - b)).toEqual([3, 4, 6, 7, 9])
     expect(c.form.festive_type).toBe(4)
     expect(c.form.users_permissions_user).toBe(15)
     expect(c.texts.title).toBe('Entrada absència')
-    expect(c.texts.typeLabel).toBe("Tipus d'absència")
+    expect(c.texts.typeLabel).toBe('Tipus')
   })
 
   it('a worker gets her own holidays in «Festiu», not those for everyone', () => {
@@ -94,10 +96,8 @@ describe('the hours calendar (issues/477)', () => {
   it('the «Absència» button opens the dialog as an absence', async () => {
     const { default: DedicationInput } = await import('@/components/DedicationInput.vue')
     const c = calendar()
-    DedicationInput.methods.showModalFestive.call(c, null, 'absence')
-    expect(c.festiveKind).toBe('absence')
     DedicationInput.methods.showModalFestive.call(c, null)
-    expect(c.festiveKind).toBe('festive')
+    expect(c.festiveKind).toBe('absence')
   })
 
   it('an absence entered before opens as an absence, by its type', async () => {
@@ -108,6 +108,9 @@ describe('the hours calendar (issues/477)', () => {
     expect(c.festiveKind).toBe('absence')
     DedicationInput.methods.showModalFestive.call(c, { id: 31, date: '2026-12-08', festive_type: { id: 1 } })
     expect(c.festiveKind).toBe('festive')
+    // issues/499: a festiu local entered before opens in «Absència»
+    DedicationInput.methods.showModalFestive.call(c, { id: 32, date: '2026-09-11', festive_type: { id: 3 } })
+    expect(c.festiveKind).toBe('absence')
   })
 
   it('a type saved before the kinds is a holiday', () => {
@@ -240,5 +243,65 @@ describe('a type opened in the other table (review of issues/477)', () => {
     put.mockResolvedValue({ data: {} })
     await AdminEntityForm.methods.submit.call(own)
     expect(put).toHaveBeenCalledWith('/festive-types/1', expect.objectContaining({ name: 'Festiu estatal', kind: 'festive' }))
+  })
+})
+
+// issues/499: one «Absència» button; the holidays for everyone are entered in
+// Taules auxiliars › Calendari, and Hores shows them read-only to everyone
+describe('one «Absència» button (issues/499)', () => {
+  it('Hores has no «Festiu» button any more', async () => {
+    const fs = await import('node:fs')
+    const source = fs.readFileSync('src/components/DedicationInput.vue', 'utf8')
+    expect(source).not.toMatch(/>Festiu<\/b-button>/)
+    // one button for both: «Festiu/Absència» (a local holiday is also a person's)
+    expect(source).toMatch(/>Festiu\/Absència<\/b-button>/)
+    expect(source).not.toMatch(/:can-edit-common="isAdmin"/)
+  })
+
+  it('a holiday for everyone opens read-only, also for an admin, with the way to change it', () => {
+    const c = dialog({ kind: 'festive', canEditCommon: false, commonLink: '/administracio/festius', festiveObject: { id: 31, date: '2026-12-08', festive_type: { id: 1 } } })
+    ModalBoxFestive.methods.show.call(c)
+    expect(c.readOnlyCommon).toBe(true)
+    expect(offered(c)).toEqual([1])
+  })
+
+  it('the holidays for everyone are not offered to enter, even to an admin', () => {
+    const c = dialog({ kind: 'absence', canEditCommon: true, festiveObject: null })
+    ModalBoxFestive.methods.show.call(c)
+    expect(offered(c)).not.toContain(1)
+    expect(offered(c)).not.toContain(2)
+    expect(offered(c)).not.toContain(8)
+  })
+
+  it('a festiu local entered before is offered with its type, and can be changed', () => {
+    const c = dialog({ kind: 'absence', festiveObject: { id: 32, date: '2026-09-11', festive_type: { id: 3 }, users_permissions_user: { id: 15, username: 'Quim Puig' } } })
+    ModalBoxFestive.methods.show.call(c)
+    expect(c.form.festive_type).toBe(3)
+    expect(c.readOnlyCommon).toBe(false)
+  })
+
+  it('the dialog of a day off follows its type', async () => {
+    const { dialogKindOf } = await import('@/domain/festiveKinds')
+    expect(dialogKindOf(null, TYPES)).toBe('absence')
+    expect(dialogKindOf({ festive_type: { id: 4 } }, TYPES)).toBe('absence')
+    expect(dialogKindOf({ festive_type: { id: 3 } }, TYPES)).toBe('absence')
+    expect(dialogKindOf({ festive_type: 2 }, TYPES)).toBe('festive')
+    // a type not in the list: as it comes
+    expect(dialogKindOf({ festive_type: { id: 99, personal: false } }, TYPES)).toBe('festive')
+  })
+})
+
+describe('the person of a new day off (issues/499)', () => {
+  const USERS2 = [{ id: 15, username: 'Quim Puig' }, { id: 22, username: 'Carla' }]
+  it('is the one of the Hores filter, else the one logged in', () => {
+    const c = dialog({ kind: 'absence', person: 22, festiveObject: null })
+    c.users = USERS2
+    ModalBoxFestive.methods.show.call(c)
+    expect(c.form.users_permissions_user).toBe(22)
+    expect(c.userNameSearch).toBe('Carla')
+    const d = dialog({ kind: 'absence', person: null, festiveObject: null })
+    d.users = USERS2
+    ModalBoxFestive.methods.show.call(d)
+    expect(d.form.users_permissions_user).toBe(15)
   })
 })
