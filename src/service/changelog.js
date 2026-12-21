@@ -75,6 +75,11 @@ export const CHANGELOG = [
       type: "Novetats",
       modules: ["Hores"],
       text: ["La primera vegada que entres a ", { to: "/hores", label: "Hores" }, ", una guia curta t'ensenya les quatre vistes (Mes, Setmana, Dia i Registre), el botó per fitxar i «Afegeix hores». La pots tornar a veure quan vulguis amb el botó ? del costat de les vistes."]
+    },
+    {
+      type: "Millores",
+      modules: ["Logística"],
+      text: ["La facturació automàtica mensual es fa ara a les 16:00 (abans, a les 14:10) del penúltim dia laborable del mes, perquè hi entrin les comandes del migdia."]
     }
   ]
 },
