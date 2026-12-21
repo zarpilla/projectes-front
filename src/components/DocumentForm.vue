@@ -176,6 +176,8 @@
       <template #badges>
         <span v-if="entity === 'emitted-invoice' && form.id" class="tag" :class="form.state === 'real' ? 'is-success is-light' : 'is-warning is-light'">{{ form.state === 'real' ? 'Emesa' : 'Esborrany' }}</span>
         <span v-if="form.paid && type !== 'quotes'" class="tag is-success is-light">{{ isIncome ? 'Cobrada' : 'Pagada' }}</span>
+        <!-- paid by a person, owed to her (issues/510) -->
+        <span v-if="paidByLabel" class="tag is-light" :class="form.reimbursed_date ? 'is-success' : 'is-warning'">Pagada per {{ paidByName }} · {{ paidByLabel }}</span>
         <span v-if="form.sent" class="tag is-info is-light">Enviada</span>
         <span v-if="type === 'quotes' && form.accepted" class="tag is-success is-light">Acceptat</span>
       </template>
@@ -815,6 +817,13 @@
               >
               </b-datepicker>
             </b-field>
+            <!-- paid by a member or worker; the cooperative owes it to her (issues/510) -->
+            <b-field v-if="canSetPaidBy" label="Pagat per" horizontal :message="paidByMessage">
+              <b-select :model-value="paidById" expanded @update:model-value="setPaidByUser">
+                <option :value="null">La cooperativa</option>
+                <option v-for="u in payers" :key="u.id" :value="u.id">{{ u.name }}</option>
+              </b-select>
+            </b-field>
             <!-- collected or paid in several goes (issues/412) -->
             <b-field
               v-if="partialPaymentsAllowed"
@@ -1227,7 +1236,8 @@ import DocumentHistory from "@/components/DocumentHistory.vue";
 
 // Services
 import service from "@/service/index";
-import { isHoursWorker, storedPermissions } from "@/domain/routeAccess";
+import { isHoursWorker, storedPermissions, canPickPerson } from "@/domain/routeAccess";
+import { PAID_BY_TYPES, paidByUserId, setPaidBy, reimbursementLabel, payers as payersOf } from "@/domain/reimbursements";
 import { matchVendorContact, newVendorContact, linesFromParsedInvoice, parsedInvoiceWarnings, INVOICE_FILE_ACCEPT, invoiceFileProblem } from "@/service/parsedInvoice.js";
 import getConfig from "@/config";
 import { netDateFollowsPayment, payrollCode, payrollLabel, payrollTotal } from "@/domain/payrollForm";
@@ -1276,6 +1286,8 @@ export default {
       isLoadingProject: false,
       series: [],
       bankAccounts: [],
+      // who can have paid it (issues/510)
+      payers: [],
       form: this.getClearFormObject(),
       clients: [],
       clientSearch: "",
@@ -1483,7 +1495,29 @@ export default {
     },
     // collected or paid in several goes (issues/412)
     partialPaymentsAllowed() {
-      return PARTIAL_PAYMENT_TYPES.includes(this.type);
+      // not on a document paid by a person: she paid it all (issues/510)
+      return PARTIAL_PAYMENT_TYPES.includes(this.type) && !this.paidById;
+    },
+    // «Pagat per» (issues/510): the office only, on received invoices and expenses
+    canSetPaidBy() {
+      return PAID_BY_TYPES.includes(this.type) && canPickPerson(storedPermissions());
+    },
+    paidById() {
+      return paidByUserId(this.form.paid_by_user);
+    },
+    paidByName() {
+      const id = this.paidById;
+      const user = this.payers.find(u => u.id === id);
+      if (user) return user.name;
+      const value = this.form.paid_by_user;
+      return (value && typeof value === "object" && value.username) || "";
+    },
+    paidByLabel() {
+      return reimbursementLabel(this.form);
+    },
+    paidByMessage() {
+      if (!this.paidById) return "Si l'ha pagat una persona de la cooperativa amb els seus diners, tria-la: quedarà pendent de retornar-li.";
+      return `${this.paidByLabel}. Es retorna des de Tresoreria › Reemborsaments.`;
     },
     hasPartialPayments() {
       return this.partialPaymentsAllowed && hasPartialPayments(this.form);
@@ -2083,6 +2117,9 @@ export default {
     },
     // The lists the form needs, asked at once: one after another, the
     // document itself waited for eight requests in a row (issues/307).
+    setPaidByUser(userId) {
+      setPaidBy(this.form, userId);
+    },
     async getAuxiliarData() {
       const typeFilter =
         this.type === "received-incomes" ? "income" : "expense";
@@ -2100,7 +2137,8 @@ export default {
         me,
         clients,
         documentTypes,
-        products
+        products,
+        users
       ] = await Promise.all([
         get("series?_sort=name:DESC"),
         get("payment-methods"),
@@ -2112,11 +2150,13 @@ export default {
           `document-types?_where[type_eq]=${typeFilter}&_limit=-1&_sort=name:ASC`,
           { cached: true }
         ),
-        withProducts ? get("products?_limit=-1&_sort=code:ASC") : null
+        withProducts ? get("products?_limit=-1&_sort=code:ASC") : null,
+        this.canSetPaidBy ? get("users?_limit=-1", { cached: true }).catch(() => []) : null
       ]);
 
       this.series = series;
       this.paymentMethods = paymentMethods;
+      this.payers = payersOf(users);
       if (this.type === "payrolls") {
         this.bankAccounts = bankAccounts;
       }
