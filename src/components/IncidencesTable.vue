@@ -335,6 +335,9 @@ export default {
     this.categories = await loadIncidenceCategories(service);
     // the incidences with news for her (issues/462)
     await this.notes.load("incidence");
+    // coming with news: those first, whatever their state (a reply on a
+    // closed one stayed out of «Per resoldre»)
+    if (!incidenceId && this.newCount) this.onlyNew = true;
     this.loadData();
     if (this.isAdmin) {
       const users = (await service({ requiresAuth: true, cached: true }).get("users", { params: { _limit: -1 } })).data;

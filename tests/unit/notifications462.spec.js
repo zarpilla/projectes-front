@@ -182,3 +182,25 @@ describe('Consulta de nou punt d\'entrega: the answers to hers', () => {
     expect(post).toHaveBeenCalledWith('notifications/read', { kind: 'point_request', ids: [7, 8] })
   })
 })
+
+describe('Incidències opens on the news', () => {
+  it('starts with «Amb novetats» when there are some and no ?id', async () => {
+    const notes = useNotifications()
+    get.mockImplementation(url => Promise.resolve({
+      data: url === 'users/me' ? { id: 1, permissions: [{ permission: 'orders' }] }
+        : url === 'notifications/mine?kind=incidence' ? [{ item: 4 }]
+        : []
+    }))
+    const c = {
+      ...IncidencesTable.data.call({}),
+      $route: { query: {} },
+      notes,
+      get newCount () { return Object.keys(notes.items.incidence || {}).length },
+      loadData: vi.fn(),
+      select: vi.fn()
+    }
+    await IncidencesTable.mounted.call(c)
+    expect(c.onlyNew).toBe(true)
+    expect(c.loadData).toHaveBeenCalled()
+  })
+})
