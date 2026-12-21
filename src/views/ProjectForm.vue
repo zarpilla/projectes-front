@@ -2553,41 +2553,6 @@
         title="Tasques"
         v-show="showTab('tasques')"
       >
-        <!-- issues/509: the views of /tasques (Tauler, Llista, Calendari) inside the project -->
-        <div v-if="form.id" class="filter-bar project-tasks-bar" role="group" aria-label="Vista de les tasques">
-          <label v-if="tasksMode === 'board'" class="filter-select">
-            <span>Columnes per</span>
-            <b-select v-model="tasksView">
-              <option value="state">Estat</option>
-              <option value="list">Funció</option>
-            </b-select>
-          </label>
-          <template v-else>
-            <label class="filter-select">
-              <span>Estat</span>
-              <b-select v-model="tasksListFilters.state">
-                <option value="open">Obertes</option>
-                <option value="all">Totes</option>
-                <option value="done">Acabades</option>
-              </b-select>
-            </label>
-            <label v-if="tasksMode === 'list'" class="filter-select">
-              <span>Agrupa per</span>
-              <b-select v-model="tasksGroupBy">
-                <option value="due">Venciment</option>
-                <option value="state">Estat</option>
-                <option value="person">Persona</option>
-              </b-select>
-            </label>
-            <b-checkbox v-model="tasksShowArchived">Mostra les arxivades</b-checkbox>
-          </template>
-          <span class="project-tasks-spacer"></span>
-          <div class="segmented" role="group" aria-label="Vista">
-            <button type="button" :class="{ 'is-on': tasksMode === 'board' }" :aria-pressed="tasksMode === 'board'" @click="setTasksMode('board')">Tauler</button>
-            <button type="button" :class="{ 'is-on': tasksMode === 'list' }" :aria-pressed="tasksMode === 'list'" @click="setTasksMode('list')">Llista</button>
-            <button type="button" :class="{ 'is-on': tasksMode === 'calendar' }" :aria-pressed="tasksMode === 'calendar'" @click="setTasksMode('calendar')">Calendari</button>
-          </div>
-        </div>
         <tasks
           v-if="form.id"
           :projects="projects"
@@ -2600,7 +2565,45 @@
           :list-filters="tasksListFilters"
           :group-by="tasksGroupBy"
           :show-archived="tasksShowArchived"
-        />
+        >
+          <!-- issues/509: the views of /tasques (Tauler, Llista, Calendari), on the line of «Plantilles» -->
+          <template #toolbar>
+            <label v-if="tasksMode === 'board'" class="filter-select">
+              <span>Columnes per</span>
+              <b-select v-model="tasksView">
+                <option value="state">Estat</option>
+                <option value="list">Funció</option>
+              </b-select>
+            </label>
+            <template v-else>
+              <label class="filter-select">
+                <span>Estat</span>
+                <b-select v-model="tasksListFilters.state">
+                  <option value="open">Obertes</option>
+                  <option value="all">Totes</option>
+                  <option value="done">Acabades</option>
+                </b-select>
+              </label>
+              <label v-if="tasksMode === 'list'" class="filter-select">
+                <span>Agrupa per</span>
+                <b-select v-model="tasksGroupBy">
+                  <option value="due">Venciment</option>
+                  <option value="state">Estat</option>
+                  <option value="person">Persona</option>
+                </b-select>
+              </label>
+              <b-checkbox v-model="tasksShowArchived">Mostra les arxivades</b-checkbox>
+            </template>
+            <span class="project-tasks-spacer"></span>
+          </template>
+          <template #toolbar-end>
+            <div class="segmented" role="group" aria-label="Vista">
+              <button type="button" :class="{ 'is-on': tasksMode === 'board' }" :aria-pressed="tasksMode === 'board'" @click="setTasksMode('board')">Tauler</button>
+              <button type="button" :class="{ 'is-on': tasksMode === 'list' }" :aria-pressed="tasksMode === 'list'" @click="setTasksMode('list')">Llista</button>
+              <button type="button" :class="{ 'is-on': tasksMode === 'calendar' }" :aria-pressed="tasksMode === 'calendar'" @click="setTasksMode('calendar')">Calendari</button>
+            </div>
+          </template>
+        </tasks>
         <span class="bg-info" v-else
           >Es necessari guardar el projecte per accedir a les tasques</span
         >
@@ -5640,8 +5643,8 @@ export default {
 };
 </script>
 <style>
-/* issues/509: the view switcher of the Tasques tab */
-.project-tasks-bar .project-tasks-spacer {
+/* issues/509: the view switcher of the Tasques tab, «Plantilles» before it */
+.project-tasks-spacer {
   flex: 1;
 }
 /* «Sèries de projecte»: the code next to the project's text, on one line */
