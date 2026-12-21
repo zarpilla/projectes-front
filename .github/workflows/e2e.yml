@@ -112,6 +112,7 @@ jobs:
             -e DATABASE_SSL=false \
             -e CRON_ENABLED=false \
             -e REFRESH_COOKIE_SECURE=false \
+            -e OUTBOUND_ALLOW_PRIVATE=true \
             -e EMAIL_PROVIDER=nodemailer -e SMTP_HOST=127.0.0.1 -e SMTP_PORT=9 \
             -e RESET_PASSWORD_URL="${E2E_BASE_URL}#/reset-password" \
             -e SEED_USER_EMAIL="$E2E_USER" \

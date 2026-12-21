@@ -6,6 +6,8 @@
     <router-view />
     <footer-bar v-if="userName" />
     <modal-box-invoice :is-active="isModalActive" :invoices="invoices" />
+    <!-- a guided tour, the first time a screen has one (issues/508) -->
+    <guided-tour v-if="userName" />
   </div>
 </template>
 
@@ -25,6 +27,7 @@ import menu, { hasMenuPermission } from "@/service/menu";
 import { isMemberOnly, landingForUser } from "@/domain/home";
 import { useHomePins } from "@/stores/homePins";
 import ModalBoxInvoice from "@/components/ModalBoxInvoice.vue";
+import GuidedTour from "@/components/GuidedTour.vue";
 import { takeWeakPasswordNotice, sendPasswordLink } from "@/service/passwordPolicy";
 
 const PENDING_NOTICE = "pendingInvoicesNotice";
@@ -49,7 +52,8 @@ export default {
     NavBar,
     AsideMenu,
     FooterBar,
-    ModalBoxInvoice
+    ModalBoxInvoice,
+    GuidedTour
   },
   watch: {
     // the sidebar (and the room the layout keeps for it) only exists with a session

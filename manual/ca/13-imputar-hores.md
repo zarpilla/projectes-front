@@ -16,7 +16,7 @@ updated: 2026-10-18
 
 Cada persona apunta les **hores** que dedica a cada projecte, dia a dia: és el que s'anomena **imputar
 hores**. Amb aquestes hores ESSTRAPIS calcula el cost real dels projectes (hores × cost per hora), el saldo
-d'hores de cada persona i els informes de dedicació. La pantalla és **Projectes › Hores dedicades**.
+d'hores de cada persona i els informes de dedicació. La pantalla és **Projectes › Hores**, vista **Mes**.
 
 ## Abans de començar
 
@@ -32,8 +32,8 @@ d'hores de cada persona i els informes de dedicació. La pantalla és **Projecte
 ![Les hores d'una persona en un mes, en forma de calendari](img/13-imputar-hores/01-calendari.png)
 
 **Filtres de dalt**: **Persona** (en entrar, la persona que ha entrat; amb la creu es buida per veure les de
-tothom), **Projecte**, les dates d'inici i final i **Últimes modificades** (les entrades canviades els últims
-7 dies, sense tenir en compte les dates).
+tothom), **Projecte** i el període: les fletxes ‹ › canvien de mes, **Avui** torna al d'ara, i
+**Mes** o **Interval** (dues dates qualssevol, per exemple un trimestre o un any sencer).
 
 **Barra d'eines**:
 
@@ -43,8 +43,12 @@ tothom), **Projecte**, les dates d'inici i final i **Últimes modificades** (les
 - **Tipus**: **Festius**, **Absències** i **Projectes**, que es poden encendre i apagar per separat per veure
   només una part (per exemple, només les absències per veure les vacances de tothom d'un cop d'ull). Les hores
   totals no canvien, i l'elecció es recorda en aquest navegador.
-- **Exporta**: les hores en un full de càlcul. **Importa .ics**, **Mou hores**, **Festiu**, **Absència** i
-  **Comptador**: vegeu més avall. **Afegeix hores**: una entrada nova.
+- **Exporta**: les hores en un full de càlcul. **Importa .ics**, **Mou hores** i **Festiu/Absència**:
+  vegeu més avall.
+- **Afegeix hores**, al final de la fila dels filtres (com a Setmana i Dia): una entrada nova.
+- **Fitxa l'entrada**, a dalt al costat de les vistes: vegeu *Comptador de temps* més avall.
+- **?**, al costat de les vistes: una guia curta de les quatre vistes. Surt sola la primera vegada que s'entra a
+  Hores, i amb aquest botó es pot tornar a veure.
 
 Al calendari, cada dia mostra les seves entrades (*projecte - persona - hores*) i, a dalt a la dreta, la
 suma del dia. A diumenge hi ha la suma de la setmana. Els festius surten en vermell. Les fletxes canvien de
@@ -52,34 +56,62 @@ mes.
 
 Al **mòbil**, el calendari no té espai per als noms: cada dia mostra la suma i una ratlla del color de cada
 entrada. A sota hi ha la llista del mes, per setmanes i dies, amb el nom sencer del projecte i les hores de
-cada entrada. Tocant un dia del calendari, la llista hi salta (si el dia no té hores, s'obre **Entrada hores**).
+cada entrada. Tocant un dia del calendari, la llista hi salta (si el dia no té hores, s'obre el formulari **Hores**).
 Tocant una entrada s'obre per canviar-la, i el **+** de cada dia hi afegeix hores.
 
 ## Pas a pas
 
 ### 1. Afegir hores
 
-1. Clicar un dia del calendari (o **Afegeix hores**). S'obre la finestra **Entrada hores**.
+1. Clicar un dia del calendari (o **Afegeix hores**). S'obre el formulari **Hores**: un panell al costat del
+   calendari (el mateix a les vistes Mes, Setmana i Dia), o una finestra en una pantalla estreta.
 2. Omplir:
 
    | Camp | Què vol dir |
    |---|---|
    | **Data** | El dia. |
-   | **Hores** | Les hores dedicades (amb decimals: 1,5 és una hora i mitja). |
+   | **Hores** | Les hores dedicades (amb decimals: 1,5 és una hora i mitja). Amb entrada i sortida, són les que hi ha entre totes dues. |
+   | **Entrada**, **Sortida** | Opcionals. Buides, les hores queden «Sense hora». Amb l'entrada, les hores tenen el seu tram al registre de jornada; sense sortida, acaben a l'entrada més les hores. |
    | **Projecte** | S'escriu una part del nom i es tria. Només hi surten els projectes en un estat que admet hores (normalment, els actius). |
    | **Persona** | Qui ha fet les hores (per defecte, la persona del filtre). |
    | **Descripció** | Què s'ha fet (opcional, però ajuda a l'hora de justificar). |
    | **Tipus dedicació** | El tipus de feina. Si el projecte en té un per defecte, ja surt marcat. |
    | **Funció**, **Tasca** | Només surten si el projecte té funcions o tasques: per classificar les hores. |
 
-3. **D'acord**. Surt l'avís **Guardat** i l'entrada apareix al calendari.
+3. **Desa** (a la finestra, **D'acord**). Surt l'avís **Guardat** i l'entrada apareix al calendari.
 
 ![Una entrada nova](img/13-imputar-hores/03-nova.png)
 
 ### 2. Canviar o esborrar unes hores
 
-Clicant una entrada del calendari s'obre la mateixa finestra amb les seves dades: es canvien i es fa **D'acord**,
-o **Esborra** per treure-la.
+Clicant una entrada del calendari s'obre el mateix panell amb les seves dades, i l'entrada queda marcada al
+calendari. Es canvien (també el projecte) i es fa **Desa**, o **Esborra** per treure-la (amb el seu tram del
+registre de jornada, si en té). Esborrant l'entrada i la sortida, el tram surt del registre de jornada i les
+hores queden «Sense hora».
+
+Les hores entrades des d'un esdeveniment del calendari (Google o iCal) obren el formulari amb l'hora de
+l'esdeveniment, i en desar-les tenen el seu tram al registre de jornada.
+
+#### Els esdeveniments del calendari al costat de les hores
+
+Amb l'interruptor **Calendari** encès (el navegador se'n recorda), les vistes Mes, Setmana i Dia mostren els
+esdeveniments del calendari de la persona que encara no tenen hores: a Setmana i Dia, en una columna ratllada
+a la dreta de cada dia, a la seva hora (els de tot el dia, a la fila de dalt); a Mes, dins de cada dia.
+L'interruptor només surt si la persona té calendari (el seu iCal, o el Google de l'entitat).
+
+A la columna, cada esdeveniment diu també el projecte que el seu títol anomena, amb les mateixes regles que
+**Importa .ics**: la primera paraula, o el codi entre claudàtors (per exemple *[TERRAPRIMS] Jornada*).
+
+Fent clic en un esdeveniment, el panell mostra el títol, l'hora, el lloc i la descripció, i aquest
+**Projecte**, que es pot canviar:
+
+- **Afegeix registre** apunta les hores en aquell moment, amb el seu tram al registre de jornada a l'hora de
+  l'esdeveniment. Cal un projecte: si el títol no n'anomena cap, primer s'ha de triar.
+- **Edita i afegeix** obre el formulari **Hores** omplert amb l'esdeveniment, per canviar-hi el que calgui
+  abans de desar (també per als esdeveniments de tot el dia, que no tenen hora).
+
+L'esdeveniment desapareix de la columna quan ja té hores. El calendari es llegeix un mes de cop i es guarda
+uns minuts: el botó de fletxa al costat de l'interruptor el torna a llegir.
 
 ![Editar una entrada](img/13-imputar-hores/02-editar.png)
 
@@ -95,16 +127,17 @@ o **Esborra** per treure-la.
 
 ### 4. Comptador de temps
 
-Per cronometrar una feina mentre es fa:
+Per cronometrar una feina mentre es fa, hi ha un sol botó a dalt de les quatre vistes d'**Hores** (Mes,
+Setmana, Dia i Registre), sempre per a la persona que ha entrat:
 
-1. **Comptador** comença a comptar des d'aquest moment i obre la finestra amb el **Començament**. A dalt
-   de la pantalla surt la barra **Activitat actual** mentre el comptador corre.
-2. Es pot triar ja el **Projecte**, la **Descripció** i el **Tipus dedicació**, i clicar **Continua** per
-   tancar la finestra sense aturar-lo.
-3. Quan s'acaba, tornar-la a obrir i clicar **Fi de l'activitat**: es crea l'entrada amb el **Temps
-   dedicat**. **Elimina Comptador** l'atura sense crear-ne cap.
+1. **Fitxa l'entrada** obre un tram del [registre de jornada](14-registre-jornada.md) amb l'hora d'ara. El
+   botó passa a mostrar el temps que porta i el projecte.
+2. Clicant el temps es pot triar el **Projecte** i la **Descripció** (i canviar-los mentre corre).
+3. **Fitxa la sortida** tanca el tram. Si té projecte, aquell temps queda com a hores dedicades al projecte;
+   si no, queda com a temps fitxat sense projecte.
 
-![El comptador en marxa](img/13-imputar-hores/07-comptador.png)
+(Abans hi havia el botó **Comptador**. Un comptador que ja estigués en marxa encara surt a la vista **Mes**
+com a **Activitat actual** i s'acaba com abans, amb **Fi de l'activitat**.)
 
 ### 5. Moure hores d'un projecte a un altre
 
@@ -118,16 +151,16 @@ Quan s'han imputat hores al projecte equivocat:
 
 ### 6. Festius i vacances
 
-**Festiu** obre **Entrada festiu**: la **Data** (i la **Data Final** si són dies seguits), la **Persona** i el
-**Tipus de festiu**, per exemple **Festiu Local**. **Absència** obre **Entrada absència**, igual però amb els
-**Tipus d'absència**: **Vacances**, **Lliure Elecció**, **Permís retribuït**, **Baixa per incapacitat
-temporal**… Tots dos tipus es configuren a **Taules auxiliars** (vegeu
-[35](35-taules-auxiliars.md)). Aquests dies no compten com a jornada a treballar al saldo d'hores (vegeu
-[16. Saldo d'hores](16-saldo-hores.md)). Els festius de tothom (com els oficials) surten amb *TOTES*.
+**Festiu/Absència** obre **Entrada absència**: la **Data** (i la **Data Final** si són dies seguits), la **Persona**
+(per defecte, la del filtre) i el **Tipus**: les absències (**Vacances**, **Lliure Elecció**, **Permís
+retribuït**, **Baixa per incapacitat temporal**…) i els festius de cada persona, com el **Festiu Local**. Els
+tipus es configuren a **Taules auxiliars** (vegeu [35](35-taules-auxiliars.md)). Aquests dies no compten com a
+jornada a treballar al saldo d'hores (vegeu [16. Saldo d'hores](16-saldo-hores.md)).
 
-Els festius de tothom (**Festiu Estatal**, **Festiu Catalunya**) només els afegeix, canvia o esborra una persona
-administradora: al mateix diàleg li surten marcats «(tothom)», i en triar-ne un la **Persona** passa a ser
-**Tothom**. La resta de persones, en fer clic a un festiu de tothom del calendari, el veuen en només lectura.
+Els festius de tothom (**Festiu Estatal**, **Festiu Catalunya**, els de l'organització) surten al calendari amb
+*TOTES*, i s'afegeixen, canvien o esborren a **Taules auxiliars › Calendari › Festius de totes**. Fent-hi clic
+al calendari d'hores es veuen en només lectura, amb l'enllaç a aquesta taula per a les persones
+administradores.
 
 ![Afegir un festiu o vacances](img/13-imputar-hores/08-festiu.png)
 
@@ -143,7 +176,7 @@ calendari, ho avisa: *La usuària no te un calendari de tipus iCal definit*.
 demana *Tria una persona, o «Totes», per veure'n les hores*. Comproveu també les dates i el mes del
 calendari.
 
-**No trobo el projecte a la finestra.** Només hi surten els projectes en un estat que admet hores
+**No trobo el projecte al panell.** Només hi surten els projectes en un estat que admet hores
 (normalment, els actius). Si el projecte està tancat, cal parlar amb qui el coordina.
 
 **He imputat hores al projecte que no tocava.** Obriu l'entrada i canvieu-ne el projecte, o feu servir **Mou

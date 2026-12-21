@@ -76,8 +76,8 @@ test('an hours-only user sees only the hours screens', async ({ browser }) => {
     // the menu (the logo above it links to the first screen of the menu too)
     const aside = other.locator('aside nav')
     // match the end of the href: «/dedicacio» (the app is served at the root of the site)
-    await expect(aside.locator('a[href$="/dedicacio"]')).toBeVisible()
-    await expect(aside.locator('a[href$="/registre-jornades"]')).toBeVisible()
+    // one «Hores» entry for Hores dedicades and the workday register (issues/492)
+    await expect(aside.locator('a[href$="/hores"]')).toBeVisible()
     // and, in Diners, only Despeses: for their own diets (issues/476)
     await expect(aside.locator('a[href$="/factures-rebudes"]')).toBeVisible()
     for (const hidden of [

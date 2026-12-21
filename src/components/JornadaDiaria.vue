@@ -11,14 +11,6 @@
         <span class="wl-today-label">Avui</span>
         <b>{{ todayLong }}</b>
         <span class="has-text-muted">{{ personName }} · {{ todayStatus }}</span>
-        <b-button
-          class="ml-auto"
-          type="is-primary"
-          :icon-left="openSlotToday ? 'stop' : 'play'"
-          @click="clockToday"
-        >
-          {{ openSlotToday ? "Fitxa la sortida" : "Fitxa l'entrada" }}
-        </b-button>
       </div>
 
       <div v-if="!isLoading" class="doc-kpis wl-kpis">
@@ -221,6 +213,7 @@ import CardComponent from "@/components/CardComponent.vue";
 import _ from "lodash";
 import html2pdf from "@/helpers/html2pdf";
 import getConfig from '@/config'
+import { HOURS_CLOCK_EVENT } from "@/domain/hoursCalendar.js";
 import { slotMinutes, slotIsInverted, slotActivityHours, formatDuration, formatExpected, formatHoursMinutes, expectedHours, festiveOn, festivesBetween, isValidTime, workdayRegisterMonths, slotsWithoutProject } from "@/domain/workdayLog.js";
 import "@/assets/fonts/rubik.css";
 import { toRaw } from "vue";
@@ -305,8 +298,12 @@ export default {
   mounted() {
     const config = getConfig();
     this.apiUrl = config.VUE_APP_API_URL;
-    
+    // «Fitxa l'entrada / la sortida» at the top of the page (HoursClock, issues/492)
+    window.addEventListener(HOURS_CLOCK_EVENT, this.clockChanged);
     this.getWorkDayLogs();
+  },
+  beforeUnmount() {
+    window.removeEventListener(HOURS_CLOCK_EVENT, this.clockChanged);
   },
   computed: {
     loadKey() {
@@ -549,21 +546,6 @@ export default {
       } else if (row.placeholder) {
         this.addPeriod(row.placeholder.a, row.placeholder.i);
       }
-    },
-    clockToday() {
-      if (this.openSlotToday) {
-        this.hourout(this.openSlotToday.a, this.openSlotToday.i);
-        return;
-      }
-      let index = this.activities.findIndex(a => a.date === this.todayF && a.id <= 0 && !a.hour_in);
-      if (index > -1 && this.activities[index].id === 0) {
-        this.addPeriod(this.activities[index], index);
-      } else if (index === -1) {
-        const anyToday = this.activities.findIndex(a => a.date === this.todayF);
-        this.addPeriod(this.activities[anyToday], anyToday);
-        index = this.activities.findIndex(a => a.date === this.todayF && a.id === -1 && !a.hour_in);
-      }
-      this.hourin(this.activities[index], index);
     },
     async getWorkDayLogs() {
       this.isLoading = true;
@@ -812,27 +794,10 @@ export default {
         queue: false
       });
     },
-    hourin(activity, i) {
-      // activity.hour_in = moment().toDate()
-      activity.hour_in_h = moment()
-        .format("HH:mm")
-        .split(":")[0];
-      activity.hour_in_m = moment()
-        .format("HH:mm")
-        .split(":")[1];
-      activity.hour_in = moment().format("HH:mm:ss.000");
-      this.saveActivity(activity, i, true);
-    },
-    hourout(activity, i) {
-      activity.hour_out = moment().toDate();
-      activity.hour_out_h = moment()
-        .format("HH:mm")
-        .split(":")[0];
-      activity.hour_out_m = moment()
-        .format("HH:mm")
-        .split(":")[1];
-      activity.hour_out = moment().format("HH:mm:ss.000");
-      this.saveActivity(activity, i, true);
+    // the clock at the top (HoursClock) follows what is typed here
+    clockChanged(event) {
+      if (event && event.detail && event.detail.source === this) return;
+      this.getWorkDayLogs();
     },
     saveActivity(activity, i, replace, createActivity = true) {
       const raw = toRaw(activity);
@@ -887,6 +852,7 @@ export default {
           // whatever was typed while the POST was on its way (issues/180)
           activity.id = db.data.id;
         }
+        window.dispatchEvent(new CustomEvent(HOURS_CLOCK_EVENT, { detail: { source: this } }));
       } catch (error) {
         this.$buefy.toast.open({
           message: saveErrorMessage(error),

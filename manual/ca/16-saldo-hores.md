@@ -28,8 +28,9 @@ seves hores: el filtre **Persona** surt fixat en ella.
 
 - La persona ha de tenir la **jornada laboral** definida per a tot l'any (vegeu
   [15. Persones i jornades laborals](15-persones-jornades.md)). Si no, **Hores anuals** ho avisa.
-- Els festius s'apunten a **Hores dedicades › Festiu**, i les vacances, els dies de lliure elecció, els permisos
-  i les baixes a **Hores dedicades › Absència** (vegeu [13](13-imputar-hores.md#6-festius-i-vacances)).
+- Les vacances, els dies de lliure elecció, els permisos, les baixes i els festius de cada persona (festiu local)
+  s'apunten a **Hores › Absència** (vegeu [13](13-imputar-hores.md#6-festius-i-vacances)); els festius de tothom,
+  a **Taules auxiliars › Calendari › Festius de totes**.
 - Les **hores de conveni** de cada any són a **Administració › Taules auxiliars › Anys** (**Hores de treball**).
   El màxim de dies de cada tipus és general (**Taules auxiliars › Tipus de festiu** i **Tipus d'absència**), i es pot
   personalitzar per a una persona i un any a **Taules auxiliars › Festius d'usuari**.

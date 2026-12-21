@@ -9,6 +9,9 @@ import { currentPath } from '@/router/paths'
 
 export const HOME_PATH = '/inici'
 
+// pinned before the one «Hores» entry (issues/492)
+const HOURS_PINS = ['/dedicacio', '/registre-jornades']
+
 // the members' «Avisos» (issues/354, 355): route closures with their reason and
 // substitute route, the coming holidays and the unpaid invoices. A member (only
 // `orders`, no staff or projects permission) lands there after login.
@@ -24,7 +27,7 @@ export const homeKey = me => `home:${me}`
 
 // a first visit: four entries of what the person can open
 const DEFAULT_PINS = [
-  '/projectes', '/dedicacio', '/tasques', '/factures-emeses',
+  '/projectes', '/hores', '/tasques', '/factures-emeses',
   '/comandes', '/incidencies', '/operacions', '/rutes-dies'
 ]
 
@@ -49,7 +52,8 @@ export function parsePrefs (raw) {
     const data = typeof raw === 'string' ? JSON.parse(raw) : raw
     if (!data || !Array.isArray(data.pins)) return null
     // pins saved before issues/343 carry the old English URLs
-    const pins = [...new Set(data.pins.filter(p => typeof p === 'string' && p).map(currentPath))]
+    // and the two hours entries are one, «Hores», since issues/492
+    const pins = [...new Set(data.pins.filter(p => typeof p === 'string' && p).map(currentPath).map(p => (HOURS_PINS.includes(p) ? '/hores' : p)))]
     return { pins, landing: LANDINGS.includes(data.landing) ? data.landing : 'home' }
   } catch {
     return null
