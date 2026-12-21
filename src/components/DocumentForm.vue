@@ -1192,7 +1192,7 @@ import { rectificativeSerial, isRectificativeSerial } from "@/domain/rectificati
 import { isDietClosed, dietSerialId } from "@/domain/ownDiet";
 import _ from "lodash";
 import * as documentTotals from "@/domain/documentTotals.js";
-import { documentPayload } from "@/domain/documentPayload.js";
+import { documentPayload, documentSaveError } from "@/domain/documentPayload.js";
 import { documentDatesForPickers, documentDatesForApi, estimatedPaymentFrom, setPaid, setPaidDate, setAccepted, setAcceptedDate } from "@/domain/documentDates.js";
 import { budgetLineTotal, documentLineQuantity } from "@/domain/budgetLines.js";
 import { formatMoney } from "@/helpers/format-number";
@@ -2386,8 +2386,9 @@ export default {
         console.error(err);
         const apiError = err && err.response && err.response.data && err.response.data.error;
         this.$buefy.snackbar.open({
-          // e.g. a worker whose user has no contact to put her diet on (issues/476)
-          message: (this.dietWorker && apiError && apiError.message) || "Error",
+          // e.g. a worker whose user has no contact to put her diet on (issues/476);
+          // anything else: «Error» with the API's reason, when it gave one
+          message: (this.dietWorker && apiError && apiError.message) || documentSaveError(err),
           queue: false
         });
         this.isLoading = false;

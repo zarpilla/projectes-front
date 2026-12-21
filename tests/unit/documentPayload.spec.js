@@ -3,7 +3,7 @@
 // of a large project. The document only stores which projects it belongs to;
 // the phases are saved by their own request, from the form's untouched copy.
 import { describe, it, expect } from 'vitest'
-import { documentPayload } from '@/domain/documentPayload.js'
+import { documentPayload, documentSaveError } from '@/domain/documentPayload.js'
 
 const project = id => ({
   id,
@@ -44,5 +44,45 @@ describe('documentPayload', () => {
     const form = { id: 1, total: 3 }
     expect(documentPayload(form)).toBe(form)
     expect(documentPayload({ projects: null })).toEqual({ projects: null })
+  })
+})
+
+// 2026-12-17 to 21: a received invoice filled from its PDF with the file
+// attached could not be created on four tenants: the form sent the
+// POST /api/upload answer in `documents` and the API answered
+// «400 Invalid key isUrlSigned at documents», shown as a bare «Error».
+describe('documentPayload: attached files', () => {
+  const uploaded = { id: 1704, documentId: 'dp8', name: 'factura.pdf', url: '/uploads/f.pdf', isUrlSigned: false }
+
+  it('sends the files as ids', () => {
+    const form = { projects: [project(1)], documents: [uploaded, { id: 12, name: 'b.pdf' }] }
+    expect(documentPayload(form).documents).toEqual([1704, 12])
+  })
+
+  it('does not touch the form: it still lists the files by name', () => {
+    const form = { projects: [], documents: [uploaded] }
+    documentPayload(form)
+    expect(form.documents[0]).toBe(uploaded)
+  })
+
+  it('also for documents without projects (payrolls)', () => {
+    expect(documentPayload({ id: 1, documents: [uploaded] })).toEqual({ id: 1, documents: [1704] })
+  })
+
+  it('leaves ids and empty lists as they are', () => {
+    expect(documentPayload({ projects: [], documents: [5, 6] }).documents).toEqual([5, 6])
+    expect(documentPayload({ projects: [], documents: [] }).documents).toEqual([])
+  })
+})
+
+describe('documentSaveError', () => {
+  it("shows the API's reason", () => {
+    const err = { response: { data: { error: { message: 'Invalid key isUrlSigned at documents' } } } }
+    expect(documentSaveError(err)).toBe('Error: Invalid key isUrlSigned at documents')
+  })
+
+  it('falls back to «Error»', () => {
+    expect(documentSaveError(new Error('Network Error'))).toBe('Error')
+    expect(documentSaveError(undefined)).toBe('Error')
   })
 })
