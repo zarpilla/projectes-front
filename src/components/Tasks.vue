@@ -24,8 +24,12 @@
       @cancel="isHoursModalActive = false"
       @delete="isHoursModalActive = false"
     />
-    <div v-if="project" class="tasks-tools">
-      <task-templates :project="project" :tasks="openTasks" :states="states" :users="users" @applied="getData" />
+    <!-- the project's Tasques tab (issues/509) puts its filters and view switcher in this
+         bar: «toolbar» before «Plantilles», «toolbar-end» after it -->
+    <div v-if="project || $slots.toolbar" class="tasks-tools" :class="{ 'filter-bar': $slots.toolbar }">
+      <slot name="toolbar" />
+      <task-templates v-if="project" :project="project" :tasks="openTasks" :states="states" :users="users" @applied="getData" />
+      <slot name="toolbar-end" />
     </div>
     <tasks-list
       v-if="mode === 'list'"
@@ -35,6 +39,7 @@
       :users="users"
       :group-by="groupBy"
       :logged-hours="loggedHours"
+      :show-project="!projectInfo"
       @open="showTask"
       @add="addTask(null, $event)"
       @update="updateTasks"
