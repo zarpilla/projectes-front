@@ -146,12 +146,41 @@ describe('the tour on screen (issues/508)', () => {
     await flushPromises()
     expect(replace).toHaveBeenCalledWith('/hores/setmana')
     expect(bubble().textContent).toContain('Ajuda')
-    expect(bubble().textContent).toContain('4 de 4')
+    expect(bubble().textContent).toContain('3 de 3')
 
     click('Fet')
     await flushPromises()
     expect(document.querySelector('.tour')).toBeNull()
     expect(put).toHaveBeenCalledWith('users/me/tours', { key: HOURS_TOUR })
+    w.unmount()
+  })
+
+  it('the number and the text change together; a part on the view shown is found at once', async () => {
+    document.body.insertAdjacentHTML('beforeend', '<button class="filter-end is-primary">Afegeix hores</button><div class="hours-clock">Fitxa</div>')
+    for (const el of document.querySelectorAll('.filter-end, .hours-clock')) el.getClientRects = () => [{}]
+    const w = mountTour()
+    useTours().start(HOURS_TOUR, [
+      { target: '.hours-clock', title: 'Fitxa', text: 'Un' },
+      { target: '.filter-end.is-primary, button[title="Afegir dedicació"]', title: 'Afegeix hores', text: 'Dos' },
+      { target: '.events-toggle', optional: true, title: 'Calendari', text: 'Tres' },
+      { title: 'Fi', text: 'Quatre' }
+    ], '/dedicacio')
+    await flushPromises()
+    vi.useFakeTimers()
+    click('Següent')
+    // found on the view shown, without waiting: number and text together
+    await vi.advanceTimersByTimeAsync(0)
+    expect(bubble().textContent).toContain('2 de 4')
+    expect(bubble().textContent).toContain('Afegeix hores')
+    expect(bubble().textContent).not.toContain('Fitxa')
+    // no calendar on this view: skipped in well under a second
+    click('Següent')
+    await vi.advanceTimersByTimeAsync(800)
+    vi.useRealTimers()
+    await flushPromises()
+    // the skipped one doesn't count
+    expect(bubble().textContent).toContain('3 de 3')
+    expect(bubble().textContent).toContain('Fi')
     w.unmount()
   })
 

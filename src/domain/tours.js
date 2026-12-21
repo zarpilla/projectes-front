@@ -57,7 +57,8 @@ export function hoursTourSteps (home) {
       text: 'Un sol botó a les quatre vistes, en lloc de «Fitxa l\'entrada» i «Comptador». Mentre corre hi pots triar el projecte; en fitxar la sortida, si té projecte, aquell temps compta com a hores dedicades.'
     },
     {
-      target: 'button[title="Afegir dedicació"], .filter-end.is-primary',
+      // the same button on the four views (Mes keeps its title for the e2e)
+      target: '.filter-end.is-primary, button[title="Afegir dedicació"]',
       title: 'Afegeix hores',
       text: 'Per apuntar hores a mà, en qualsevol vista. El formulari és el mateix a totes: data, hores, entrada i sortida (si les saps), projecte, descripció i tipus de dedicació.'
     },

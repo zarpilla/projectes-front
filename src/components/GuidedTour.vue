@@ -2,16 +2,17 @@
   <!-- the guided tour on screen (issues/508): the page dims, one part stays lit
        and a bubble explains it, with «Següent» / «Enrere» / «Salta l'ajuda» -->
   <teleport to="body">
-    <div v-if="step" class="tour" role="dialog" aria-modal="true" aria-labelledby="tour-title">
-      <div class="tour-veil" :class="{ 'is-dark': !rect }" @click.stop />
-      <div v-if="rect" class="tour-spot" :style="spotStyle" aria-hidden="true" />
-      <div ref="bubble" class="tour-bubble" :style="bubbleStyle">
-        <p class="tour-count">{{ index + 1 }} de {{ total }}</p>
+    <div v-if="active" class="tour" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+      <div class="tour-veil" :class="{ 'is-dark': !step || !rect }" @click.stop />
+      <div v-if="step && rect" class="tour-spot" :style="spotStyle" aria-hidden="true" />
+      <!-- the step, its number and its text change together, once its part is found -->
+      <div v-if="step" ref="bubble" class="tour-bubble" :style="bubbleStyle">
+        <p class="tour-count">{{ number }} de {{ total }}</p>
         <h2 id="tour-title" class="tour-title">{{ step.title }}</h2>
         <p class="tour-text">{{ step.text }}</p>
         <div class="tour-foot">
           <button type="button" class="tour-skip" @click="skip">Salta l'ajuda</button>
-          <button v-if="index > 0" type="button" class="button" @click="move(-1)">Enrere</button>
+          <button v-if="shown > 0" type="button" class="button" @click="move(-1)">Enrere</button>
           <button ref="next" type="button" class="button is-primary" @click="move(1)">{{ last ? 'Fet' : 'Següent' }}</button>
         </div>
       </div>
@@ -24,7 +25,9 @@ import { mapState } from 'pinia'
 import { useTours } from '@/stores/tours'
 import { placeBubble } from '@/domain/tours'
 
+// a view just opened draws its parts for a while; the one shown has them
 const WAIT_MS = 4000
+const SHORT_MS = 600
 const POLL_MS = 100
 const PAD = 6
 const BUBBLE = { width: 352, height: 220 }
@@ -45,15 +48,19 @@ const preferred = selectors => findTarget(selectors.split(',')[0])
 export default {
   name: 'GuidedTour',
   data () {
-    return { step: null, rect: null, bubble: { ...BUBBLE }, viewport: { width: 1024, height: 768 }, dir: 1, seq: 0 }
+    // skipped: the optional steps without their part here (they don't count)
+    return { step: null, shown: 0, skipped: [], rect: null, bubble: { ...BUBBLE }, viewport: { width: 1024, height: 768 }, dir: 1, seq: 0 }
   },
   computed: {
     ...mapState(useTours, ['active', 'steps', 'index']),
     total () {
-      return this.steps.length
+      return this.steps.length - this.skipped.length
+    },
+    number () {
+      return this.shown + 1 - this.skipped.filter(i => i < this.shown).length
     },
     last () {
-      return this.index === this.steps.length - 1
+      return this.shown === this.steps.length - 1
     },
     spotStyle () {
       const r = this.rect
@@ -66,6 +73,7 @@ export default {
   },
   watch: {
     active (on) {
+      this.skipped = []
       if (on) this.show()
       else this.step = null
     },
@@ -93,22 +101,29 @@ export default {
     async show () {
       const seq = ++this.seq
       const tours = useTours()
-      const step = this.steps[this.index]
+      const index = this.index
+      const step = this.steps[index]
       if (!step) return
-      if (step.route && this.$route && this.$route.path !== step.route) {
+      // nothing of the last step stays on screen while this one is looked for
+      this.step = null
+      const opens = !!(step.route && this.$route && this.$route.path !== step.route)
+      if (opens) {
         // replace: going through the tour adds nothing to the history
         await this.$router.replace(step.route).catch(() => {})
       }
       let el = null
       if (step.target) {
-        const until = Date.now() + WAIT_MS
-        // the first selector while the view draws; the others once it's late
-        while (!(el = preferred(step.target)) && Date.now() < until) {
+        const until = Date.now() + (opens ? WAIT_MS : SHORT_MS)
+        // a view being drawn: its first selector (the others may be there
+        // already, as a frame of it); the view shown: any of them
+        const pick = opens ? preferred : findTarget
+        while (!(el = pick(step.target)) && Date.now() < until) {
           await new Promise(resolve => setTimeout(resolve, POLL_MS))
           if (seq !== this.seq) return
         }
         if (!el) el = findTarget(step.target)
         if (!el && step.optional) {
+          if (!this.skipped.includes(index)) this.skipped.push(index)
           const next = this.index + this.dir
           if (next >= 0 && next < this.steps.length) tours.go(next)
           else this.finish()
@@ -117,6 +132,7 @@ export default {
       }
       if (seq !== this.seq) return
       this.target = el
+      this.shown = index
       if (el && el.scrollIntoView) el.scrollIntoView({ block: el.getBoundingClientRect().height > window.innerHeight * 0.6 ? 'start' : 'center' })
       this.step = step
       this.measure()
@@ -147,9 +163,10 @@ export default {
       }
     },
     move (delta) {
+      if (!this.step) return
       if (delta > 0 && this.last) return this.finish()
       this.dir = delta
-      useTours().go(this.index + delta)
+      useTours().go(this.shown + delta)
     },
     skip () {
       this.finish()
@@ -161,10 +178,10 @@ export default {
       return useTours().finish()
     },
     onKey (event) {
-      if (!this.step) return
+      if (!this.active) return
       if (event.key === 'Escape') this.skip()
       else if (event.key === 'ArrowRight') this.move(1)
-      else if (event.key === 'ArrowLeft' && this.index > 0) this.move(-1)
+      else if (event.key === 'ArrowLeft' && this.shown > 0) this.move(-1)
     }
   }
 }
