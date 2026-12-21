@@ -12,11 +12,17 @@
       @click="remember(v.id)"
     >{{ v.label }}</router-link>
   </nav>
+  <!-- the guided tour of Hores: shown once to each person, again from here (issues/508) -->
+  <button type="button" class="button hours-tour-help" title="Ajuda d'Hores" aria-label="Ajuda d'Hores" @click="openTour">
+    <b-icon icon="help-circle-outline" />
+  </button>
 </template>
 
 <script>
 import { HOURS_VIEWS, hoursViewOfPath, rememberHoursView } from '@/domain/hoursCalendar'
 import HoursClock from '@/components/HoursClock.vue'
+import { useTours } from '@/stores/tours'
+import { HOURS_TOUR, hoursTourSteps } from '@/domain/tours'
 
 export default {
   name: 'HoursViewSwitch',
@@ -38,8 +44,15 @@ export default {
   mounted () {
     // opening a view (from the menu, a link, a pinned entry) counts as using it
     if (this.current) rememberHoursView(this.current)
+    // the first time in Hores: the tour of its views (issues/508)
+    const home = this.$route && this.$route.path
+    if (home) useTours().maybeStart(HOURS_TOUR, hoursTourSteps(home), home)
   },
   methods: {
+    openTour () {
+      const home = this.$route.path
+      useTours().start(HOURS_TOUR, hoursTourSteps(home), home)
+    },
     remember (id) {
       rememberHoursView(id)
     }
@@ -48,6 +61,12 @@ export default {
 </script>
 
 <style scoped>
+.hours-tour-help {
+  width: 2.375rem;
+  padding: 0;
+  border-radius: 8px;
+  color: var(--a-fg-2);
+}
 .hours-views a {
   display: inline-flex;
   align-items: center;

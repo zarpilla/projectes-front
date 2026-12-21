@@ -47,6 +47,8 @@ tothom), **Projecte** i el període: les fletxes ‹ › canvien de mes, **Avui*
   vegeu més avall.
 - **Afegeix hores**, al final de la fila dels filtres (com a Setmana i Dia): una entrada nova.
 - **Fitxa l'entrada**, a dalt al costat de les vistes: vegeu *Comptador de temps* més avall.
+- **?**, al costat de les vistes: una guia curta de les quatre vistes. Surt sola la primera vegada que s'entra a
+  Hores, i amb aquest botó es pot tornar a veure.
 
 Al calendari, cada dia mostra les seves entrades (*projecte - persona - hores*) i, a dalt a la dreta, la
 suma del dia. A diumenge hi ha la suma de la setmana. Els festius surten en vermell. Les fletxes canvien de

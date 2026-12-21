@@ -54,6 +54,16 @@ export const visibleChangelog = (permissions, changelog = CHANGELOG) =>
 
 export const CHANGELOG = [
 {
+  date: "2026.12.21",
+  items: [
+    {
+      type: "Novetats",
+      modules: ["Hores"],
+      text: ["La primera vegada que entres a ", { to: "/hores", label: "Hores" }, ", una guia curta t'ensenya les quatre vistes (Mes, Setmana, Dia i Registre), el botó per fitxar i «Afegeix hores». La pots tornar a veure quan vulguis amb el botó ? del costat de les vistes."]
+    }
+  ]
+},
+{
   date: "2026.12.16",
   items: [
     {
