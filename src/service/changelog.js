@@ -59,7 +59,7 @@ export const CHANGELOG = [
     {
       type: "Novetats",
       modules: ["Logística"],
-      text: ["Al menú, un número vermell al costat de ", { to: "/incidencies", label: "Incidències" }, " diu quantes incidències tenen novetats que encara no has obert: una incidència nova (l'oficina), o una resposta o un canvi d'estat en una que has creat o d'una comanda teva. A la llista surten marcades amb un punt vermell, i el botó «Amb novetats» les mostra totes. En obrir-la, o en canviar-la, el número baixa. L'oficina ja no rep cap correu quan es crea una incidència: ho veu aquí. També surt el número a «Poblacions i rutes» quan l'oficina respon o decideix una consulta de nou punt d'entrega teva, i a «Factures» quan se t'emet una factura nova (mai per l'esborrany)."]
+      text: ["Al menú, un número vermell al costat de ", { to: "/incidencies", label: "Incidències" }, " diu quantes incidències tens per mirar: les que estan «Oberta» (l'oficina, totes; tu, les de les teves comandes o que has creat) i les que tenen una novetat que encara no has obert, com una resposta o un canvi d'estat. Baixa quan passen a «En procés» o es tanquen, i quan obres la novetat. S'actualitza sol cada minut, sense recarregar la pàgina. A la llista, les que tenen novetats surten marcades amb un punt vermell, i el botó «Amb novetats» les mostra totes. L'oficina ja no rep cap correu quan es crea una incidència: ho veu aquí. També surt el número a «Poblacions i rutes» quan l'oficina respon o decideix una consulta de nou punt d'entrega teva, i a «Factures» quan se t'emet una factura nova (mai per l'esborrany)."]
     },
     {
       type: "Novetats",
