@@ -54,6 +54,16 @@ export const visibleChangelog = (permissions, changelog = CHANGELOG) =>
 
 export const CHANGELOG = [
 {
+  date: "2026.12.21",
+  items: [
+    {
+      type: "Millores",
+      modules: ["Logística"],
+      text: ["La facturació automàtica mensual es fa ara a les 16:00 (abans, a les 14:10) del penúltim dia laborable del mes, perquè hi entrin les comandes del migdia."]
+    }
+  ]
+},
+{
   date: "2026.12.16",
   items: [
     {

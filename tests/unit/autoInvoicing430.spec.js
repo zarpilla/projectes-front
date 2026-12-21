@@ -18,7 +18,7 @@ const REPORT = {
   ]
 }
 const STATUS = {
-  month: '2026-11', monthName: 'novembre 2026', runAt: '2026-11-27 14:10', invoiceDay: '2026-11-30',
+  month: '2026-11', monthName: 'novembre 2026', runAt: '2026-11-27 16:00', invoiceDay: '2026-11-30',
   project: { id: 31, name: '4T 2026 - Logística' }, otherProjects: [], autoProjects: [{ id: 31 }], cronDone: false,
   quarter: { year: 2026, quarter: 4, label: '4T 2026', date_start: '2026-10-01', date_end: '2026-12-31' },
   quarterProject: { id: 31, name: '4T 2026 - Logística', auto_invoicing: true }, latestProject: { id: 31, name: '4T 2026 - Logística', auto_invoicing: true }, newProjectName: null,
@@ -67,7 +67,7 @@ describe('the panel in Facturar (issues/430)', () => {
   it('says when it runs next and on which project', async () => {
     const w = mount(AutoInvoicingPanel, { global: { plugins: plugins() } })
     await flushPromises()
-    expect(w.text()).toContain('Propera: divendres 27/11/2026 a les 14:10 · novembre 2026')
+    expect(w.text()).toContain('Propera: divendres 27/11/2026 a les 16:00 · novembre 2026')
     expect(w.text()).toContain('4T 2026 - Logística')
     expect(w.text()).toContain('Amb incidències')
   })
