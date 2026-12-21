@@ -58,6 +58,11 @@ export const CHANGELOG = [
   items: [
     {
       type: "Novetats",
+      modules: ["Diners"],
+      text: ["Les factures rebudes i les despeses tenen «Pagat per»: si una persona de la cooperativa n'ha pagat una amb els seus diners, tria-la i la factura queda pagada, pendent de retornar-li. La nova pestanya ", { to: "/tresoreria?pestanya=reemborsaments", label: "Reemborsaments" }, " de Tresoreria mostra el que es deu a cada persona (les dietes pendents també), amb filtres de persona, estat i dates i descàrrega a Excel. Marca els documents d'una persona per reemborsar-los en una data i un compte, o «Dins de la nòmina». A Tresoreria aquests documents ja no surten un per un: hi surt «Reemborsament a <persona>», l'últim dia del mes en què va pagar mentre és pendent, i el dia del reemborsament un cop pagat (amb la nòmina, dins la línia de les nòmines). Validar aquesta línia a Tresoreria, o conciliar-la amb la transferència del banc a Conciliació, també marca els documents com a reemborsats."]
+    },
+    {
+      type: "Novetats",
       modules: ["Logística"],
       text: ["Al menú, un número vermell al costat de ", { to: "/incidencies", label: "Incidències" }, " diu quantes incidències tens per mirar: les que estan «Oberta» (l'oficina, totes; tu, les de les teves comandes o que has creat) i les que tenen una novetat que encara no has obert, com una resposta o un canvi d'estat. Baixa quan passen a «En procés» o es tanquen, i quan obres la novetat. S'actualitza sol cada minut, sense recarregar la pàgina. A la llista, les que tenen novetats surten marcades amb un punt vermell, i el botó «Amb novetats» les mostra totes. L'oficina ja no rep cap correu quan es crea una incidència: ho veu aquí. També surt el número a «Poblacions i rutes» quan l'oficina respon o decideix una consulta de nou punt d'entrega teva, i a «Factures» quan se t'emet una factura nova (mai per l'esborrany)."]
     },

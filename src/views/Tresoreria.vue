@@ -17,6 +17,8 @@
         </button>
       </div>
       <bank-reconciliation v-if="tab === 'conciliacio'" ref="reconciliation" />
+      <!-- «Reemborsaments» (issues/510): ?pestanya=reemborsaments -->
+      <reimbursements-table v-else-if="tab === 'reemborsaments'" />
       <tresoreria-table v-else ref="table" />
     </section>
   </div>
@@ -29,15 +31,25 @@ import TresoreriaTable from '@/components/TresoreriaTable.vue'
 
 export const TREASURY_TABS = [
   { id: 'previsio', label: 'Previsió i moviments' },
-  { id: 'conciliacio', label: 'Conciliació' }
+  { id: 'conciliacio', label: 'Conciliació' },
+  { id: 'reemborsaments', label: 'Reemborsaments' }
 ]
+
+const TAB_IDS = TREASURY_TABS.map(t => t.id)
+const TITLES = { conciliacio: 'Conciliació', reemborsaments: 'Reemborsaments' }
+const SUBTITLES = {
+  previsio: 'Saldo, previsió per mesos i moviments dels comptes bancaris.',
+  conciliacio: 'Els moviments dels extractes del banc (Norma 43) amb les línies de Tresoreria.',
+  reemborsaments: 'El que la cooperativa ha de retornar a les persones que n\'han pagat factures i despeses, i les dietes.'
+}
 
 export default {
   name: 'TresoreriaView',
   components: {
     TitleBar,
     TresoreriaTable,
-    BankReconciliation: defineAsyncComponent(() => import('@/components/BankReconciliation.vue'))
+    BankReconciliation: defineAsyncComponent(() => import('@/components/BankReconciliation.vue')),
+    ReimbursementsTable: defineAsyncComponent(() => import('@/components/ReimbursementsTable.vue'))
   },
   data () {
     return {
@@ -47,15 +59,13 @@ export default {
   computed: {
     tab () {
       const query = (this.$route && this.$route.query) || {}
-      return query.pestanya === 'conciliacio' ? 'conciliacio' : 'previsio'
+      return TAB_IDS.includes(query.pestanya) ? query.pestanya : 'previsio'
     },
     titleStack () {
-      return this.tab === 'conciliacio' ? ['Diners', 'Tresoreria', 'Conciliació'] : ['Diners', 'Tresoreria']
+      return TITLES[this.tab] ? ['Diners', 'Tresoreria', TITLES[this.tab]] : ['Diners', 'Tresoreria']
     },
     subtitle () {
-      return this.tab === 'conciliacio'
-        ? 'Els moviments dels extractes del banc (Norma 43) amb les línies de Tresoreria.'
-        : 'Saldo, previsió per mesos i moviments dels comptes bancaris.'
+      return SUBTITLES[this.tab]
     }
   },
   // issues/422: the checks of «Accions» not sent yet are lost when leaving;
@@ -79,8 +89,9 @@ export default {
     },
     showTab (id) {
       const query = { ...this.$route.query }
-      if (id === 'conciliacio') query.pestanya = 'conciliacio'
+      if (id !== 'previsio') query.pestanya = id
       else delete query.pestanya
+      delete query.persona
       this.$router.replace({ query })
     }
   }

@@ -31,7 +31,7 @@ describe('Tresoreria tabs (issues/413)', () => {
     const plain = await mountTresoreria({ year: '2026' })
     expect(plain.w.find('.treasury-stub').exists()).toBe(true)
     expect(plain.w.find('.recon-stub').exists()).toBe(false)
-    expect(plain.w.findAll('.treasury-tabs button').map(b => b.text())).toEqual(['Previsió i moviments', 'Conciliació'])
+    expect(plain.w.findAll('.treasury-tabs button').map(b => b.text())).toEqual(['Previsió i moviments', 'Conciliació', 'Reemborsaments'])
     await plain.w.findAll('.treasury-tabs button')[1].trigger('click')
     expect(plain.replace).toHaveBeenCalledWith({ query: { year: '2026', pestanya: 'conciliacio' } })
 

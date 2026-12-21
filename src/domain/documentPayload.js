@@ -14,6 +14,14 @@
 // rejects: «400 Invalid key isUrlSigned at documents» (2026-12-17 to 21).
 
 /** The reference the backend needs to link a project: its id. */
+import { REIMBURSEMENT_FIELDS, paidByUserId } from './reimbursements'
+
+// «Pagat per» (issues/510) goes as the person's id, not the user the API
+// returned; her reimbursement is set from Tresoreria › Reemborsaments only.
+const hasReimbursementData = form =>
+  (form.paid_by_user && typeof form.paid_by_user === 'object') ||
+  REIMBURSEMENT_FIELDS.some(f => Object.prototype.hasOwnProperty.call(form, f))
+
 const projectRef = project =>
   project && typeof project === 'object' && project.id ? { id: project.id } : project
 
@@ -30,8 +38,13 @@ export const documentPayload = form => {
   if (!form) return form
   const hasProjects = Array.isArray(form.projects)
   const hasFiles = Array.isArray(form.documents) && form.documents.some(isFileObject)
-  if (!hasProjects && !hasFiles) return form
+  const hasReimbursement = hasReimbursementData(form)
+  if (!hasProjects && !hasFiles && !hasReimbursement) return form
   const payload = { ...form }
+  if (hasReimbursement) {
+    if (Object.prototype.hasOwnProperty.call(form, 'paid_by_user')) payload.paid_by_user = paidByUserId(form.paid_by_user)
+    for (const f of REIMBURSEMENT_FIELDS) delete payload[f]
+  }
   if (hasProjects) payload.projects = form.projects.map(projectRef)
   if (hasFiles) payload.documents = form.documents.map(fileRef)
   return payload
