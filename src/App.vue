@@ -23,6 +23,9 @@ import { usePointRequestAlerts } from "@/stores/pointRequestAlerts";
 import { useNotifications } from "@/stores/notifications";
 
 const TASK_ALERTS_EVERY_MS = 5 * 60 * 1000;
+// the red numbers of what she has to look at, nearly live (issues/496, Joel:
+// the office sees a new incidence without reloading); one light request
+const NOTIFICATIONS_EVERY_MS = 60 * 1000;
 import service from "@/service/index";
 import menu, { hasMenuPermission } from "@/service/menu";
 import { isMemberOnly, landingForUser } from "@/domain/home";
@@ -87,12 +90,15 @@ export default {
     this.taskAlertsTimer = setInterval(() => {
       if (this.hasTaskAlerts && !document.hidden) useTaskAlerts().refresh();
       if (this.hasPointRequestAlerts && !document.hidden) usePointRequestAlerts().refresh();
-      if (this.hasNotifications && !document.hidden) useNotifications().refresh();
     }, TASK_ALERTS_EVERY_MS);
+    this.notificationsTimer = setInterval(() => {
+      if (this.hasNotifications && !document.hidden) useNotifications().refresh();
+    }, NOTIFICATIONS_EVERY_MS);
   },
   beforeUnmount() {
     window.removeEventListener("focus", this.refreshUserData);
     clearInterval(this.taskAlertsTimer);
+    clearInterval(this.notificationsTimer);
   },
   computed: {
     ...mapState(useMainStore, ["userName", "userJwt"]),
@@ -133,6 +139,8 @@ export default {
       return items.some(item => hasMenuPermission(item, userPermissions));
     },
     async refreshUserData() {
+      // back to the window: her red numbers at once (issues/496)
+      if (this.hasNotifications) useNotifications().refresh();
       const now = Date.now();
       const THROTTLE_MS = 900000; // Only refresh once every 15 minutes
       

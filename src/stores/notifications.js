@@ -7,6 +7,12 @@ import service from '@/service/index'
 // element; opening the element (markRead) or changing it takes it away.
 export const NOTIFICATION_KINDS = ['incidence', 'point_request', 'invoice', 'inbox', 'task']
 
+// counters the server works out from more than her unseen elements: the
+// incidences' one also counts the open ones (issues/496), so it is never
+// taken from the list nor subtracted here, only asked again
+export const SERVER_COUNTED = ['incidence']
+const serverCounted = kind => SERVER_COUNTED.includes(kind)
+
 const emptyCounts = () => Object.fromEntries(NOTIFICATION_KINDS.map(k => [k, 0]))
 
 // after a page load the counters wait for the page's own data (issues/307)
@@ -53,7 +59,7 @@ export const useNotifications = defineStore('notifications', {
           map[row.item] = { event: row.event, text: row.text, updatedAt: row.updatedAt }
         }
         this.items = { ...this.items, [kind]: map }
-        this.counts = { ...this.counts, [kind]: Object.keys(map).length }
+        if (!serverCounted(kind)) this.counts = { ...this.counts, [kind]: Object.keys(map).length }
       } catch {
         // nothing marked
       }
@@ -70,11 +76,11 @@ export const useNotifications = defineStore('notifications', {
       const next = { ...known }
       for (const id of list) delete next[id]
       this.items = { ...this.items, [kind]: next }
-      this.counts = { ...this.counts, [kind]: Math.max(0, this.countOf(kind) - pending.length) }
+      if (!serverCounted(kind)) this.counts = { ...this.counts, [kind]: Math.max(0, this.countOf(kind) - pending.length) }
       try {
         const { data } = await service({ requiresAuth: true }).post('notifications/read', { kind, ids: list })
         // it cleared one this screen didn't know of: the counter is behind
-        if (data && Number(data.cleared) > pending.length) this.refresh()
+        if (serverCounted(kind) ? pending.length || (data && Number(data.cleared)) : data && Number(data.cleared) > pending.length) this.refresh()
       } catch {
         // back on the next refresh
       }
@@ -91,7 +97,8 @@ export const useNotifications = defineStore('notifications', {
         }
       }
       this.items = { ...this.items, [kind]: known }
-      if (gone) this.counts = { ...this.counts, [kind]: Math.max(0, this.countOf(kind) - gone) }
+      if (serverCounted(kind)) this.refreshSoon(300)
+      else if (gone) this.counts = { ...this.counts, [kind]: Math.max(0, this.countOf(kind) - gone) }
     }
   }
 })

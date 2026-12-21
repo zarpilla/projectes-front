@@ -7,7 +7,8 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
 
 // the entries whose counter is her notifications of one kind (issues/462)
 const NOTIFICATION_BADGES = {
-  incidences: { kind: 'incidence', title: n => plural(n, 'incidència amb novetats', 'incidències amb novetats') },
+  // the open ones too (issues/496)
+  incidences: { kind: 'incidence', title: n => plural(n, 'incidència oberta o amb novetats', 'incidències obertes o amb novetats') },
   invoices: { kind: 'invoice', title: n => plural(n, 'factura nova', 'factures noves') },
   inbox: { kind: 'inbox', title: n => plural(n, 'factura de la safata assignada a tu', 'factures de la safata assignades a tu') }
 }
