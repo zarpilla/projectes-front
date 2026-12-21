@@ -37,14 +37,14 @@ test('the first time in Hores the tour shows the views; skipped, it never comes 
     // Mes, on its own page
     await bubble.getByRole('button', { name: 'Següent' }).click()
     await expect(bubble).toContainText('El calendari de sempre')
-    await expect(other).toHaveURL(/#\/dedicacio/)
+    await expect(other).toHaveURL(/\/dedicacio(\?|$)/)
 
     // skipped: back on the view it started from, and nothing covers it
     await bubble.getByRole('button', { name: "Salta l'ajuda" }).click()
     await expect(other.locator('.tour')).toHaveCount(0)
-    await expect(other).toHaveURL(/#\/hores\/setmana/)
+    await expect(other).toHaveURL(/\/hores\/setmana(\?|$)/)
     await other.locator('.hours-views').getByText('Dia', { exact: true }).click()
-    await expect(other).toHaveURL(/#\/hores\/dia/)
+    await expect(other).toHaveURL(/\/hores\/dia(\?|$)/)
 
     // saved on the user: a browser that forgot it doesn't show it again
     await other.evaluate(id => localStorage.removeItem(`tours:${id}`), state.user.id)
