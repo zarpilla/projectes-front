@@ -48,10 +48,14 @@ describe('the notifications store', () => {
     expect(post).toHaveBeenCalledWith('notifications/read', { kind: 'incidence', ids: [5] })
     expect(n.isNew('incidence', 5)).toBe(false)
     expect(n.countOf('incidence')).toBe(1)
-    // nothing new there: no call
+    // one that came after the list was loaded: the server is told all the
+    // same, and the counter is read again when it cleared it (review)
     post.mockClear()
+    post.mockResolvedValueOnce({ data: { cleared: 1 } })
+    get.mockResolvedValue({ data: { incidence: 0 } })
     await n.markRead('incidence', 99)
-    expect(post).not.toHaveBeenCalled()
+    expect(post).toHaveBeenCalledWith('notifications/read', { kind: 'incidence', ids: [99] })
+    expect(get).toHaveBeenCalledWith('notifications/counts')
   })
 
   it('forgets what her own change took away, without asking', async () => {
@@ -183,8 +187,10 @@ describe('Consulta de nou punt d\'entrega: the answers to hers', () => {
   })
 })
 
-describe('Incidències opens on the news', () => {
-  it('starts with «Amb novetats» when there are some and no ?id', async () => {
+describe('Incidències with news', () => {
+  // review of 2026-12-21 (e2e orders.spec): opening on «Amb novetats» by
+  // itself hid the incidence she had just created from the order
+  it('opens as always: the button stands out, the list is not filtered by itself', async () => {
     const notes = useNotifications()
     get.mockImplementation(url => Promise.resolve({
       data: url === 'users/me' ? { id: 1, permissions: [{ permission: 'orders' }] }
@@ -200,7 +206,37 @@ describe('Incidències opens on the news', () => {
       select: vi.fn()
     }
     await IncidencesTable.mounted.call(c)
-    expect(c.onlyNew).toBe(true)
+    expect(c.onlyNew).toBe(false)
     expect(c.loadData).toHaveBeenCalled()
+  })
+})
+
+describe('review of 2026-12-21', () => {
+  it('with «Amb novetats» the state tabs and the average still count every incidence', async () => {
+    get.mockResolvedValue({ data: 0 })
+    const c = { ...IncidencesTable.data.call({}), onlyNew: true, newIds: [4], isAdmin: true, currentUserId: 1 }
+    c.filterParams = IncidencesTable.methods.filterParams.bind(c)
+    c.createdOf = IncidencesTable.methods.createdOf
+    await IncidencesTable.methods.loadStateCounts.call(c)
+    await IncidencesTable.methods.loadAvgClose.call(c)
+    for (const [, opts] of get.mock.calls) expect(opts.params).not.toHaveProperty('id_in')
+  })
+
+  it('a failed assignment puts the inbox select back', async () => {
+    put.mockRejectedValueOnce({ data: { error: { message: 'Aquesta persona no pot revisar la safata de factures' } } })
+    const c = {
+      ...InvoiceInbox.data.call({}),
+      $buefy: { snackbar: { open: vi.fn() } },
+      notes: { forget: vi.fn() },
+      personName: InvoiceInbox.methods.personName,
+      userById (id) { return InvoiceInbox.methods.userById.call(this, id) }
+    }
+    c.items = [{ id: 1, state: 'pending', assigned_user_id: null }]
+    const before = c.items[0]
+    await InvoiceInbox.methods.assign.call(c, c.items[0], 6)
+    expect(c.items[0].assigned_user_id).toBe(null)
+    expect(c.items[0]).not.toBe(before)
+    expect(c.assignTick).toBe(1)
+    expect(c.$buefy.snackbar.open.mock.calls[0][0].message).toBe('Aquesta persona no pot revisar la safata de factures')
   })
 })

@@ -93,6 +93,7 @@
           <b-table-column label="Assignada a" field="assigned_user_id" v-slot="props">
             <b-select
               v-if="props.row.state === 'pending'"
+              :key="`assign-${props.row.id}-${props.row.assigned_user_id || 0}-${assignTick}`"
               size="is-small"
               :model-value="props.row.assigned_user_id || null"
               :loading="assigning === props.row.id"
@@ -182,6 +183,8 @@ export default {
       kinds: ["invoice", "expense"],
       users: [],
       assigning: null,
+      // re-renders the select of a failed assignment
+      assignTick: 0,
       onlyMine: false,
       apiUrl: ""
     };
@@ -269,7 +272,11 @@ export default {
           queue: false
         });
       } catch (error) {
-        this.$buefy.snackbar.open({ message: "No s'ha pogut assignar", type: "is-danger", queue: false });
+        // the select had already moved: a new row object puts it back (review of issues/462)
+        this.items = this.items.map(i => (i.id === row.id ? { ...i } : i));
+        this.assignTick += 1;
+        const reason = error && error.data && error.data.error && error.data.error.message;
+        this.$buefy.snackbar.open({ message: reason || "No s'ha pogut assignar", type: "is-danger", queue: false });
       } finally {
         this.assigning = null;
       }

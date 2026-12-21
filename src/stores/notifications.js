@@ -62,16 +62,19 @@ export const useNotifications = defineStore('notifications', {
     // she opened these elements: gone from her counter
     async markRead (kind, ids) {
       const list = (Array.isArray(ids) ? ids : [ids]).map(Number).filter(Boolean)
+      if (!list.length) return
       const known = this.items[kind] || {}
       const pending = list.filter(id => known[id])
-      // nothing known as new: still tell the server when the list was not loaded
-      if (!pending.length && this.items[kind]) return
+      // the server is always told: a notice that came after the screen loaded
+      // its list is not known here (review of issues/462)
       const next = { ...known }
       for (const id of list) delete next[id]
       this.items = { ...this.items, [kind]: next }
       this.counts = { ...this.counts, [kind]: Math.max(0, this.countOf(kind) - pending.length) }
       try {
-        await service({ requiresAuth: true }).post('notifications/read', { kind, ids: list })
+        const { data } = await service({ requiresAuth: true }).post('notifications/read', { kind, ids: list })
+        // it cleared one this screen didn't know of: the counter is behind
+        if (data && Number(data.cleared) > pending.length) this.refresh()
       } catch {
         // back on the next refresh
       }

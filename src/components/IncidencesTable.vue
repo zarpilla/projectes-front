@@ -49,7 +49,7 @@
           v-if="newCount || onlyNew"
           type="button"
           class="button new-filter"
-          :class="{ 'is-danger is-light': onlyNew }"
+          :class="onlyNew ? 'is-danger is-light' : (newCount ? 'is-danger is-outlined' : null)"
           :aria-pressed="onlyNew ? 'true' : 'false'"
           data-test="only-new"
           @click="toggleOnlyNew"
@@ -335,9 +335,9 @@ export default {
     this.categories = await loadIncidenceCategories(service);
     // the incidences with news for her (issues/462)
     await this.notes.load("incidence");
-    // coming with news: those first, whatever their state (a reply on a
-    // closed one stayed out of «Per resoldre»)
-    if (!incidenceId && this.newCount) this.onlyNew = true;
+    // with news, «Amb novetats» stands out (is-danger), but the list opens as
+    // always: filtering on its own hid the incidence she had just created
+    // (review of issues/462, e2e orders.spec)
     this.loadData();
     if (this.isAdmin) {
       const users = (await service({ requiresAuth: true, cached: true }).get("users", { params: { _limit: -1 } })).data;
@@ -431,6 +431,8 @@ export default {
         const since = moment().subtract(3, "months").format("YYYY-MM-DD");
         const params = this.filterParams();
         delete params.state_in;
+        // and all of them, not only those with news (issues/462)
+        delete params.id_in;
         Object.assign(params, { state: "closed", closed_date_gte: since, _limit: -1 });
         const closed = (await service({ requiresAuth: true }).get("incidences", { params })).data;
         const days = closed
@@ -578,6 +580,8 @@ export default {
         // the filters of the list (member, search) but not its state (issues/154)
         const baseParams = this.filterParams();
         delete baseParams.state_in;
+        // the tabs count every incidence, not only those with news (issues/462)
+        delete baseParams.id_in;
 
         const [openRes, wipRes, closedRes] = await Promise.all([
           service({ requiresAuth: true }).get("incidences/count", {
