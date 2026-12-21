@@ -7,7 +7,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import Buefy from 'buefy'
 import Tresoreria from '@/views/Tresoreria.vue'
 import {
-  setPaidBy, paidByUserId, reimbursementLabel, payers, groupByPerson, markPayload, exportRows, EXPORT_FIELDS
+  setPaidBy, paidByUserId, reimbursementLabel, payers, peopleFilter, groupByPerson, markPayload, exportRows, EXPORT_FIELDS
 } from '@/domain/reimbursements'
 import { documentPayload } from '@/domain/documentPayload'
 
@@ -34,10 +34,20 @@ describe('«Pagat per» in the form (issues/510)', () => {
     expect(reimbursementLabel({ paid_by_user: 7, reimbursed_date: '2026-03-31', reimbursed_in_payroll: true })).toBe('Reemborsat el 31/03/2026 (amb la nòmina)')
   })
 
-  it('offers the active users, by name', () => {
-    expect(payers([{ id: 2, username: 'pere' }, { id: 1, username: 'Anna' }, { id: 3, username: 'old', blocked: true }])).toEqual([
+  it('offers the users not blocked nor hidden, by name; the one chosen stays', () => {
+    const users = [{ id: 2, username: 'pere' }, { id: 1, username: 'Anna' }, { id: 3, username: 'old', blocked: true }, { id: 4, username: 'tech', hidden: true }]
+    expect(payers(users)).toEqual([
       { id: 1, name: 'Anna' },
       { id: 2, name: 'pere' }
+    ])
+    expect(payers(users, 3).map(u => u.id)).toEqual([1, 3, 2])
+  })
+
+  it('the people filter keeps anyone owed something, even if she left', () => {
+    const users = [{ id: 1, username: 'Anna' }, { id: 3, username: 'old', blocked: true }]
+    expect(peopleFilter(users, [{ user: { id: 3, name: 'old' } }, { user: { id: 1, name: 'Anna' } }])).toEqual([
+      { id: 1, name: 'Anna' },
+      { id: 3, name: 'old' }
     ])
   })
 

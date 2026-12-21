@@ -46,12 +46,25 @@ export function reimbursementLabel (form) {
   return `Reemborsat el ${d}/${m}/${y}${form.reimbursed_in_payroll ? ' (amb la nòmina)' : ''}`
 }
 
-/** The people a document can be paid by: active users, by name. */
-export const payers = users =>
+/**
+ * The people a document can be paid by: the users not blocked nor hidden (as
+ * the other person pickers), by name; `keepId`, the one already chosen, stays
+ * even if she isn't any more.
+ */
+export const payers = (users, keepId = null) =>
   (users || [])
-    .filter(u => u && !u.blocked)
+    .filter(u => u && ((!u.blocked && u.hidden !== true) || (keepId && u.id === keepId)))
     .map(u => ({ id: u.id, name: u.username || u.email || `#${u.id}` }))
     .sort((a, b) => a.name.localeCompare(b.name, 'ca'))
+
+/** The people filter of «Reemborsaments»: the users offered plus anyone owed something in the list. */
+export function peopleFilter (users, rows) {
+  const out = new Map(payers(users).map(u => [u.id, u]))
+  for (const row of rows || []) {
+    if (row.user && row.user.id && !out.has(row.user.id)) out.set(row.user.id, { id: row.user.id, name: row.user.name })
+  }
+  return [...out.values()].sort((a, b) => a.name.localeCompare(b.name, 'ca'))
+}
 
 const round2 = v => Math.round((v + Number.EPSILON) * 100) / 100
 

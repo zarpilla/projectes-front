@@ -86,7 +86,7 @@
         {{ checkedRows.length }} {{ checkedRows.length === 1 ? "document" : "documents" }} · <b>{{ money(checkedTotal) }}</b>
       </span>
       <template v-if="checkedPending">
-        <b-datepicker v-model="markDate" :first-day-of-week="1" :locale="'ca-ES'" icon="calendar-today" placeholder="Data" editable trap-focus aria-label="Data del reemborsament" />
+        <b-datepicker v-model="markDate" :max-date="today" :first-day-of-week="1" :locale="'ca-ES'" icon="calendar-today" placeholder="Data" editable trap-focus aria-label="Data del reemborsament" />
         <b-checkbox v-model="inPayroll">Dins de la nòmina</b-checkbox>
         <b-select v-if="!inPayroll" v-model="bankAccount" placeholder="Compte" aria-label="Compte bancari">
           <option :value="null">Compte per defecte</option>
@@ -155,7 +155,7 @@
 import moment from "moment";
 import service from "@/service/index";
 import { formatMoney } from "@/helpers/format-number";
-import { groupByPerson, markPayload, exportRows, EXPORT_FIELDS, kindLabel } from "@/domain/reimbursements";
+import { groupByPerson, markPayload, exportRows, EXPORT_FIELDS, kindLabel, peopleFilter } from "@/domain/reimbursements";
 
 const day = d => (d ? moment(d).format("YYYY-MM-DD") : null);
 
@@ -167,7 +167,7 @@ export default {
       isLoading: false,
       saving: false,
       rows: [],
-      people: [],
+      users: [],
       bankAccounts: [],
       person: Number(query.persona) || null,
       state: "pending",
@@ -175,12 +175,17 @@ export default {
       to: null,
       checkedRows: [],
       markDate: new Date(),
+      today: new Date(),
       inPayroll: false,
       bankAccount: null,
       exportFields: EXPORT_FIELDS
     };
   },
   computed: {
+    // anyone owed something stays in the filter, blocked or hidden too
+    people() {
+      return peopleFilter(this.users, this.rows);
+    },
     groups() {
       return groupByPerson(this.rows);
     },
@@ -204,6 +209,10 @@ export default {
     }
   },
   watch: {
+    // a «Reemborsament a <persona>» link of Tresoreria with the tab open
+    "$route.query.persona"(value) {
+      this.person = Number(value) || null;
+    },
     filters() {
       this.checkedRows = [];
       this.load();
@@ -240,10 +249,7 @@ export default {
         api.get("users?_limit=-1").then(r => r.data).catch(() => []),
         api.get("bank-accounts").then(r => r.data).catch(() => [])
       ]);
-      this.people = (users || [])
-        .filter(u => !u.blocked)
-        .map(u => ({ id: u.id, name: u.username || u.email }))
-        .sort((a, b) => a.name.localeCompare(b.name, "ca"));
+      this.users = users || [];
       this.bankAccounts = accounts || [];
     },
     query() {
@@ -272,8 +278,10 @@ export default {
       try {
         const { data } = await service({ requiresAuth: true }).post(path, body);
         const skipped = (data.skipped || []).length;
+        const validated = (data.skipped || []).filter(s => s.reason === "validated").length;
+        const why = validated ? ` (${validated} validats a Tresoreria: treu-ne la validació allà)` : "";
         this.$buefy.snackbar.open({
-          message: `${done(data.count)}${skipped ? `; ${skipped} no s'han pogut canviar` : ""}`,
+          message: `${done(data.count)}${skipped ? `; ${skipped} no s'han pogut canviar${why}` : ""}`,
           type: skipped ? "is-warning" : "is-success",
           queue: false
         });

@@ -800,7 +800,7 @@
             >
               <!-- the box and the date kept together (issues/256) -->
               <!-- set from the partial payments when there are some (issues/412) -->
-              <b-checkbox :model-value="form.paid" class="checkbox-inline" :disabled="hasPartialPayments" @update:model-value="v => paidChanged(setPaid, v)">
+              <b-checkbox :model-value="form.paid" class="checkbox-inline" :disabled="hasPartialPayments || Boolean(paidById)" @update:model-value="v => paidChanged(setPaid, v)">
               </b-checkbox>
               <b-datepicker
                 v-if="type !== 'quotes'"
@@ -1287,7 +1287,7 @@ export default {
       series: [],
       bankAccounts: [],
       // who can have paid it (issues/510)
-      payers: [],
+      allUsers: [],
       form: this.getClearFormObject(),
       clients: [],
       clientSearch: "",
@@ -1504,6 +1504,10 @@ export default {
     },
     paidById() {
       return paidByUserId(this.form.paid_by_user);
+    },
+    // the one chosen stays offered even if blocked or hidden since
+    payers() {
+      return payersOf(this.allUsers, this.paidById);
     },
     paidByName() {
       const id = this.paidById;
@@ -2156,7 +2160,7 @@ export default {
 
       this.series = series;
       this.paymentMethods = paymentMethods;
-      this.payers = payersOf(users);
+      this.allUsers = users || [];
       if (this.type === "payrolls") {
         this.bankAccounts = bankAccounts;
       }

@@ -47,7 +47,9 @@ export async function settleRow(row, date) {
   const answer = await service({ requiresAuth: true }).post("treasury-validations/settle", {
     entity_type: row.settle.kind,
     entity_id: row.settle.id,
-    date
+    date,
+    // a pending reimbursement line: its documents are reimbursed (issues/510)
+    ...(row.settle.documents ? { documents: row.settle.documents } : {})
   });
   return answer.data;
 }
