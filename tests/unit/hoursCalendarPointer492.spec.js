@@ -101,6 +101,26 @@ describe('Hores, week view, with the pointer (issues/492)', () => {
     expect(w.vm.$buefy.toast.open).not.toHaveBeenCalled()
   })
 
+  it('no drag starts while a save is under way: it would carve the slots as they were', async () => {
+    const w = await open()
+    w.vm.saving = true
+    w.vm.onBlockDown(down, block(w, 2), 'move')
+    expect(w.vm.drag).toBe(null)
+    w.vm.saving = false
+    w.vm.dragSaving = true
+    w.vm.onBlockDown(down, block(w, 2), 'move')
+    expect(w.vm.drag).toBe(null)
+    w.vm.dragSaving = false
+    // and a drag in progress blocks the next one until it is saved
+    w.vm.onBlockDown(down, block(w, 2), 'move')
+    w.vm.onMove({ clientX: 0, clientY: PX })
+    const saved = w.vm.onUp()
+    expect(w.vm.dragSaving).toBe(true)
+    await saved
+    await flushPromises()
+    expect(w.vm.dragSaving).toBe(false)
+  })
+
   it('a click that wobbles is a click: nothing moves, the slot is selected', async () => {
     const w = await open()
     w.vm.onBlockDown(down, block(w, 2), 'move')

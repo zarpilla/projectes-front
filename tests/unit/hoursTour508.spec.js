@@ -196,6 +196,94 @@ describe('the tour on screen (issues/508)', () => {
   })
 })
 
+describe('the tour never leaves the person stuck (issues/508)', () => {
+  const bubble = () => document.querySelector('.tour-bubble')
+  const click = label => [...document.querySelectorAll('.tour button')].find(b => b.textContent.trim() === label).click()
+
+  it('while the next view draws, «Salta l\'ajuda» is there (no Escape on a phone)', async () => {
+    const replace = vi.fn(async () => {})
+    const w = mount(GuidedTour, { attachTo: document.body, global: { mocks: { $route: { path: '/dedicacio' }, $router: { replace } } } })
+    vi.useFakeTimers()
+    useTours().start(HOURS_TOUR, [{ route: '/hores/setmana', target: '.hc-scroll', title: 'Setmana', text: '' }], '/dedicacio')
+    await vi.advanceTimersByTimeAsync(300)
+    expect(bubble().textContent).toContain('Un moment')
+    expect(bubble().textContent).not.toContain('Setmana')
+    click("Salta l'ajuda")
+    await vi.advanceTimersByTimeAsync(5000)
+    vi.useRealTimers()
+    await flushPromises()
+    expect(document.querySelector('.tour')).toBeNull()
+    expect(readSeen(5)[HOURS_TOUR]).toBeTruthy()
+    w.unmount()
+  })
+
+  it('Tab goes round the bubble\'s buttons, never to the page behind', async () => {
+    document.body.insertAdjacentHTML('beforeend', '<a href="#/x" class="behind">Menú</a>')
+    const w = mount(GuidedTour, { attachTo: document.body, global: { mocks: { $route: { path: '/dedicacio' }, $router: { replace: vi.fn() } } } })
+    useTours().start(HOURS_TOUR, [{ title: 'Un', text: '' }, { title: 'Dos', text: '' }], '/dedicacio')
+    await flushPromises()
+    useTours().go(1)
+    await flushPromises()
+    const buttons = [...bubble().querySelectorAll('button')]
+    expect(buttons.map(b => b.textContent.trim())).toEqual(["Salta l'ajuda", 'Enrere', 'Fet'])
+    const tab = shiftKey => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey, cancelable: true }))
+    expect(document.activeElement.textContent.trim()).toBe('Fet')
+    tab(false)
+    expect(document.activeElement.textContent.trim()).toBe("Salta l'ajuda")
+    tab(true)
+    expect(document.activeElement.textContent.trim()).toBe('Fet')
+    tab(true)
+    expect(document.activeElement.textContent.trim()).toBe('Enrere')
+    w.unmount()
+  })
+
+  it('skipped on another view, it goes back to the view it started from', async () => {
+    const route = { path: '/dedicacio' }
+    const replace = vi.fn(async to => { route.path = to })
+    document.body.insertAdjacentHTML('beforeend', '<div class="hc-scroll">Setmana</div>')
+    document.querySelector('.hc-scroll').getClientRects = () => [{}]
+    const w = mount(GuidedTour, { attachTo: document.body, global: { mocks: { $route: route, $router: { replace } } } })
+    useTours().start(HOURS_TOUR, [{ title: 'Un', text: '' }, { route: '/hores/setmana', target: '.hc-scroll', title: 'Setmana', text: '' }], '/dedicacio')
+    await flushPromises()
+    click('Següent')
+    await flushPromises()
+    expect(route.path).toBe('/hores/setmana')
+    expect(bubble().textContent).toContain('Setmana')
+    click("Salta l'ajuda")
+    await flushPromises()
+    expect(replace).toHaveBeenLastCalledWith('/dedicacio')
+    expect(route.path).toBe('/dedicacio')
+    w.unmount()
+  })
+
+  it('when the person stays on the view (changes not saved), the tour ends there', async () => {
+    const { createRouter, createMemoryHistory } = await import('vue-router')
+    const Empty = { template: '<div />' }
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/dedicacio', component: Empty }, { path: '/hores/setmana', component: Empty }] })
+    await router.push('/dedicacio')
+    // what «Descartar els canvis?» answered with «No» does
+    router.beforeEach(to => to.path === '/dedicacio')
+    const w = mount(GuidedTour, { attachTo: document.body, global: { plugins: [router] } })
+    useTours().start(HOURS_TOUR, [{ title: 'Un', text: '' }, { route: '/hores/setmana', target: '.hc-scroll', title: 'Setmana', text: '' }], '/dedicacio')
+    await flushPromises()
+    click('Següent')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/dedicacio')
+    expect(document.querySelector('.tour')).toBeNull()
+    expect(readSeen(5)[HOURS_TOUR]).toBeTruthy()
+    w.unmount()
+  })
+
+  it('not started when the person has left Hores before the API answered', async () => {
+    let path = '/hores/setmana'
+    const started = useTours().maybeStart(HOURS_TOUR, hoursTourSteps(path), path, () => path.startsWith('/hores'))
+    path = '/projectes'
+    expect(await started).toBe(false)
+    expect(useTours().active).toBe(false)
+    expect(readSeen(5)[HOURS_TOUR]).toBeFalsy()
+  })
+})
+
 describe('Hores starts it (issues/508)', () => {
   it('the first time on any view, and again from the «?» button', async () => {
     const { default: HoursViewSwitch } = await import('@/components/HoursViewSwitch.vue')
@@ -203,7 +291,7 @@ describe('Hores starts it (issues/508)', () => {
     const w = mount(HoursViewSwitch, {
       global: {
         plugins: [Buefy],
-        mocks: { $route: { path: '/hores/dia' } },
+        mocks: { $route: { path: '/hores/dia' }, $router: { currentRoute: { value: { path: '/hores/dia' } } } },
         stubs: { 'router-link': { template: '<a><slot /></a>' }, 'hours-clock': true }
       }
     })

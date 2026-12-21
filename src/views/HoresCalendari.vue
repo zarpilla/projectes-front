@@ -278,6 +278,8 @@ export default {
       selected: null,
       wide: wideScreen(),
       saving: false,
+      // a dragged slot being saved: no other drag starts on the old slots
+      dragSaving: false,
       loadSeq: 0,
       pxPerHour: PX_PER_HOUR,
       // the calendar events (issues/500)
@@ -532,6 +534,17 @@ export default {
       this.user = currentUserId()
     }
   },
+  // leaving the view (another view, the menu, the tour) with changes not saved
+  // in the panel: asked first, as a click inside the view does (issues/492)
+  beforeRouteLeave () {
+    return this.leavePanel()
+  },
+  // Setmana ↔ Dia: the same view, another route; a new day (?data=) keeps the
+  // panel, the arrows ask before moving
+  beforeRouteUpdate (to, from) {
+    if (to.path === from.path) return true
+    return this.leavePanel()
+  },
   beforeUnmount () {
     clearInterval(this.tick)
     window.removeEventListener(HOURS_CLOCK_EVENT, this.clockChanged)
@@ -643,7 +656,9 @@ export default {
       this.now = moment()
       this.loadEvents()
       this.scrollToFocus()
-      if (this.selected && this.selected.tray) {
+      if (this.selected && (this.panelDirty() || (this.selected.draft && this.dates.includes(this.selected.date)))) {
+        // what is being typed stays (the clock or a save elsewhere reloads)
+      } else if (this.selected && this.selected.tray) {
         if (!this.trayEntry) this.selected = null
       } else if (this.selected) {
         const b = this.allBlocks.find(x => x.id === this.selected.id)
@@ -697,7 +712,8 @@ export default {
     // «Afegeix registre»: its hours now; the new slot opens in the panel
     async addEvent (project) {
       const e = this.selectedEvent
-      if (!e) return
+      // a second click while the first one saves adds nothing more
+      if (!e || this.saving) return
       this.saving = true
       try {
         const api = service({ requiresAuth: true })
@@ -767,6 +783,9 @@ export default {
     begin (event, drag) {
       if (event.button !== undefined && event.button !== 0) return
       event.preventDefault()
+      // while a save is under way the grid is about to change: a drag now
+      // would carve the free time as it was
+      if (this.saving || this.dragSaving) return
       this.drag = { ...drag, x: event.clientX, y: event.clientY, moved: false }
       window.addEventListener('pointermove', this.onMove)
       window.addEventListener('pointerup', this.onUp)
@@ -844,6 +863,7 @@ export default {
         else await this.closePanels()
         return
       }
+      this.dragSaving = true
       try {
         const api = service({ requiresAuth: true })
         if (d.kind === 'create') {
@@ -883,6 +903,8 @@ export default {
         this.drag = null
         this.failed(error)
         this.load()
+      } finally {
+        this.dragSaving = false
       }
     },
 
@@ -970,9 +992,12 @@ export default {
     },
     // true when the panel can be left: no changes, or they are dropped
     async leavePanel () {
-      const panel = this.$refs.panel
-      if (!panel || !panel.isDirty || !panel.isDirty()) return true
+      if (!this.panelDirty()) return true
       return confirmDiscard(this.$buefy)
+    },
+    panelDirty () {
+      const panel = this.$refs.panel
+      return !!(panel && panel.isDirty && panel.isDirty())
     },
     // hours without a time (the tray): a click shows them in the panel, as in Mes
     selectTray (a) {

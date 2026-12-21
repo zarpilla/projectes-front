@@ -16,6 +16,13 @@
           <button ref="next" type="button" class="button is-primary" @click="move(1)">{{ last ? 'Fet' : 'Següent' }}</button>
         </div>
       </div>
+      <!-- while the next view draws its part: a way out, also on a phone -->
+      <div v-else class="tour-bubble tour-wait" :style="waitStyle">
+        <p class="tour-text">Un moment…</p>
+        <div class="tour-foot">
+          <button type="button" class="tour-skip" @click="skip">Salta l'ajuda</button>
+        </div>
+      </div>
     </div>
   </teleport>
 </template>
@@ -24,6 +31,8 @@
 import { mapState } from 'pinia'
 import { useTours } from '@/stores/tours'
 import { placeBubble } from '@/domain/tours'
+import { isHoursScreenPath } from '@/domain/hoursCalendar'
+import { isNavigationFailure } from 'vue-router'
 
 // a view just opened draws its parts for a while; the one shown has them
 const WAIT_MS = 4000
@@ -65,6 +74,10 @@ export default {
     spotStyle () {
       const r = this.rect
       return { top: `${r.top - PAD}px`, left: `${r.left - PAD}px`, width: `${r.width + 2 * PAD}px`, height: `${r.height + 2 * PAD}px` }
+    },
+    waitStyle () {
+      const at = placeBubble(null, { width: BUBBLE.width, height: 96 }, this.viewport)
+      return { top: `${at.top}px`, left: `${at.left}px` }
     },
     bubbleStyle () {
       const at = placeBubble(this.rect && { ...this.rect, bottom: this.rect.top + this.rect.height + PAD, top: this.rect.top - PAD }, this.bubble, this.viewport)
@@ -109,7 +122,10 @@ export default {
       const opens = !!(step.route && this.$route && this.$route.path !== step.route)
       if (opens) {
         // replace: going through the tour adds nothing to the history
-        await this.$router.replace(step.route).catch(() => {})
+        const failure = await this.$router.replace(step.route).catch(e => e)
+        if (seq !== this.seq) return
+        // the person stayed where they were (changes not saved): the tour ends there
+        if (failure && (isNavigationFailure(failure) || failure instanceof Error)) return this.finish(false)
       }
       let el = null
       if (step.target) {
@@ -171,15 +187,35 @@ export default {
     skip () {
       this.finish()
     },
-    finish () {
+    // done or skipped: back on the view the tour started from, which stays the
+    // one remembered (the tour opens the others on its way)
+    async finish (back = true) {
       this.seq++
       this.step = null
       this.target = null
-      return useTours().finish()
+      const tours = useTours()
+      const home = tours.home
+      const done = tours.finish()
+      const path = this.$route && this.$route.path
+      if (back && home && path !== home && isHoursScreenPath(path)) {
+        await this.$router.replace(home).catch(() => {})
+      }
+      return done
+    },
+    // Tab and Shift+Tab go round the bubble's buttons, not the page behind
+    trapTab (event) {
+      const box = this.$el && document.querySelector('.tour .tour-bubble')
+      const buttons = box ? [...box.querySelectorAll('button')] : []
+      event.preventDefault()
+      if (!buttons.length) return
+      const at = buttons.indexOf(document.activeElement)
+      const next = at === -1 ? 0 : (at + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length
+      buttons[next].focus()
     },
     onKey (event) {
       if (!this.active) return
-      if (event.key === 'Escape') this.skip()
+      if (event.key === 'Tab') this.trapTab(event)
+      else if (event.key === 'Escape') this.skip()
       else if (event.key === 'ArrowRight') this.move(1)
       else if (event.key === 'ArrowLeft' && this.shown > 0) this.move(-1)
     }

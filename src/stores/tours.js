@@ -22,8 +22,12 @@ export const useTours = defineStore('tours', {
     active: state => !!state.key
   },
   actions: {
-    /** Shows `key` unless this person has seen it (here or in another browser). */
-    async maybeStart (key, steps, home) {
+    /**
+     * Shows `key` unless this person has seen it (here or in another browser).
+     * `stillThere`: whether the screen that asked is still shown once the API
+     * answers (the person may have gone elsewhere meanwhile).
+     */
+    async maybeStart (key, steps, home, stillThere = () => true) {
       const me = currentUserId()
       if (!me || this.key) return false
       if (readSeen(me)[key]) return false
@@ -32,7 +36,7 @@ export const useTours = defineStore('tours', {
         writeSeen(me, { ...readSeen(me), [key]: remote[key] })
         return false
       }
-      if (this.key || currentUserId() !== me) return false
+      if (this.key || currentUserId() !== me || !stillThere()) return false
       this.start(key, steps, home)
       return true
     },

@@ -118,21 +118,32 @@ export default {
     this.tick = setInterval(this.onTick, 30 * 1000)
     window.addEventListener(HOURS_CLOCK_EVENT, this.onChanged)
     service({ requiresAuth: true, cached: true }).get('projects/basic?_limit=-1').then(r => { this.projects = r.data }).catch(() => {})
-    await this.load()
-    this.ready = true
+    await this.refresh()
   },
   beforeUnmount () {
     clearInterval(this.tick)
     window.removeEventListener(HOURS_CLOCK_EVENT, this.onChanged)
   },
   methods: {
+    // load, and show the button once it is known whether a slot is open: a
+    // first load that fails is tried again on the next tick, never a button
+    // that would clock in twice
+    async refresh () {
+      try {
+        await this.load()
+        this.ready = true
+      } catch (err) {
+        console.warn('hours clock: the workday register could not be read', err && err.message)
+      }
+    },
     onTick () {
       this.now = nowMinutes()
+      if (!this.ready) return this.refresh()
       const today = moment().format('YYYY-MM-DD')
       // past midnight: a slot of yesterday is now an earlier one
       if (today !== this.today) {
         this.today = today
-        this.load()
+        this.refresh()
       }
     },
     // today and the day before: a slot left open yesterday still shows
@@ -149,7 +160,7 @@ export default {
     // a slot opened or closed elsewhere (the register's own rows, the grid)
     onChanged (event) {
       if (event && event.detail && event.detail.source === this) return
-      this.load()
+      this.refresh()
     },
     changed () {
       window.dispatchEvent(new CustomEvent(HOURS_CLOCK_EVENT, { detail: { source: this } }))

@@ -234,7 +234,7 @@
                 title="Arrossega fins a un altre dia per repetir-ho els dies laborables fins allà"
                 aria-hidden="true"
                 @click.stop
-                @pointerdown="repeatArmed = true"
+                @pointerdown="armRepeat"
               >⇥</span>
               <span
                 v-if="attr.customData && attr.customData.type === 'festive'"
@@ -709,6 +709,7 @@ export default {
     }
   },
   beforeUnmount() {
+    this.disarmRepeat();
     window.removeEventListener(HOURS_CLOCK_EVENT, this.getActivities);
     window.removeEventListener("resize", this.onWideChange);
   },
@@ -1069,7 +1070,8 @@ export default {
         const logs = (await service({ requiresAuth: true }).get(
           `workday-logs?_where[activity.id]=${activityId}&_limit=-1`
         )).data || [];
-        const log = logs.find(l => l.activity && l.activity.id === activityId) || logs[0];
+        // only the slot of these hours: never another one of the list
+        const log = logs.find(l => l.activity && l.activity.id === activityId);
         if (!log) return {};
         return {
           slotId: log.id,
@@ -1483,6 +1485,18 @@ export default {
     isDraggableEntry(attr) {
       return !!(attr && attr.customData && attr.customData.type === "activity" && attr.customData.a && attr.customData.a.id);
     },
+    // the pointer down on ⇥: the drag that starts from it repeats. Let go
+    // without dragging (a click), it is forgotten: the next drag moves
+    armRepeat() {
+      this.repeatArmed = true;
+      window.addEventListener("pointerup", this.disarmRepeat);
+      window.addEventListener("pointercancel", this.disarmRepeat);
+    },
+    disarmRepeat() {
+      this.repeatArmed = false;
+      window.removeEventListener("pointerup", this.disarmRepeat);
+      window.removeEventListener("pointercancel", this.disarmRepeat);
+    },
     dragStartEntry(event, attr) {
       const mode = this.repeatArmed ? "repeat" : "move";
       this.repeatArmed = false;
@@ -1533,6 +1547,15 @@ export default {
           // a slot of the workday register linked to it moves too
           const user = a.users_permissions_user && (a.users_permissions_user.id || a.users_permissions_user);
           await api.put(`activities/${a.id}`, user ? { date: action.date, users_permissions_user: user } : { date: action.date });
+          // the time it takes on the new day isn't free time any more (or
+          // «Fitxat» would count it twice), as when it is moved on Setmana
+          const slot = user ? await this.slotOf(a.id) : {};
+          const start = timeToMinutes(slot.hour_in);
+          const end = timeToMinutes(slot.hour_out);
+          if (slot.slotId && start !== null && end !== null && end > start) {
+            await carveDay(api, { date: action.date, start, end, user, except: slot.slotId });
+            window.dispatchEvent(new CustomEvent(HOURS_CLOCK_EVENT, { detail: { source: this } }));
+          }
         } else {
           for (const date of action.dates) {
             await api.post("activities", copyActivityPayload(a, date));

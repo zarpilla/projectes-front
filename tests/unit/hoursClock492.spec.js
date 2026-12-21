@@ -10,6 +10,7 @@ import { useMainStore } from '@/stores/main.js'
 import { HOURS_CLOCK_EVENT } from '@/domain/hoursCalendar.js'
 
 let logs = []
+let failLogs = 0
 const PROJECTS = [
   { id: 3, name: 'Web', project_state: { can_assign_activities: true }, default_dedication_type: { id: 2 } },
   { id: 4, name: 'Tancat', project_state: { can_assign_activities: false } },
@@ -17,7 +18,10 @@ const PROJECTS = [
 ]
 const get = vi.fn(async url => {
   if (url.startsWith('projects/basic')) return { data: PROJECTS }
-  if (url.startsWith('workday-logs')) return { data: logs }
+  if (url.startsWith('workday-logs')) {
+    if (failLogs > 0) { failLogs--; throw new Error('down') }
+    return { data: logs }
+  }
   return { data: [] }
 })
 const put = vi.fn(async (url, data) => ({ data }))
@@ -40,6 +44,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(2026, 11, 15, 10, 30))
   logs = []
+  failLogs = 0
   get.mockClear(); put.mockClear(); post.mockClear()
 })
 afterEach(() => vi.useRealTimers())
@@ -126,5 +131,22 @@ describe('HoursClock (issues/492)', () => {
     expect(w.vm.$buefy.toast.open).toHaveBeenCalledWith(expect.objectContaining({ message: "No s'ha pogut fitxar: Hora invàlida", type: 'is-danger' }))
     expect(w.vm.$buefy.snackbar.open).not.toHaveBeenCalled()
     expect(w.vm.busy).toBe(false)
+  })
+})
+
+describe('the clock when the register can\'t be read (issues/492)', () => {
+  it('no button while it is unknown, and it shows once a later read works', async () => {
+    failLogs = 1
+    logs = [{ id: 9, date: '2026-12-15', hour_in: '08:00:00.000', hour_out: null, activity: null }]
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const w = await mountClock()
+    expect(w.find('.hours-clock').exists()).toBe(false)
+    expect(warn).toHaveBeenCalled()
+    w.vm.onTick()
+    await flushPromises()
+    expect(w.find('.hours-clock').exists()).toBe(true)
+    expect(w.find('.hours-clock').classes()).toContain('is-running')
+    warn.mockRestore()
+    w.unmount()
   })
 })

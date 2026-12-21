@@ -54,8 +54,13 @@ const errors = []
 // what a spec's tests share: the logged-in user (`me`) and whatever they create
 export const state = {}
 
+// The guided tours seen by every e2e user, so their overlay never covers the
+// screen a spec works on (issues/508); hours-tour.spec.mjs opts out to test it.
+export const SEEN_TOURS = { 'hores-2026': '2026-01-01T00:00:00.000Z' }
+
 // A page pointed at the e2e backend, with every other backend blocked, not logged in.
-export async function openAnonymous (browser) {
+// `tours`: true to show the guided tours as to a new user.
+export async function openAnonymous (browser, { tours = false } = {}) {
   const host = new URL(API_URL).hostname
   if (!['127.0.0.1', 'localhost', '::1'].includes(host)) throw new Error(`E2E_API_URL must be local, got ${API_URL}`)
   const context = await browser.newContext({ baseURL: BASE_URL, viewport: { width: 1440, height: 900 }, locale: 'ca-ES', timezoneId: 'Europe/Madrid' })
@@ -69,12 +74,17 @@ export async function openAnonymous (browser) {
   const allowed = new URL(API_URL).origin
   await context.route(/\/(api|uploads)\//, route =>
     new URL(route.request().url()).origin === allowed ? route.continue() : route.abort())
+  if (!tours) {
+    await context.route(/\/api\/users\/me\/tours(\?|$)/, route => route.request().method() === 'GET'
+      ? route.fulfill({ contentType: 'application/json', body: JSON.stringify({ tours: SEEN_TOURS }) })
+      : route.continue())
+  }
   return context.newPage()
 }
 
 // Same, logged in as `user`
-export async function openSession (browser, user = env.E2E_USER, password = env.E2E_PASSWORD) {
-  const p = await openAnonymous(browser)
+export async function openSession (browser, user = env.E2E_USER, password = env.E2E_PASSWORD, options = {}) {
+  const p = await openAnonymous(browser, options)
   await login(p, user, password)
   return p
 }

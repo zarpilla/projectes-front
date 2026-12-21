@@ -244,6 +244,10 @@ import { timeToMinutes, minutesToTime } from "@/domain/hoursCalendar.js";
 const timeMinutes = value => (value ? timeToMinutes(value) : null);
 const clockLabel = minutes => minutesToTime(minutes).slice(0, 5);
 
+// the same hours, a slot of them or a new one at the same place and time
+const entryKey = o => o && [o.id || 0, o.slotId || null, o.date || null, o.hour_in || "", o.hour_out || ""].join("|");
+const sameEntry = (a, b) => !!(a && b) && entryKey(a) === entryKey(b);
+
 export default {
   name: "ModalBoxDedication",
   emits: ["cancel", "counter-continue", "delete", "submit"],
@@ -449,9 +453,13 @@ export default {
         this.cancel();
       }
     },
-    // the panel stays open while another entry is clicked
-    dedicationObject() {
-      if (this.panel && this.isActive) this.show();
+    // the panel stays open while another entry is clicked; the same hours
+    // drawn again (the clock or a save elsewhere reloads them) keep what is
+    // being typed (issues/492)
+    dedicationObject(now, before) {
+      if (!(this.panel && this.isActive)) return;
+      if (this.isDirty() && sameEntry(now, before)) return;
+      this.show();
     }
   },
   methods: {

@@ -19,7 +19,7 @@
 </template>
 
 <script>
-import { HOURS_VIEWS, hoursViewOfPath, rememberHoursView } from '@/domain/hoursCalendar'
+import { HOURS_VIEWS, hoursViewOfPath, rememberHoursView, isHoursScreenPath } from '@/domain/hoursCalendar'
 import HoursClock from '@/components/HoursClock.vue'
 import { useTours } from '@/stores/tours'
 import { HOURS_TOUR, hoursTourSteps } from '@/domain/tours'
@@ -46,7 +46,12 @@ export default {
     if (this.current) rememberHoursView(this.current)
     // the first time in Hores: the tour of its views (issues/508)
     const home = this.$route && this.$route.path
-    if (home) useTours().maybeStart(HOURS_TOUR, hoursTourSteps(home), home)
+    // (not if the person left Hores while the API was asked)
+    const stillThere = () => {
+      const now = this.$router && this.$router.currentRoute ? this.$router.currentRoute.value : this.$route
+      return isHoursScreenPath(now && now.path)
+    }
+    if (home) useTours().maybeStart(HOURS_TOUR, hoursTourSteps(home), home, stillThere)
   },
   methods: {
     openTour () {

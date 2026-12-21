@@ -46,3 +46,14 @@ describe('«Afegeix hores» on Mes (issues/492)', () => {
     expect(showModal).toHaveBeenCalledWith(null)
   })
 })
+
+describe('leaving Mes with changes not saved in the panel (issues/492)', () => {
+  it('asks the calendar, which asks the person; nothing open, it just leaves', async () => {
+    const leavePanel = vi.fn(async () => false)
+    expect(await Dedicacio.beforeRouteLeave.call({ $refs: { input: { leavePanel } } })).toBe(false)
+    expect(leavePanel).toHaveBeenCalled()
+    leavePanel.mockResolvedValueOnce(true)
+    expect(await Dedicacio.beforeRouteLeave.call({ $refs: { input: { leavePanel } } })).toBe(true)
+    expect(await Dedicacio.beforeRouteLeave.call({ $refs: {} })).toBe(true)
+  })
+})

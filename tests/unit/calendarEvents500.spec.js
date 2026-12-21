@@ -280,6 +280,18 @@ describe('Hores, week view, with «Calendari» on (issues/500)', () => {
     expect(w.vm.selectedEvent).toBeNull()
   })
 
+  it('two clicks on «Afegeix registre» make the hours once', async () => {
+    const w = await open()
+    await w.findAll('.hc-event')[0].trigger('click')
+    await flushPromises()
+    const project = panel(w).vm.project
+    const first = w.vm.addEvent(project)
+    const second = w.vm.addEvent(project)
+    await Promise.all([first, second])
+    await flushPromises()
+    expect(activities.filter(a => a.uid_ical === 'web')).toHaveLength(1)
+  })
+
   it('without a project «Afegeix registre» is off until one is chosen; then the hours go to it, linked to the event', async () => {
     const w = await open()
     await w.findAll('.hc-event')[1].trigger('click')

@@ -155,6 +155,67 @@ describe('Hores, a click on an empty spot (issues/492)', () => {
   })
 })
 
+describe('Hores, changes not saved in the panel (issues/492)', () => {
+  const typeInPanel = async w => {
+    w.vm.select(w.vm.allBlocks.find(b => b.id === 2))
+    await flushPromises()
+    await flushPromises()
+    const panel = w.vm.$refs.panel
+    expect(panel.isDirty()).toBe(false)
+    panel.form.description = 'a mig escriure'
+    expect(panel.isDirty()).toBe(true)
+    return panel
+  }
+
+  it('a reload (the clock, a save elsewhere) keeps what is being typed', async () => {
+    const w = await open()
+    const panel = await typeInPanel(w)
+    const shown = w.vm.selected
+    // the API answers with new objects, as it does
+    const same = get.getMockImplementation()
+    get.mockImplementation(async url => ({ data: JSON.parse(JSON.stringify((await same(url)).data)) }))
+    try {
+      w.vm.clockChanged({ detail: {} })
+      await flushPromises()
+      await flushPromises()
+    } finally {
+      get.mockImplementation(same)
+    }
+    // the same entry, not a new copy of it (a new one fills the form again)
+    expect(w.vm.selected).toBe(shown)
+    expect(panel.form.description).toBe('a mig escriure')
+  })
+
+  it('a reload keeps new hours not saved yet open', async () => {
+    const w = await open()
+    w.vm.select({ id: null, draft: true, date: '2026-07-20', start: 600, end: 660, open: false, project: null, activity: null })
+    w.vm.clockChanged({ detail: {} })
+    await flushPromises()
+    expect(w.vm.selected && w.vm.selected.draft).toBe(true)
+  })
+
+  it('leaving the view, or Setmana ↔ Dia, asks first; a new day does not', async () => {
+    const w = await open()
+    await typeInPanel(w)
+    let answer = false
+    const confirm = vi.spyOn(w.vm.$buefy.dialog, 'confirm').mockImplementation(o => (answer ? o.onConfirm() : o.onCancel()))
+    expect(await HoresCalendari.beforeRouteLeave.call(w.vm)).toBe(false)
+    expect(await HoresCalendari.beforeRouteUpdate.call(w.vm, { path: '/hores/dia' }, { path: '/hores/setmana' })).toBe(false)
+    expect(confirm).toHaveBeenCalledTimes(2)
+    expect(await HoresCalendari.beforeRouteUpdate.call(w.vm, { path: '/hores/setmana' }, { path: '/hores/setmana' })).toBe(true)
+    expect(confirm).toHaveBeenCalledTimes(2)
+    answer = true
+    expect(await HoresCalendari.beforeRouteLeave.call(w.vm)).toBe(true)
+  })
+
+  it('nothing typed: it leaves without asking', async () => {
+    const w = await open()
+    const confirm = vi.spyOn(w.vm.$buefy.dialog, 'confirm')
+    expect(await HoresCalendari.beforeRouteLeave.call(w.vm)).toBe(true)
+    expect(confirm).not.toHaveBeenCalled()
+  })
+})
+
 describe('Hores, the whole day (issues/492)', () => {
   const scroller = w => w.find('.hc-scroll').element
 

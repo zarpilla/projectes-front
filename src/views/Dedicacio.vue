@@ -174,6 +174,12 @@ export default {
       });
     },
   },
+  // leaving Mes (another view, the menu, the tour) with changes not saved in
+  // the side panel: asked first, as a click on the calendar does (issues/492)
+  beforeRouteLeave() {
+    const input = this.$refs.input;
+    return input && input.leavePanel ? input.leavePanel() : true;
+  },
   mounted() {
     this.isLoading = true;
     this.filters.date1 = moment().clone().startOf("month").toDate();
