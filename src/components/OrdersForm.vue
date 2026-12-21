@@ -206,10 +206,11 @@
                 </b-field>
                 <b-button v-if="canEdit" size="is-small" icon-left="plus" @click="addLine">Afegeix una línia</b-button>
                 <p class="field-note">Total {{ form.units || 0 }} caixes · {{ formatNumber(form.kilograms || 0, 2) }} kg, calculat des de les línies.</p>
+                <p class="field-note" data-test="box-weight-note">{{ MAX_BOX_WEIGHT_NOTE }}</p>
               </div>
 
               <template v-else>
-                <b-field label="Número de caixes *" data-field="units" :type="{ 'is-danger': errors['units'] && submitted }" :message="form.is_collection_order ? 'Calculat des de les comandes associades' : ''">
+                <b-field label="Número de caixes *" data-field="units" :type="{ 'is-danger': errors['units'] && submitted }" :message="unitsMessage">
                   <b-input v-model="form.units" type="number" :disabled="!canEdit || form.is_collection_order" />
                 </b-field>
                 <b-field label="Kilograms *" data-field="kilograms" :type="{ 'is-danger': errors['kilograms'] && submitted }" :message="form.is_collection_order ? 'Calculat des de les comandes associades' : ''">
@@ -606,6 +607,9 @@ import {
 import { townSubstitutes, isSubstituteDay, closureNotice, closureText } from "@/domain/routeClosures.js";
 import { orderStatusLabel, orderStatusTag, formStatuses, canSetStatus, statusChange, canDeposit as canDepositOrder, canTransfer as canTransferOrder } from "@/domain/orderStatus";
 
+// shown under «Número de caixes» (issues/501)
+const MAX_BOX_WEIGHT_NOTE = "El pes màxim per caixa és de 20kg!";
+
 export default {
   name: "OrdersForm",
   components: {
@@ -677,6 +681,11 @@ export default {
     };
   },
   computed: {
+    MAX_BOX_WEIGHT_NOTE: () => MAX_BOX_WEIGHT_NOTE,
+    // the note under «Número de caixes» (issues/501); a collection order's boxes come from the orders it collects
+    unitsMessage () {
+      return this.form.is_collection_order ? "Calculat des de les comandes associades" : MAX_BOX_WEIGHT_NOTE
+    },
     // the town-route link of the delivery point's town and the chosen route:
     // its time slot, or the route's (issues/314)
     routeSlotLink() {
