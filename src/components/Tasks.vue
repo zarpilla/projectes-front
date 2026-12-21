@@ -107,6 +107,8 @@
                   alt=""
                 />
                 <p class="task-title">
+                  <!-- given to her, or commented, since she last opened it (issues/462) -->
+                  <span v-if="notes.isNew('task', task.id)" class="new-dot" :title="newTitle(task)"><span class="is-sr-only">Novetat: </span></span>
                   <span v-if="task.priority === 'high'" class="task-prio" title="Prioritat alta">Alta</span>
                   {{ task.name }}
                 </p>
@@ -190,6 +192,7 @@ import { currentUserId } from "@/domain/currentUser";
 import { isOverdue, isDone, filterTasks, tasksQuery, kanbanViewQuery, taskHours, formatHours, recurrenceLabel, topicColumns, topicId } from "@/domain/tasks";
 import { markdownToText } from "@/domain/markdown";
 import { useTaskAlerts } from "@/stores/taskAlerts";
+import { useNotifications } from "@/stores/notifications";
 
 moment.locale("ca");
 
@@ -320,6 +323,9 @@ export default {
     },
   },
   computed: {
+    notes() {
+      return useNotifications();
+    },
     summary() {
       const tasks = this.activeTasks;
       const done = tasks.filter(t => isDone(t, this.states)).length;
@@ -433,6 +439,8 @@ export default {
   async mounted() {
     const config = getConfig();
     this.apiUrl = config.VUE_APP_API_URL;
+    // the cards with news for her (issues/462)
+    this.notes.load('task');
     await this.getData();
   },
   methods: {
@@ -483,7 +491,7 @@ export default {
       this.tasks = tasks
       this.loadLoggedHours()
       // the menu dot follows what is shown here (a task done, a date moved…)
-      useTaskAlerts().refresh()
+      this.recount()
 
       this.cardOrderViewSorted = this.cardOrderView.map(c => [])
       this.reOrderCards()
@@ -649,7 +657,7 @@ export default {
         await service({ requiresAuth: true }).put(`tasks/${item.id}`, item);
         await this.saveKanbanView()
         if (item.recurrence && this.listKey === 'task_state') await this.getData()
-        else useTaskAlerts().refresh()
+        else this.recount()
 
         this.$buefy.snackbar.open({
           message: "Tasca guardada",
@@ -727,7 +735,7 @@ export default {
       // the board's columns are built from the tasks, not read from them: a
       // state changed here left the card in its old column (issues/253)
       this.reOrderCards();
-      useTaskAlerts().refresh();
+      this.recount();
       // a recurring task finished here has its next occurrence on the server
       const p = typeof patch === 'function' ? null : patch
       if (p && p.task_state && tasks.some(t => t.recurrence)) await this.getData();
@@ -765,6 +773,18 @@ export default {
     showTask(task) {
       this.taskObject = task;
       this.isModalActive = true;
+      // opening the card is seeing what was new on it (issues/462)
+      if (task && task.id) this.notes.markRead('task', task.id);
+    },
+    // after a change of hers: the menu's count, and the dots her change took away (issues/462)
+    recount() {
+      useTaskAlerts().refresh();
+      this.notes.load('task');
+    },
+    newTitle(task) {
+      const note = this.notes.noteOf('task', task.id);
+      const what = { assigned: "T'han assignat la tasca", comment: 'Comentari nou', mention: "T'han mencionat" }[note && note.event];
+      return what ? `${what}${note.text ? `: ${note.text}` : ''}` : 'Novetat';
     },
     async modalSubmit (task) {
       const files = task._files || []
@@ -795,7 +815,7 @@ export default {
       }
       // a recurring task finished on this save has a new occurrence on the server
       if (task.recurrence) await this.getData()
-      else useTaskAlerts().refresh()
+      else this.recount()
 
       this.$buefy.snackbar.open({
         message: "Tasca guardada",
@@ -817,7 +837,7 @@ export default {
 
       this.reOrderCards()
       await this.saveKanbanView()
-      useTaskAlerts().refresh()
+      this.recount()
 
       // const task = this.tasks.data.find(t => t._dedication && t._dedication.id && t._dedication.id.toString() === activity.id.toString())
       // this.tasks.data = this.tasks.data.filter(t => t.id.toString() !== task.id.toString())

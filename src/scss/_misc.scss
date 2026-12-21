@@ -29,3 +29,22 @@
     border-radius: $radius-rounded;
   }
 }
+
+/* issues/462: an element with news she hasn't opened (notifications) — a red
+   dot next to its title, and its table row tinted */
+.new-dot {
+  display: inline-block;
+  width: .5rem;
+  height: .5rem;
+  margin-right: .375rem;
+  border-radius: 50%;
+  background: var(--a-neg);
+  vertical-align: middle;
+  flex: none;
+}
+tr.is-new-row > td {
+  background: color-mix(in srgb, var(--a-neg) 7%, transparent);
+}
+tr.is-new-row > td:first-child {
+  box-shadow: inset 3px 0 0 var(--a-neg);
+}

@@ -76,8 +76,8 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="r in requests" :key="r.id">
-                <td class="nowrap">{{ formatDateTime(r.createdAt || r.created_at) }}</td>
+              <tr v-for="r in requests" :key="r.id" :class="{ 'is-new-row': freshIds.includes(r.id) }">
+                <td class="nowrap"><span v-if="freshIds.includes(r.id)" class="new-dot" title="Resposta nova"><span class="is-sr-only">Resposta nova: </span></span>{{ formatDateTime(r.createdAt || r.created_at) }}</td>
                 <td v-if="isOffice">{{ userName(r.user) }}</td>
                 <td>
                   <b>{{ r.trade_name || "—" }}</b>
@@ -141,6 +141,7 @@
 
 <script>
 import { usePointRequestAlerts } from "@/stores/pointRequestAlerts";
+import { useNotifications } from "@/stores/notifications";
 import moment from "moment";
 import service from "@/service/index";
 import TitleBar from "@/components/TitleBar.vue";
@@ -158,7 +159,10 @@ export default {
       showArchived: false,
       permissions: [],
       form: emptyPointRequest(),
-      requests: []
+      requests: [],
+      // the requests the office answered since she last came (issues/462):
+      // marked for this visit, seen from now on
+      freshIds: []
     };
   },
   computed: {
@@ -174,11 +178,19 @@ export default {
       const me = (await service({ requiresAuth: true, cached: true }).get("users/me")).data;
       this.permissions = (me.permissions || []).map(p => p.permission);
       await this.load();
+      await this.showAnswers();
     } finally {
       this.isLoading = false;
     }
   },
   methods: {
+    // the whole answer is on the row: seeing the list is seeing it (issues/462)
+    async showAnswers() {
+      const notes = useNotifications();
+      const fresh = Object.keys(await notes.load("point_request")).map(Number);
+      this.freshIds = fresh.filter(id => this.requests.some(r => r.id === id));
+      if (fresh.length) await notes.markRead("point_request", fresh);
+    },
     filled(value) {
       return !!(value && String(value).trim());
     },

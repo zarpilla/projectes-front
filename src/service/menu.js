@@ -52,7 +52,9 @@ const menu = [
       to: "/factures-rebudes",
       icon: "upload-outline",
       label: "Despeses",
-      permission: ["projects", "hours"]
+      permission: ["projects", "hours"],
+      // the inbox invoices assigned to her (issues/462)
+      badge: "inbox"
     },
     {
       to: "/bestretes",
@@ -93,17 +95,18 @@ const menu = [
     { to: "/avisos", icon: "bullhorn-outline", label: "Avisos", permission: ["orders", "orders_admin", "orders_delivery"] },
     { to: "/comandes", icon: "truck-outline", label: "Comandes", permission: ["orders", "orders_admin", "orders_delivery"] },
     { to: "/diposits", icon: "package-down", label: "Dipòsits", permission: ["orders", "orders_admin", "orders_delivery"] },
-    { to: "/incidencies", icon: "alert-outline", label: "Incidències", permission: ["orders", "orders_admin", "orders_delivery"] },
+    { to: "/incidencies", icon: "alert-outline", label: "Incidències", permission: ["orders", "orders_admin", "orders_delivery"], badge: "incidences" },
     { to: "/transferencies", icon: "swap-horizontal", label: "Transferències", permission: ["orders_admin", "orders_delivery"] },
     { to: "/operacions", icon: "format-list-checks", label: "Operacions", permission: ["orders_admin", "orders_delivery"] },
     { to: "/comandes-per-facturar", icon: "cash-register", label: "Facturar", permission: "orders_admin" },
-    { to: "/factures-proveidor", icon: "receipt", label: "Factures", permission: "orders" },
+    { to: "/factures-proveidor", icon: "receipt", label: "Factures", permission: "orders", badge: "invoices" },
     { to: "/contacta", icon: "message-text-outline", label: "Contacta", permission: "orders", itemClassName: "mb-6" }
   ],
   "Rutes i punts",
   [
     // one entry for the routes screens, the others are its tabs (RoutesTabs, issues/353)
-    // the red counter: requests for a new delivery point to decide (issues/490, the office only)
+    // the red counter: requests for a new delivery point to decide (issues/490, the office)
+    // and the answers to her own requests (issues/462, members)
     { to: "/poblacions-rutes", icon: "city-variant-outline", label: "Poblacions i rutes", permission: ["orders", "orders_admin"], activeWhen: "routes-screens", badge: "pointRequests" },
     { to: "/clientes", icon: "store-outline", label: "Punts d'entrega", permission: ["orders", "orders_admin", "orders_delivery"] },
     { to: "/punts-recollida", icon: "basket-outline", label: "Punts de consum", permission: ["orders", "orders_admin"] },

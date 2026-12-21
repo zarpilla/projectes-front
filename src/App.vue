@@ -20,6 +20,7 @@ import { mapState } from "pinia"
 import { useMainStore } from "@/stores/main.js";
 import { useTaskAlerts } from "@/stores/taskAlerts";
 import { usePointRequestAlerts } from "@/stores/pointRequestAlerts";
+import { useNotifications } from "@/stores/notifications";
 
 const TASK_ALERTS_EVERY_MS = 5 * 60 * 1000;
 import service from "@/service/index";
@@ -71,6 +72,8 @@ export default {
     },
     // the Tasques menu dot: opening Tasques sees what was new; leaving it recounts
     "$route.path"(path, from) {
+      // her notifications (issues/462): a screen may have just cleared some
+      if (this.hasNotifications && from) useNotifications().refreshSoon();
       // the requests to decide: leaving their screen recounts (issues/490)
       if (this.hasPointRequestAlerts && from === "/consulta-punt-entrega") usePointRequestAlerts().refresh();
       if (!this.hasTaskAlerts) return;
@@ -84,6 +87,7 @@ export default {
     this.taskAlertsTimer = setInterval(() => {
       if (this.hasTaskAlerts && !document.hidden) useTaskAlerts().refresh();
       if (this.hasPointRequestAlerts && !document.hidden) usePointRequestAlerts().refresh();
+      if (this.hasNotifications && !document.hidden) useNotifications().refresh();
     }, TASK_ALERTS_EVERY_MS);
   },
   beforeUnmount() {
@@ -106,7 +110,8 @@ export default {
       // people with the projects permission see the Tasques entry and its dot
       hasTaskAlerts: false,
       // the office decides the requests for a new delivery point (issues/490)
-      hasPointRequestAlerts: false
+      hasPointRequestAlerts: false,
+      hasNotifications: false
     };
   },
   async created() {
@@ -221,6 +226,10 @@ export default {
 
             // the stars of the menu: this person's pins (another one may have logged in)
             useHomePins().load();
+
+            // the red counters of every person (issues/462), after the page's own data
+            this.hasNotifications = true;
+            useNotifications().refreshSoon();
 
             this.hasPointRequestAlerts = userPermissions.includes("orders_admin");
             if (this.hasPointRequestAlerts) usePointRequestAlerts().refresh();

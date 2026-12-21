@@ -9,6 +9,7 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import moment from 'moment'
 import { useTaskAlerts, TASK_ALERTS_DELAY_MS } from '@/stores/taskAlerts'
+import { useNotifications } from '@/stores/notifications'
 import AsideMenuItem from '@/components/AsideMenuItem.vue'
 
 const get = vi.fn()
@@ -81,7 +82,8 @@ describe('Tasques menu entry', () => {
     const alerts = useTaskAlerts()
     let w = mountItem()
     expect(w.find('.menu-badge').exists()).toBe(false)
-    alerts.fresh = 2
+    // what is new: her task notifications, a red dot per card (issues/462)
+    useNotifications().counts.task = 2
     await w.vm.$nextTick()
     expect(w.find('.menu-badge').text()).toContain('2')
     expect(w.find('.menu-badge').classes()).not.toContain('is-late')

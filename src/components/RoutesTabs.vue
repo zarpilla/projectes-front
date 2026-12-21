@@ -5,8 +5,9 @@
       <li v-for="tab in visibleTabs" :key="tab.to" :class="{ 'is-active': $route.path === tab.to }">
         <router-link :to="tab.to">
           {{ tab.label }}
-          <!-- the requests to decide, for the office (issues/490) -->
-          <span v-if="tab.requests && isOffice && pendingRequests" class="tab-badge" :title="pendingTitle" data-test="tab-requests-badge">{{ pendingRequests }}</span>
+          <!-- the requests to decide, for the office (issues/490); the answers
+               to hers she hasn't seen, for a member (issues/462) -->
+          <span v-if="tab.requests && pendingRequests" class="tab-badge" :title="pendingTitle" data-test="tab-requests-badge">{{ pendingRequests }}</span>
         </router-link>
       </li>
     </ul>
@@ -16,6 +17,7 @@
 <script>
 import { getActivePinia } from "pinia";
 import { usePointRequestAlerts } from "@/stores/pointRequestAlerts";
+import { useNotifications } from "@/stores/notifications";
 
 // the side menu has one entry, «Poblacions i rutes», for all of them (issues/353)
 export const TABS = [
@@ -52,11 +54,16 @@ export default {
     requestAlerts() {
       return this.isOffice && getActivePinia() ? usePointRequestAlerts() : null;
     },
+    answers() {
+      return getActivePinia() ? useNotifications().countOf("point_request") : 0;
+    },
     pendingRequests() {
-      return this.requestAlerts ? this.requestAlerts.count : 0;
+      return (this.requestAlerts ? this.requestAlerts.count : 0) + this.answers;
     },
     pendingTitle() {
-      return this.requestAlerts ? this.requestAlerts.title : "";
+      const parts = [this.requestAlerts ? this.requestAlerts.title : ""];
+      if (this.answers) parts.push(`${this.answers} ${this.answers === 1 ? "resposta nova" : "respostes noves"}`);
+      return parts.filter(Boolean).join(" · ");
     },
     visibleTabs() {
       return TABS.filter(tab => (!tab.staff || this.isStaff) && (!tab.office || this.isOffice));

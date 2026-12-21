@@ -124,6 +124,7 @@
       :data="emitted"
       :row-class="
         (row, index) =>
+          (isFresh(row) && 'is-new-row') ||
           (row.subtotal < 0 && 'has-text-danger has-text-bold') ||
           (row.type == 'Avui' && 'has-text-info')
       "
@@ -138,7 +139,7 @@
         <a :href="apiUrl + props.row.pdf" target="_blank"
           v-else-if="props.row.id && provider && props.row.pdf"          
         >
-          {{ props.row.code }}
+          <span v-if="isFresh(props.row)" class="new-dot" title="Factura nova"><span class="is-sr-only">Factura nova: </span></span>{{ props.row.code }}
       </a>
         <b v-else>{{ props.row.code }}</b>
         <span class="doc-subline">
@@ -266,6 +267,11 @@ export default {
       type: Boolean,
       default: false,
     },
+    // the member's invoices issued since she last came (issues/462)
+    freshIds: {
+      type: Array,
+      default: () => [],
+    },
     serial: {
       type: Number,
       default: null,
@@ -348,6 +354,9 @@ export default {
     this.getData();
   },
   methods: {
+    isFresh(row) {
+      return !!row && row.type === "emitted-invoices" && this.freshIds.includes(row.id);
+    },
     // collected or paid in several goes (issues/412)
     isPartiallyPaid,
     pendingAmount,
