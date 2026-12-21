@@ -207,6 +207,15 @@
           class="is-danger is-outlined"
           @click="deleteInvoice()"
         >Eliminar esborrany</b-button>
+        <!-- expenses (issues/511): until paid, settled or locked -->
+        <span v-if="canOfferDelete" :title="expenseDeleteBlocker || 'Esborra aquest document'">
+          <b-button
+            class="is-danger is-outlined"
+            icon-left="delete-outline"
+            :disabled="!!expenseDeleteBlocker"
+            @click="deleteExpense()"
+          >Esborra</b-button>
+        </span>
         <b-button
           v-if="entity === 'emitted-invoice' && form.state === 'draft'"
           type="is-primary"
@@ -1224,6 +1233,7 @@ import getConfig from "@/config";
 import { netDateFollowsPayment, payrollCode, payrollLabel, payrollTotal } from "@/domain/payrollForm";
 import { flexibleBase, isFlexible, payrollIrpf } from "@/domain/flexiblePay";
 import { upperCase } from "lodash";
+import { DELETABLE_TYPES, deleteBlocker } from "@/domain/expenseDelete";
 
 export default {
   name: "DocumentForm",
@@ -1332,6 +1342,13 @@ export default {
     // her diet, paid (even in part) or locked by the office: only to read (issues/476)
     dietClosed() {
       return this.dietWorker && Boolean(this.form.id) && isDietClosed(this.form);
+    },
+    // «Esborra» on received invoices and other expenses (issues/511); her closed diet only reads
+    canOfferDelete() {
+      return Boolean(this.form.id) && DELETABLE_TYPES.includes(this.type) && !this.dietClosed;
+    },
+    expenseDeleteBlocker() {
+      return deleteBlocker(this.form);
     },
     invoiceWarnings() {
       return parsedInvoiceWarnings(this.parsedInvoice);
@@ -3394,6 +3411,31 @@ export default {
         },
         onCancel: () => {
           return false;
+        }
+      });
+    },
+    // issues/511: the API checks again (Tresoreria validations, filed VAT returns) and says why
+    deleteExpense() {
+      const what = this.type === "received-invoices" ? "aquesta factura rebuda" : this.dietWorker ? "aquesta dieta" : "aquesta despesa";
+      this.$buefy.dialog.confirm({
+        title: "Esborra el document",
+        message: `Vols esborrar ${what}${this.form.code ? ` (${this.form.code})` : ""}? Les línies del projecte on estava assignada tornaran a quedar com a previsió. No es pot desfer.`,
+        confirmText: "Esborra",
+        cancelText: "Cancel·la",
+        type: "is-danger",
+        onConfirm: async () => {
+          try {
+            await service({ requiresAuth: true }).delete(`${this.type}/${this.form.id}`);
+            this.$buefy.snackbar.open({ message: "Document esborrat", queue: false });
+            this.$router.push({ name: "received.invoices.view" });
+          } catch (err) {
+            const apiError = err && err.response && err.response.data && err.response.data.error;
+            this.$buefy.snackbar.open({
+              message: (apiError && apiError.message) || "No s'ha pogut esborrar el document",
+              type: "is-danger",
+              queue: false
+            });
+          }
         }
       });
     },
