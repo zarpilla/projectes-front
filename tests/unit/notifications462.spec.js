@@ -37,24 +37,25 @@ describe('the notifications store', () => {
     expect(n.counts).toEqual({ incidence: 2, point_request: 0, invoice: 1, inbox: 0, task: 3 })
   })
 
+  // (the incidences' counter is the server's, issues/496: notificationsOpen496.spec.js)
   it('loads the elements of a kind and marks one as read', async () => {
     get.mockResolvedValue({ data: [{ item: 5, event: 'reply', text: 'Comanda #3: ok' }, { item: 6, event: 'created' }] })
     const n = useNotifications()
-    await n.load('incidence')
-    expect(n.isNew('incidence', 5)).toBe(true)
-    expect(n.countOf('incidence')).toBe(2)
-    expect(n.noteOf('incidence', 5).text).toBe('Comanda #3: ok')
-    await n.markRead('incidence', 5)
-    expect(post).toHaveBeenCalledWith('notifications/read', { kind: 'incidence', ids: [5] })
-    expect(n.isNew('incidence', 5)).toBe(false)
-    expect(n.countOf('incidence')).toBe(1)
+    await n.load('invoice')
+    expect(n.isNew('invoice', 5)).toBe(true)
+    expect(n.countOf('invoice')).toBe(2)
+    expect(n.noteOf('invoice', 5).text).toBe('Comanda #3: ok')
+    await n.markRead('invoice', 5)
+    expect(post).toHaveBeenCalledWith('notifications/read', { kind: 'invoice', ids: [5] })
+    expect(n.isNew('invoice', 5)).toBe(false)
+    expect(n.countOf('invoice')).toBe(1)
     // one that came after the list was loaded: the server is told all the
     // same, and the counter is read again when it cleared it (review)
     post.mockClear()
     post.mockResolvedValueOnce({ data: { cleared: 1 } })
-    get.mockResolvedValue({ data: { incidence: 0 } })
-    await n.markRead('incidence', 99)
-    expect(post).toHaveBeenCalledWith('notifications/read', { kind: 'incidence', ids: [99] })
+    get.mockResolvedValue({ data: { invoice: 0 } })
+    await n.markRead('invoice', 99)
+    expect(post).toHaveBeenCalledWith('notifications/read', { kind: 'invoice', ids: [99] })
     expect(get).toHaveBeenCalledWith('notifications/counts')
   })
 
@@ -89,7 +90,7 @@ describe('the side menu', () => {
     n.counts.incidence = 2
     n.counts.invoice = 1
     n.counts.inbox = 1
-    expect(menuItemMark({ badge: 'incidences' })).toEqual({ count: 2, late: true, title: '2 incidències amb novetats' })
+    expect(menuItemMark({ badge: 'incidences' })).toEqual({ count: 2, late: true, title: '2 incidències obertes o amb novetats' })
     expect(menuItemMark({ badge: 'invoices' }).title).toBe('1 factura nova')
     expect(menuItemMark({ badge: 'inbox' }).title).toBe('1 factura de la safata assignada a tu')
   })

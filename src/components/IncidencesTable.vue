@@ -750,6 +750,8 @@ export default {
               type: "is-success"
             });
 
+            // the menu's number counts the open ones (issues/496)
+            this.notes.refreshSoon(300);
             // Reload data
             await this.loadData();
             await this.refreshSelected();
@@ -805,6 +807,7 @@ export default {
               type: "is-success"
             });
             if (this.selected && this.selected.id === incidence.id) this.selected = null;
+            this.notes.refreshSoon(300);
             this.loadData();
           } catch (error) {
             console.error("Error deleting incidence:", error);
