@@ -45,6 +45,7 @@
         :project="filters.project"
         :paid="filters.paid"
         :provider="true"
+        :fresh-ids="freshIds"
       />
     </section>
   </div>
@@ -55,6 +56,7 @@ import TitleBar from "@/components/TitleBar.vue";
 import EmittedInvoicesTable from "@/components/EmittedInvoicesTable.vue";
 // import DedicationSaldo from '@/components/DedicationSaldo.vue'
 import service from "@/service/index";
+import { useNotifications } from "@/stores/notifications";
 import { mapState } from "pinia"
 import { useMainStore } from "@/stores/main.js";
 import moment from "moment";
@@ -71,6 +73,7 @@ export default {
     return {
       isLoading: false,
       noContact: false,
+      freshIds: [],
       filters: {
         year: null,
         month: 0,
@@ -173,6 +176,11 @@ export default {
         this.noContact = true;
       } else {
         this.filters.contact = contacts[0].id;
+        // the invoices issued since she last came: marked for this visit,
+        // seen from now on (issues/462)
+        const notes = useNotifications();
+        this.freshIds = Object.keys(await notes.load("invoice")).map(Number);
+        if (this.freshIds.length) notes.markRead("invoice", this.freshIds);
       }
       this.isLoading = false;
   },

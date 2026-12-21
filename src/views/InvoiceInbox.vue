@@ -32,6 +32,13 @@
         </div>
       </div>
 
+      <div class="inbox-filters">
+        <!-- issues/462: the ones assigned to her -->
+        <b-switch v-model="onlyMine" data-test="only-mine">
+          Només les assignades a mi<template v-if="mineCount"> ({{ mineCount }})</template>
+        </b-switch>
+      </div>
+
       <b-tabs v-model="tab" class="inbox-tabs">
         <b-tab-item :label="`Pendents${counts.pending ? ` (${counts.pending})` : ''}`" value="pending" />
         <b-tab-item label="Revisades" value="done" />
@@ -39,9 +46,10 @@
       </b-tabs>
 
       <div class="has-scroll">
-        <b-table :data="items" :loading="isLoading" :striped="false" hoverable default-sort="received_at" default-sort-direction="desc">
+        <b-table :data="shownItems" :loading="isLoading" :striped="false" hoverable default-sort="received_at" default-sort-direction="desc"
+          :row-class="row => (isNew(row) ? 'is-new-row' : '')">
           <b-table-column label="Rebuda" field="received_at" sortable v-slot="props">
-            {{ formatDateTime(props.row.received_at) }}
+            <span v-if="isNew(props.row)" class="new-dot" title="Assignada a tu"><span class="is-sr-only">Assignada a tu: </span></span>{{ formatDateTime(props.row.received_at) }}
           </b-table-column>
           <b-table-column label="Tipus" field="kind" sortable v-slot="props">
             <b-tag :type="kindOf(props.row) === 'expense' ? 'is-warning' : null">
@@ -53,7 +61,7 @@
             <small v-if="props.row.subject" class="has-text-muted">{{ props.row.subject }}</small>
           </b-table-column>
           <b-table-column label="Fitxer" field="file_name" v-slot="props">
-            <a v-if="props.row.file" :href="fileUrl(props.row.file)" target="_blank" rel="noopener">
+            <a v-if="props.row.file" :href="fileUrl(props.row.file)" target="_blank" rel="noopener" @click="seen(props.row)">
               <b-icon :icon="isPdf(props.row) ? 'file-pdf-box' : 'file-image-outline'" size="is-small" />
               {{ props.row.file_name }}
             </a>
@@ -81,6 +89,23 @@
               {{ props.row.project_code }}?
             </span>
           </b-table-column>
+          <!-- who has to review it: she gets it on her red counter (issues/462) -->
+          <b-table-column label="Assignada a" field="assigned_user_id" v-slot="props">
+            <b-select
+              v-if="props.row.state === 'pending'"
+              :key="`assign-${props.row.id}-${props.row.assigned_user_id || 0}-${assignTick}`"
+              size="is-small"
+              :model-value="props.row.assigned_user_id || null"
+              :loading="assigning === props.row.id"
+              aria-label="Assignada a"
+              data-test="assign-select"
+              @update:model-value="value => assign(props.row, value)"
+            >
+              <option :value="null">Ningú</option>
+              <option v-for="u in assignableFor(props.row)" :key="u.id" :value="u.id">{{ personName(u) }}</option>
+            </b-select>
+            <span v-else-if="props.row.assigned_user_id">{{ personName(userById(props.row.assigned_user_id)) }}</span>
+          </b-table-column>
           <b-table-column label="" custom-key="warn" v-slot="props">
             <b-tooltip v-if="props.row.parse_error" :label="props.row.parse_error" type="is-danger" multilined position="is-left">
               <b-icon icon="alert-circle-outline" type="is-danger" />
@@ -90,7 +115,7 @@
             <div class="buttons is-right is-flex-wrap-nowrap">
               <template v-if="props.row.state === 'pending'">
                 <b-button size="is-small" type="is-primary" icon-left="file-document-edit-outline" tag="router-link"
-                  :to="reviewPath(props.row, kindOf(props.row))">Revisa</b-button>
+                  :to="reviewPath(props.row, kindOf(props.row))" @click="seen(props.row)">Revisa</b-button>
                 <!-- on the body: the table scrolls sideways and would cut it -->
                 <b-dropdown position="is-bottom-left" aria-role="list" append-to-body>
                   <template #trigger>
@@ -134,6 +159,11 @@ import TitleBar from "@/components/TitleBar.vue";
 import service from "@/service/index";
 import getConfig from "@/config";
 import moment from "moment";
+import { useNotifications } from "@/stores/notifications";
+import { currentUserId } from "@/domain/currentUser";
+
+// who may review the inbox: the full-access users (issues/493, 462)
+const REVIEWERS = ["projects", "admin"];
 
 // issues/493: received invoices sent by e-mail to factures+<entitat>@esstrapis.org
 export default {
@@ -151,12 +181,37 @@ export default {
       savingSenders: false,
       reparsing: null,
       kinds: ["invoice", "expense"],
+      users: [],
+      assigning: null,
+      // re-renders the select of a failed assignment
+      assignTick: 0,
+      onlyMine: false,
       apiUrl: ""
     };
   },
   computed: {
     titleStack() {
       return ["Diners", "Safata de factures"];
+    },
+    notes() {
+      return useNotifications();
+    },
+    me() {
+      return currentUserId();
+    },
+    // active people who can review it
+    assignable() {
+      return this.users
+        .filter(u => !u.blocked && u.hidden !== true)
+        .filter(u => !Array.isArray(u.permissions) || u.permissions.some(p => REVIEWERS.includes(p && p.permission)))
+        .slice()
+        .sort((a, b) => this.personName(a).localeCompare(this.personName(b), "ca"));
+    },
+    shownItems() {
+      return this.onlyMine ? this.items.filter(i => i.assigned_user_id === this.me) : this.items;
+    },
+    mineCount() {
+      return this.items.filter(i => i.assigned_user_id === this.me).length;
     },
     emptyText() {
       return {
@@ -174,9 +229,58 @@ export default {
   },
   async mounted() {
     this.apiUrl = (await getConfig()).VUE_APP_API_URL;
-    await Promise.all([this.loadSettings(), this.load()]);
+    await Promise.all([this.loadSettings(), this.load(), this.loadUsers(), this.notes.load("inbox")]);
   },
   methods: {
+    async loadUsers() {
+      try {
+        this.users = (await service({ requiresAuth: true, cached: true }).get("users?_limit=-1")).data || [];
+      } catch (error) {
+        this.users = [];
+      }
+    },
+    personName(user) {
+      return user ? user.display_name || user.fullname || user.username || `#${user.id}` : "";
+    },
+    userById(id) {
+      return this.users.find(u => u.id === id) || { id };
+    },
+    // the list, plus whoever it is assigned to now (blocked since, …)
+    assignableFor(row) {
+      const list = this.assignable;
+      if (!row.assigned_user_id || list.some(u => u.id === row.assigned_user_id)) return list;
+      return [...list, this.userById(row.assigned_user_id)];
+    },
+    isNew(row) {
+      return this.notes.isNew("inbox", row.id);
+    },
+    // opening its file or reviewing it is seeing it (issues/462)
+    seen(row) {
+      if (this.isNew(row)) this.notes.markRead("inbox", row.id);
+    },
+    async assign(row, value) {
+      const id = value ? Number(value) : null;
+      if ((row.assigned_user_id || null) === id) return;
+      this.assigning = row.id;
+      try {
+        await service({ requiresAuth: true }).put(`invoice-inboxes/${row.id}`, { assigned_user_id: id });
+        this.items = this.items.map(i => (i.id === row.id ? { ...i, assigned_user_id: id } : i));
+        // saving it is seeing it: the server took hers away
+        this.notes.forget("inbox", row.id);
+        this.$buefy.snackbar.open({
+          message: id ? `Assignada a ${this.personName(this.userById(id))}` : "Ja no està assignada a ningú",
+          queue: false
+        });
+      } catch (error) {
+        // the select had already moved: a new row object puts it back (review of issues/462)
+        this.items = this.items.map(i => (i.id === row.id ? { ...i } : i));
+        this.assignTick += 1;
+        const reason = error && error.data && error.data.error && error.data.error.message;
+        this.$buefy.snackbar.open({ message: reason || "No s'ha pogut assignar", type: "is-danger", queue: false });
+      } finally {
+        this.assigning = null;
+      }
+    },
     async loadSettings() {
       try {
         this.settings = (await service({ requiresAuth: true }).get("invoice-inboxes/settings")).data;
@@ -204,6 +308,7 @@ export default {
     async setState(row, state) {
       await service({ requiresAuth: true }).put(`invoice-inboxes/${row.id}`, { state });
       this.items = this.items.filter(i => i.id !== row.id);
+      this.notes.forget("inbox", row.id);
       if (this.tab === "pending") this.counts.pending = this.items.length;
       this.$buefy.snackbar.open({
         message: state === "discarded" ? "Factura descartada" : "Factura recuperada a pendents",
@@ -301,6 +406,11 @@ export default {
 }
 .senders-box p {
   font-size: .875rem;
+  margin-bottom: .5rem;
+}
+.inbox-filters {
+  display: flex;
+  justify-content: flex-end;
   margin-bottom: .5rem;
 }
 .inbox-tabs :deep(.tab-content) {

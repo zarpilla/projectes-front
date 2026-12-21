@@ -230,6 +230,50 @@ test('a member\'s late order: warned, «Comanda fora de temps» with the surchar
   expect([saved.late_order, Number(saved.late_surcharge)]).toEqual([false, 0])
 })
 
+// issues/462 (Joel): the red counters of the side menu, per person. The
+// member's late order opened an incidence: the office has it on «Incidències»,
+// finds it with «Amb novetats» and opening it takes it off; the office's answer
+// then reaches the member's counter, until she opens it.
+test('"Incidències": the red counter of the office and of the member (issues/462)', async ({ browser }) => {
+  test.skip(!state.lateId, "needs the member's late order")
+  const [incidence] = await api('GET', `incidences?_where[order]=${state.lateId}&_limit=1`)
+  expect(incidence, 'the late order opened an incidence').toBeTruthy()
+  const pendingIds = async () => (await api('GET', 'notifications/mine?kind=incidence')).map(n => n.item)
+  expect(await pendingIds()).toContain(incidence.id)
+
+  await visit('/incidencies')
+  await expect(page.locator('aside a[href$="/incidencies"] .menu-badge')).toBeVisible({ timeout: 15_000 })
+  // the list opens as always; «Amb novetats» brings it whatever its state
+  await page.locator('[data-test="only-new"]').click()
+  await settle()
+  const row = page.locator('tr.inc-row', { hasText: `#${incidence.id}` })
+  await expect(row.locator('.new-dot')).toBeVisible()
+  await row.click()
+  const detail = page.locator('.inc-detail')
+  await expect(detail).toContainText(`Incidència #${incidence.id}`)
+  await expect.poll(pendingIds).not.toContain(incidence.id)
+
+  // the office answers: the member hears about it in her menu
+  await detail.getByPlaceholder('Escriu una resposta…').fill(`${NAME} us en portem una altra`)
+  await button('Envia', detail).click()
+  await expect(detail.locator('.conversation')).toContainText(`${NAME} us en portem una altra`)
+
+  const member = await openSession(browser, MEMBER.email, MEMBER.password)
+  try {
+    const badge = member.locator('aside a[href$="/incidencies"] .menu-badge')
+    // the number (the rest of the badge is its title for screen readers)
+    await expect(badge.locator('[aria-hidden="true"]')).toHaveText('1', { timeout: 20_000 })
+    await member.goto('#/incidencies')
+    const mine = member.locator('tr.inc-row', { hasText: `#${incidence.id}` })
+    await expect(mine.locator('.new-dot')).toBeVisible({ timeout: 20_000 })
+    await mine.click()
+    await expect(member.locator('.inc-detail .conversation')).toContainText(`${NAME} us en portem una altra`)
+    await expect(badge).toBeHidden()
+  } finally {
+    await member.context().close()
+  }
+})
+
 test('"Dipòsits": the pending order is deposited at its warehouse, and undone', async () => {
   test.skip(!state.orderId, 'needs the order')
   await visit('/diposits')

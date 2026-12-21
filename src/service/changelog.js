@@ -58,6 +58,16 @@ export const CHANGELOG = [
   items: [
     {
       type: "Novetats",
+      modules: ["Logística"],
+      text: ["Al menú, un número vermell al costat de ", { to: "/incidencies", label: "Incidències" }, " diu quantes incidències tenen novetats que encara no has obert: una incidència nova (l'oficina), o una resposta o un canvi d'estat en una que has creat o d'una comanda teva. A la llista surten marcades amb un punt vermell, i el botó «Amb novetats» les mostra totes. En obrir-la, o en canviar-la, el número baixa. L'oficina ja no rep cap correu quan es crea una incidència: ho veu aquí. També surt el número a «Poblacions i rutes» quan l'oficina respon o decideix una consulta de nou punt d'entrega teva, i a «Factures» quan se t'emet una factura nova (mai per l'esborrany)."]
+    },
+    {
+      type: "Novetats",
+      modules: ["Diners", "Projectes"],
+      text: ["A la ", { to: "/safata-factures", label: "Safata de factures" }, " cada factura es pot assignar a una persona («Assignada a»): li surt un número vermell a «Despeses» i un punt a la fila fins que l'obre o la revisa. «Només les assignades a mi» deixa a la llista les teves. A ", { to: "/tasques", label: "Tasques" }, ", la targeta que t'han assignat o on hi ha un comentari nou porta un punt vermell fins que l'obres."]
+    },
+    {
+      type: "Novetats",
       modules: ["Hores"],
       text: ["Hores dedicades i Registre jornades són ara una sola entrada del menú, ", { to: "/hores", label: "Hores" }, ", amb quatre vistes: Mes, Setmana, Dia i Registre. S'obre la vista que vas fer servir l'última vegada. A ", { to: "/hores/setmana", label: "Setmana" }, " i Dia el temps es veu com a franges en un horari: arrossega en un espai buit per crear-ne una, arrossega-la per moure-la d'hora o de dia, o estira-la per canviar-ne l'entrada o la sortida. Cada franja amb projecte compta com a hores dedicades; les hores apuntades sense hora es poden arrossegar a l'horari. Al Mes, arrossega unes hores a un altre dia per moure-les (amb Alt, per copiar-les), o des de la vora dreta per repetir-les els dies laborables fins allà. «Comptador» i «Fitxa l'entrada» són ara un sol botó, a dalt de les quatre vistes: fitxa la teva entrada i, si tries un projecte mentre corre, en fitxar la sortida aquell temps compta com a hores dedicades. Clicant unes hores, a qualsevol vista, s'obre el mateix panell al costat (amb el Tipus dedicació), i ara s'hi pot canviar el projecte d'unes hores ja desades."]
     },

@@ -99,7 +99,9 @@
       </download-excel>
       <!-- invoices sent by e-mail, waiting for review (issues/493) -->
       <b-button v-if="!worker" tag="router-link" to="/safata-factures" icon-left="inbox-arrow-down-outline"
-        :type="inboxPending ? 'is-warning' : null">Safata{{ inboxPending ? ` (${inboxPending})` : "" }}</b-button>
+        :type="inboxPending ? 'is-warning' : null"
+        :title="inboxMine ? `${inboxMine} assignada${inboxMine === 1 ? '' : 'es'} a tu` : null"
+      ><span v-if="inboxMine" class="new-dot" /><span>Safata{{ inboxPending ? ` (${inboxPending})` : "" }}</span></b-button>
       <b-button @click="navNewDiet" icon-left="plus">Nova dieta</b-button>
       <!-- a worker enters only her own diets (issues/476) -->
       <b-button v-if="!worker" @click="navNewExpense" icon-left="plus">Nova despesa</b-button>
@@ -197,6 +199,7 @@
 </template>
 
 <script>
+import { useNotifications } from "@/stores/notifications";
 import service from "@/service/index";
 import moment from "moment";
 import sumBy from "lodash/sumBy";
@@ -309,6 +312,10 @@ export default {
     },
   },
   computed: {
+    // the inbox invoices assigned to her she hasn't opened (issues/462)
+    inboxMine() {
+      return useNotifications().countOf("inbox");
+    },
     // the IRPF column only when some document of the period has it
     hasIrpf() {
       return (this.emitted || []).some(r => Number(r.total_irpf));

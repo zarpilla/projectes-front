@@ -19,7 +19,7 @@ beforeEach(() => {
 })
 
 describe('Safata de factures', () => {
-  const view = () => ({ ...InvoiceInbox.data.call({}), $buefy: buefy() })
+  const view = () => ({ ...InvoiceInbox.data.call({}), $buefy: buefy(), notes: { forget: vi.fn(), markRead: vi.fn(), isNew: () => false } })
 
   it('loads the pending items of the tab and counts them', async () => {
     const c = view()

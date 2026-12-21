@@ -44,6 +44,16 @@
             @click="setTab(tab)"
           >{{ tab.label }} <span class="count">{{ tab.count }}</span></button>
         </div>
+        <!-- the incidences with news she hasn't opened, whatever their state (issues/462) -->
+        <button
+          v-if="newCount || onlyNew"
+          type="button"
+          class="button new-filter"
+          :class="onlyNew ? 'is-danger is-light' : (newCount ? 'is-danger is-outlined' : null)"
+          :aria-pressed="onlyNew ? 'true' : 'false'"
+          data-test="only-new"
+          @click="toggleOnlyNew"
+        ><span class="new-dot" aria-hidden="true" />Amb novetats <span class="count">{{ newCount }}</span></button>
         <label v-if="categories.length" class="filter-select">
           <span>Categoria</span>
           <b-select v-model="categoryFilter" data-test="category-filter" @update:model-value="refresh">
@@ -80,12 +90,12 @@
                   v-for="inc in incidences"
                   :key="inc.id"
                   class="inc-row"
-                  :class="{ 'is-selected': selected && selected.id === inc.id }"
+                  :class="{ 'is-selected': selected && selected.id === inc.id, 'is-new-row': isNew(inc) }"
                   tabindex="0"
                   @click="select(inc.id)"
                   @keydown.enter="select(inc.id)"
                 >
-                  <td class="num"><b>#{{ inc.id }}</b></td>
+                  <td class="num"><span v-if="isNew(inc)" class="new-dot" :title="newTitle(inc)"><span class="is-sr-only">Novetat: </span></span><b>#{{ inc.id }}</b></td>
                   <td class="col-text">
                     <span v-if="categoryName(inc)" class="inc-category">{{ categoryName(inc) }}</span>
                     <b>{{ inc.description }}</b>
@@ -122,7 +132,7 @@
               @keydown.enter="openCard(inc.id)"
             >
               <header class="inc-card-head">
-                <b>#{{ inc.id }}</b>
+                <b><span v-if="isNew(inc)" class="new-dot" :title="newTitle(inc)" />#{{ inc.id }}</b>
                 <span class="tag" :class="stateTag(inc.state)">{{ getStateLabel(inc.state) }}</span>
               </header>
               <span v-if="categoryName(inc)" class="inc-category">{{ categoryName(inc) }}</span>
@@ -229,6 +239,7 @@ import moment from "moment";
 import TitleBar from "@/components/TitleBar.vue";
 import { formatNumber } from "@/helpers/format-number";
 import { loadIncidenceCategories, categoryName, repliesText } from "@/domain/incidenceCategories";
+import { useNotifications } from "@/stores/notifications";
 
 export default {
   name: "IncidencesTable",
@@ -265,6 +276,8 @@ export default {
       isAdmin: false,
       showIncidenceModal: false,
       modalIncidence: null,
+      // only the ones with news for her (issues/462)
+      onlyNew: false,
       // the columns of the table (issues/029)
       // the category and the replies too (issues/431)
       excelFields: {
@@ -285,6 +298,15 @@ export default {
   },
   computed: {
     ...mapState(useMainStore, ["me"]),
+    notes() {
+      return useNotifications();
+    },
+    newIds() {
+      return Object.keys(this.notes.items.incidence || {}).map(Number);
+    },
+    newCount() {
+      return this.newIds.length;
+    },
     stateTabs() {
       return [
         { id: "todo", states: ["open", "wip"], label: "Per resoldre", count: this.openCount + this.wipCount },
@@ -311,6 +333,11 @@ export default {
     const incidenceId = this.$route.query.id;
     if (incidenceId) this.stateFilter = [];
     this.categories = await loadIncidenceCategories(service);
+    // the incidences with news for her (issues/462)
+    await this.notes.load("incidence");
+    // with news, «Amb novetats» stands out (is-danger), but the list opens as
+    // always: filtering on its own hid the incidence she had just created
+    // (review of issues/462, e2e orders.spec)
     this.loadData();
     if (this.isAdmin) {
       const users = (await service({ requiresAuth: true, cached: true }).get("users", { params: { _limit: -1 } })).data;
@@ -346,6 +373,8 @@ export default {
         if (!this.responseText[incidence.id]) this.responseText[incidence.id] = "";
         this.selected = incidence;
         this.selectedOrder = null;
+        // opening it is seeing what was new (issues/462)
+        this.notes.markRead("incidence", incidence.id);
         if (incidence.order && incidence.order.id) {
           this.selectedOrder = (await service({ requiresAuth: true }).get(`orders/${incidence.order.id}`)).data;
           if (this.selectedOrder && this.selectedOrder.owner && typeof this.selectedOrder.owner === "object") {
@@ -367,9 +396,22 @@ export default {
       if (this.selected) await this.select(this.selected.id);
     },
     tabOn(tab) {
-      return tab.states.length === this.stateFilter.length && tab.states.every(s => this.stateFilter.includes(s));
+      return !this.onlyNew && tab.states.length === this.stateFilter.length && tab.states.every(s => this.stateFilter.includes(s));
+    },
+    isNew(inc) {
+      return this.notes.isNew("incidence", inc.id);
+    },
+    newTitle(inc) {
+      const note = this.notes.noteOf("incidence", inc.id);
+      const what = { created: "Incidència nova", reply: "Resposta nova", state: "Canvi d'estat" }[note && note.event] || "Novetat";
+      return note && note.text ? `${what}: ${note.text}` : what;
+    },
+    toggleOnlyNew() {
+      this.onlyNew = !this.onlyNew;
+      this.refresh();
     },
     setTab(tab) {
+      this.onlyNew = false;
       this.stateFilter = [...tab.states];
       this.refresh();
     },
@@ -389,6 +431,8 @@ export default {
         const since = moment().subtract(3, "months").format("YYYY-MM-DD");
         const params = this.filterParams();
         delete params.state_in;
+        // and all of them, not only those with news (issues/462)
+        delete params.id_in;
         Object.assign(params, { state: "closed", closed_date_gte: since, _limit: -1 });
         const closed = (await service({ requiresAuth: true }).get("incidences", { params })).data;
         const days = closed
@@ -455,7 +499,9 @@ export default {
     // The filters of the list: the chosen states and, for non-admins, their own orders
     filterParams() {
       const params = {};
-      if (this.stateFilter.length > 0) {
+      if (this.onlyNew) {
+        params.id_in = this.newIds.length ? this.newIds : [0];
+      } else if (this.stateFilter.length > 0) {
         params.state_in = this.stateFilter;
       }
       if (!this.isAdmin && this.currentUserId) {
@@ -534,6 +580,8 @@ export default {
         // the filters of the list (member, search) but not its state (issues/154)
         const baseParams = this.filterParams();
         delete baseParams.state_in;
+        // the tabs count every incidence, not only those with news (issues/462)
+        delete baseParams.id_in;
 
         const [openRes, wipRes, closedRes] = await Promise.all([
           service({ requiresAuth: true }).get("incidences/count", {
@@ -775,6 +823,11 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+/* issues/462: «Amb novetats» */
+.new-filter .count {
+  margin-left: .375rem;
+  font-weight: 800;
+}
 .incidences-page .segmented .count {
   margin-left: .25rem;
   font-size: .75rem;

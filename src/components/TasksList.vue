@@ -107,7 +107,7 @@
                   @keydown.up.prevent="step(g, task, -1)"
                   @keydown.down.prevent="step(g, task, 1)"
                 ><b-icon icon="drag-vertical" custom-size="default" /></button>
-                <a href="#" class="tl-title" @click.prevent="$emit('open', task)">{{ task.name }}</a>
+                <a href="#" class="tl-title" @click.prevent="$emit('open', task)"><span v-if="notes.isNew('task', task.id)" class="new-dot" title="Novetat"><span class="is-sr-only">Novetat: </span></span>{{ task.name }}</a>
                 <span class="tl-sub">
                   <template v-if="task.project && task.project.name">{{ task.project.name }}</template>
                   <span v-else class="has-text-muted">Sense projecte</span>
@@ -237,6 +237,7 @@
 <script>
 import moment from "moment";
 import DateField from "@/components/DateField.vue";
+import { useNotifications } from "@/stores/notifications";
 import {
   groupTasks, sortTasks, sameDay, moveInDay, stepInDay, isOverdue, isDone, isStale, updatedLabel, topicColumns, topicId,
   PRIORITIES, priorityOf, priorityLabel, recurrenceLabel, taskHours, formatHours
@@ -272,6 +273,10 @@ export default {
     };
   },
   computed: {
+    // the tasks with news for her (issues/462)
+    notes() {
+      return useNotifications();
+    },
     columns() {
       return [
         { key: "name", title: "Tasca", sort: true },

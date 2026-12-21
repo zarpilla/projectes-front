@@ -129,6 +129,7 @@ import menu from "@/service/menu";
 import { useMainStore } from "@/stores/main.js";
 import { useHomePins } from "@/stores/homePins";
 import { useTaskAlerts } from "@/stores/taskAlerts";
+import { useNotifications } from "@/stores/notifications";
 import { greetingName, menuGroups, visiblePins } from "@/domain/home";
 import { landingPath, storedPermissions, userPermissions } from "@/domain/routeAccess";
 
@@ -217,7 +218,9 @@ export default {
       const alerts = useTaskAlerts();
       const tags = [];
       if (alerts.overdue) tags.push({ text: `${alerts.overdue} ${alerts.overdue === 1 ? "vençuda" : "vençudes"}`, type: "is-danger" });
-      if (alerts.fresh) tags.push({ text: `${alerts.fresh} ${alerts.fresh === 1 ? "novetat" : "novetats"}`, type: "is-info" });
+      // the tasks with a red dot on their card (issues/462)
+      const fresh = useNotifications().countOf("task");
+      if (fresh) tags.push({ text: `${fresh} ${fresh === 1 ? "novetat" : "novetats"}`, type: "is-info" });
       return tags;
     },
     move(to, delta) {
