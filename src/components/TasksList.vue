@@ -109,9 +109,11 @@
                 ><b-icon icon="drag-vertical" custom-size="default" /></button>
                 <a href="#" class="tl-title" @click.prevent="$emit('open', task)">{{ task.name }}</a>
                 <span class="tl-sub">
-                  <template v-if="task.project && task.project.name">{{ task.project.name }}</template>
-                  <span v-else class="has-text-muted">Sense projecte</span>
-                  <template v-if="task.activity_type && task.activity_type.name"> · <b>{{ task.activity_type.name }}</b></template>
+                  <template v-if="showProject">
+                    <template v-if="task.project && task.project.name">{{ task.project.name }}</template>
+                    <span v-else class="has-text-muted">Sense projecte</span>
+                  </template>
+                  <template v-if="task.activity_type && task.activity_type.name"><template v-if="showProject"> · </template><b>{{ task.activity_type.name }}</b></template>
                 </span>
                 <span v-if="hasMeta(task)" class="tl-metas">
                   <span v-if="task.checklist && task.checklist.length" class="tl-meta" title="Checklist">
@@ -254,7 +256,9 @@ export default {
     topics: { type: Array, default: () => [] },
     users: { type: Array, default: () => [] },
     groupBy: { type: String, default: "due" },
-    loggedHours: { type: Object, default: () => ({}) }
+    loggedHours: { type: Object, default: () => ({}) },
+    // inside a project (issues/509) the project name under each task says nothing
+    showProject: { type: Boolean, default: true }
   },
   emits: ["open", "update", "add", "reorder"],
   data() {

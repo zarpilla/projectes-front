@@ -35,6 +35,7 @@
       :users="users"
       :group-by="groupBy"
       :logged-hours="loggedHours"
+      :show-project="!projectInfo"
       @open="showTask"
       @add="addTask(null, $event)"
       @update="updateTasks"
