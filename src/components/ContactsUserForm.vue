@@ -300,6 +300,35 @@
                 <b-input v-model="form.email" />
               </b-field>
               
+              <!-- the alternative point (issues/352) -->
+              <div v-if="showAlternative" class="alternative-point mb-5" data-test="alternative-point">
+                <h3 class="form-section">Punt alternatiu</h3>
+                <b-notification type="is-warning is-light" :closable="false" role="status">
+                  {{ alternativeWarning }}
+                </b-notification>
+                <b-field label="Qui recull les caixes">
+                  <b-input v-model="form.alt_name" placeholder="Maria, la veïna del 2n" data-test="alt-name" />
+                </b-field>
+                <b-field label="Adreça del punt alternatiu">
+                  <b-input v-model="form.alt_address" placeholder="Carrer, número, pis" data-test="alt-address" />
+                </b-field>
+                <b-field label="Horari">
+                  <b-input v-model="form.alt_schedule" placeholder="De 9 a 21 h" data-test="alt-schedule" />
+                </b-field>
+                <b-field label="Telèfon de contacte">
+                  <b-input v-model="form.alt_phone" data-test="alt-phone" />
+                </b-field>
+                <b-button size="is-small" icon-left="close" data-test="alt-remove" @click="removeAlternative">Treu el punt alternatiu</b-button>
+              </div>
+              <b-button
+                v-else
+                class="mb-5"
+                size="is-small"
+                icon-left="flag"
+                data-test="alt-add"
+                @click="alternativeOpened = true"
+              >Afegeix un punt alternatiu</b-button>
+
               <b-field
                 label="Notes"
                 class="line-notezs is-full-width mb-5"
@@ -443,6 +472,9 @@ import { indexLinks } from "@/domain/cityRoutes.js";
 import {
   NIF_HELP,
   PARTICULAR_HOURS,
+  ALTERNATIVE_POINT_FIELDS,
+  ALTERNATIVE_POINT_WARNING,
+  hasAlternativePoint,
   isParticularSector,
   townDeliveryText,
   pointFieldErrors,
@@ -503,7 +535,9 @@ export default {
       slot2Closed: false,
       routes: [],
       cityRouteLinks: [],
-      nifHelp: NIF_HELP
+      nifHelp: NIF_HELP,
+      alternativeOpened: false,
+      alternativeWarning: ALTERNATIVE_POINT_WARNING
     };
   },
   computed: {
@@ -522,6 +556,11 @@ export default {
     // a private customer: contact hours fixed to 8–19 h (issues/360)
     particularHours() {
       return isParticularSector(this.form.sector, this.sectors);
+    },
+    // the alternative point (issues/352): open for a Particular, when the point
+    // has one, or when asked for
+    showAlternative() {
+      return this.particularHours || this.alternativeOpened || hasAlternativePoint(this.form);
     },
     routeLinks() {
       return indexLinks(this.cities, this.routes, this.cityRouteLinks);
@@ -626,6 +665,7 @@ export default {
       if (!newValue || newValue === 0) {
         await this.getAuxiliarData();
         this.form = this.getClearFormObject();
+        this.alternativeOpened = false;
         this.syncSlotClosedFlags();
       } else {
         this.getData();
@@ -650,8 +690,13 @@ export default {
         time_slot_1_ini: null,
         time_slot_1_end: null,
         time_slot_2_ini: null,
-        time_slot_2_end: null
+        time_slot_2_end: null,
+        ...Object.fromEntries(ALTERNATIVE_POINT_FIELDS.map(field => [field, null]))
       };
+    },
+    removeAlternative() {
+      for (const field of ALTERNATIVE_POINT_FIELDS) this.form[field] = null;
+      this.alternativeOpened = false;
     },
     async getData() {
       const me = await service({ requiresAuth: true, cached: true }).get(

@@ -687,6 +687,8 @@ export default {
           //   return this.addressFormatted(value);
           // }
         },
+        // the point's alternative point, as written on it (issues/352)
+        "ADREÇA 2": "contact.alt_address",
         "DETALLS COMANDA": {
           field: "commentsNotes"
           // callback: value => {
@@ -2773,7 +2775,7 @@ export default {
       // Get headers from csvFieldsRouter
       const headers = Object.keys(this.csvFieldsRouter);
       // what people type, never read as a formula by the spreadsheet (issues/405)
-      const textColumns = ["NOM CLIENT", "ADREÇA", "DETALLS COMANDA", "HORARIS CLIENT", "SOCIA", "MAIL", "ID CLIENT", "DETALLS REPARTIDORES"];
+      const textColumns = ["NOM CLIENT", "ADREÇA", "ADREÇA 2", "DETALLS COMANDA", "HORARIS CLIENT", "SOCIA", "MAIL", "ID CLIENT", "DETALLS REPARTIDORES"];
       
       // Generate CSV rows
       const rows = (await this.rowsToExport()).map(row => {

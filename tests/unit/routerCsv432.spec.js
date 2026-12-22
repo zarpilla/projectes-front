@@ -39,8 +39,22 @@ describe('route planner CSV (issues/350, 432)', () => {
   it('has no separate «ID COMANDA» column', async () => {
     const [headers] = await routerCsv([])
     expect(headers).toEqual([
-      'NOM CLIENT', 'TELEFON', 'ADREÇA', 'DETALLS COMANDA', 'HORARIS CLIENT', 'CAIXES',
+      'NOM CLIENT', 'TELEFON', 'ADREÇA', 'ADREÇA 2', 'DETALLS COMANDA', 'HORARIS CLIENT', 'CAIXES',
       'TOTAL KG', "DATA D'ENTREGA", 'SOCIA', 'MAIL', 'ID CLIENT', 'DETALLS REPARTIDORES'
     ])
+  })
+})
+
+// issues/352: the alternative point's address, as written on the point, in
+// «ADREÇA 2», next to the address
+describe('route planner CSV, ADREÇA 2 (issues/352)', () => {
+  it('prints the alternative address of the point as it is', async () => {
+    const [headers, line, other] = await routerCsv([
+      { id: 1, contact: { alt_address: 'C/ Major 3; 2n 1a' } },
+      { id: 2, contact: { alt_address: null } }
+    ])
+    expect(headers.indexOf('ADREÇA 2')).toBe(headers.indexOf('ADREÇA') + 1)
+    expect(line[headers.indexOf('ADREÇA 2')]).toBe('C/ Major 3; 2n 1a')
+    expect(other[headers.indexOf('ADREÇA 2')]).toBe('')
   })
 })

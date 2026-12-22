@@ -17,6 +17,16 @@ export const isParticularSector = (sectorId, sectors) => {
   return !!sector && normalizeName(sector.name) === "particular";
 };
 
+// The alternative point (issues/352): a neighbour who takes the boxes when the
+// point is closed, fixed on the point. Opens by itself for a «Particular».
+export const ALTERNATIVE_POINT_FIELDS = ["alt_name", "alt_address", "alt_schedule", "alt_phone"];
+
+export const ALTERNATIVE_POINT_WARNING =
+  "El punt alternatiu ha de ser MOLT A PROP de l'adreça principal: és on deixem les caixes quan el punt està tancat (una veïna, per exemple).";
+
+export const hasAlternativePoint = form =>
+  !!form && ALTERNATIVE_POINT_FIELDS.some(field => form[field] !== null && form[field] !== undefined && String(form[field]).trim() !== "");
+
 const joinAnd = parts =>
   parts.length <= 1 ? parts.join("") : `${parts.slice(0, -1).join(", ")} i ${parts[parts.length - 1]}`;
 
