@@ -54,6 +54,16 @@ export const visibleChangelog = (permissions, changelog = CHANGELOG) =>
 
 export const CHANGELOG = [
 {
+  date: "2026.12.22",
+  items: [
+    {
+      type: "Correccions",
+      modules: ["Hores"],
+      text: ["A «Fitxa l'entrada» d'", { to: "/hores", label: "Hores" }, ", mentre corre, ara també es pot triar el Tipus dedicació, la Funció i la Tasca del projecte, com amb el Comptador d'abans: ja no cal posar-les després editant les hores."]
+    }
+  ]
+},
+{
   date: "2026.12.21",
   items: [
     {

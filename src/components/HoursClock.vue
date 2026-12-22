@@ -31,12 +31,34 @@
               field="name"
               :clearable="true"
               append-to-body
-              @select="option => (form.project = option ? option.id : null)"
+              @select="selectProject"
             />
           </b-field>
           <b-field label="Descripció">
             <b-input v-model="form.description" />
           </b-field>
+          <!-- Tipus dedicació, Funció and Tasca, as the old «Comptador» had them
+               and the panel has them: chosen now, not only afterwards (issues/512) -->
+          <template v-if="form.project">
+            <b-field v-if="dedicationTypes.length" label="Tipus dedicació">
+              <b-select v-model="form.dedication_type" expanded size="is-small">
+                <option :value="null">—</option>
+                <option v-for="d in dedicationTypes" :key="d.id" :value="d.id">{{ d.name }}</option>
+              </b-select>
+            </b-field>
+            <b-field v-if="activityTypes.length" label="Funció">
+              <b-select v-model="form.activity_type" expanded size="is-small" @update:model-value="activityTypeChanged">
+                <option :value="null">—</option>
+                <option v-for="a in activityTypes" :key="a.id" :value="a.id">{{ a.name }}</option>
+              </b-select>
+            </b-field>
+            <b-field v-if="taskOptions.length" label="Tasca">
+              <b-select v-model="form.task" expanded size="is-small">
+                <option :value="null">Cap</option>
+                <option v-for="t in taskOptions" :key="t.id" :value="t.id">{{ t.name }}</option>
+              </b-select>
+            </b-field>
+          </template>
           <b-button type="is-primary" size="is-small" :loading="busy" @click="saveProject">Desa</b-button>
         </div>
       </b-dropdown>
@@ -52,7 +74,14 @@ import service from '@/service/index'
 import { currentUserId } from '@/domain/currentUser'
 import { clockSlotOf, timeToMinutes, minutesLabel, HOURS_CLOCK_EVENT } from '@/domain/hoursCalendar.js'
 import { formatDuration } from '@/domain/workdayLog.js'
+import { dedicationTaskOptions } from '@/domain/tasks'
+import { relationId } from '@/service/timeCounter'
 import { saveSlot, clockIn as clockInSlot, clockOut as clockOutSlot } from '@/service/workdaySlots.js'
+
+const emptyForm = () => ({
+  project: null, projectSearch: '', description: '',
+  dedication_type: null, activity_type: null, task: null
+})
 
 const nowMinutes = () => {
   const n = moment()
@@ -67,8 +96,13 @@ export default {
       user: null,
       open: null,
       projects: [],
-      form: { project: null, projectSearch: '', description: '' },
+      dedicationTypes: [],
+      // the open tasks of the project picked, and the task states (issues/512)
+      tasks: [],
+      taskStates: [],
+      form: emptyForm(),
       busy: false,
+      extrasRead: true,
       now: nowMinutes(),
       // read again on every tick: a page left open past midnight clocked in on the day before
       today: moment().format('YYYY-MM-DD')
@@ -111,6 +145,19 @@ export default {
         .filter(p => p.id === own || (p.project_state && p.project_state.can_assign_activities === true && !p.is_mother))
         .filter(p => (p.name || '').toLowerCase().includes(q))
         .slice(0, 50)
+    },
+    pickedProject () {
+      return this.projects.find(p => p.id === this.form.project) || null
+    },
+    activityTypes () {
+      return (this.pickedProject && this.pickedProject.global_activity_types) || []
+    },
+    // the finished ones left out, the hour's own kept; filtered by the Funció (as the panel)
+    taskOptions () {
+      return dedicationTaskOptions(this.tasks, this.taskStates, {
+        activityType: this.form.activity_type,
+        currentId: this.form.task
+      })
     }
   },
   async mounted () {
@@ -118,6 +165,7 @@ export default {
     this.tick = setInterval(this.onTick, 30 * 1000)
     window.addEventListener(HOURS_CLOCK_EVENT, this.onChanged)
     service({ requiresAuth: true, cached: true }).get('projects/basic?_limit=-1').then(r => { this.projects = r.data }).catch(() => {})
+    service({ requiresAuth: true, cached: true }).get('dedication-types').then(r => { this.dedicationTypes = r.data || [] }).catch(() => {})
     await this.refresh()
   },
   beforeUnmount () {
@@ -212,22 +260,85 @@ export default {
           : 'Sortida fitxada'
       return this.run(api => clockOutSlot(api, slot, nowMinutes(), today), message)
     },
-    onDropdown (active) {
+    async onDropdown (active) {
       if (!active || !this.open) return
       const activity = this.activity
       this.form = {
+        ...emptyForm(),
         project: activity && activity.project ? (activity.project.id || activity.project) : null,
         projectSearch: this.projectName,
         description: activity ? activity.description || '' : ''
       }
+      this.tasks = []
+      // until they are read, saving leaves the activity's ones as they are
+      this.extrasRead = !activity
       this.$nextTick(() => this.$refs.projectInput && this.$refs.projectInput.focus())
+      // the register brings the activity with its project only: its Tipus
+      // dedicació, Funció and Tasca are read from the activity (issues/512)
+      if (activity) {
+        try {
+          const a = (await service({ requiresAuth: true }).get(`activities/${activity.id}`)).data || {}
+          // unless another project was picked meanwhile
+          if (this.form.project === relationId(a.project)) {
+            this.form.dedication_type = relationId(a.dedication_type)
+            this.form.activity_type = relationId(a.activity_type)
+            this.form.task = relationId(a.task)
+          }
+          this.extrasRead = true
+        } catch (err) {
+          console.warn('hours clock: the activity could not be read', err && err.message)
+        }
+      }
+      await this.loadTasks()
+    },
+    // Another project: the task, and a Funció the new one has not got, were of
+    // the old one; its default Tipus dedicació applies (as the panel, issues/492)
+    selectProject (option) {
+      const next = option ? option.id : null
+      if (next !== this.form.project) {
+        this.form.project = next
+        this.extrasRead = true
+        this.form.task = null
+        const project = this.pickedProject
+        const types = ((project && project.global_activity_types) || []).map(a => a.id)
+        if (this.form.activity_type && !types.includes(this.form.activity_type)) this.form.activity_type = null
+        const preset = project && relationId(project.default_dedication_type)
+        if (preset) this.form.dedication_type = preset
+        this.loadTasks()
+      }
+    },
+    activityTypeChanged () {
+      // a task of another Funció is no longer offered
+      if (this.form.task && !this.taskOptions.some(t => String(t.id) === String(this.form.task))) this.form.task = null
+    },
+    async loadTasks () {
+      const project = this.form.project
+      if (!project) { this.tasks = []; return }
+      try {
+        const api = service({ requiresAuth: true })
+        const [tasks, states] = await Promise.all([
+          api.get(`tasks?_limit=-1&_where[archived_eq]=false&_where[project_eq]=${project}`).then(r => r.data || []),
+          service({ requiresAuth: true, cached: true }).get('task-states?_sort=order').then(r => r.data || []).catch(() => [])
+        ])
+        // the project may have changed while they came
+        if (this.form.project !== project) return
+        this.tasks = tasks
+        this.taskStates = states
+      } catch (err) {
+        this.tasks = []
+        console.warn('hours clock: the tasks could not be read', err && err.message)
+      }
     },
     saveProject () {
       const slot = { ...this.slotOf(this.open), project: this.form.project, description: this.form.description }
       // a new activity takes the project's default Tipus dedicació, as in the form
-      const project = this.projects.find(p => p.id === this.form.project)
-      const preset = project && project.default_dedication_type
-      if (!slot.activityId && preset) slot.dedication_type = preset.id || preset
+      const preset = this.pickedProject && relationId(this.pickedProject.default_dedication_type)
+      if (slot.project && this.extrasRead) {
+        slot.dedication_type = this.form.dedication_type || null
+        slot.activity_type = this.form.activity_type || null
+        slot.task = this.form.task || null
+      }
+      if (slot.project && !slot.activityId && !slot.dedication_type && preset) slot.dedication_type = preset
       return this.run(async api => {
         await saveSlot(api, slot)
         if (this.$refs.dropdown) this.$refs.dropdown.toggle()
