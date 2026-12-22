@@ -132,7 +132,8 @@ Setmana, Dia i Registre), sempre per a la persona que ha entrat:
 
 1. **Fitxa l'entrada** obre un tram del [registre de jornada](14-registre-jornada.md) amb l'hora d'ara. El
    botó passa a mostrar el temps que porta i el projecte.
-2. Clicant el temps es pot triar el **Projecte** i la **Descripció** (i canviar-los mentre corre).
+2. Clicant el temps es pot triar el **Projecte** i la **Descripció** i, un cop hi ha projecte, el **Tipus
+   dedicació**, la **Funció** i la **Tasca**, com al formulari d'hores (i canviar-los mentre corre).
 3. **Fitxa la sortida** tanca el tram. Si té projecte, aquell temps queda com a hores dedicades al projecte;
    si no, queda com a temps fitxat sense projecte.
 

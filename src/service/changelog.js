@@ -60,6 +60,11 @@ export const CHANGELOG = [
       type: "Novetats",
       modules: ["Logística"],
       text: ["Els ", { to: "/clientes", label: "Punts d'entrega" }, " poden tenir un punt alternatiu: qui recull les caixes quan el punt està tancat (una veïna, per exemple), amb l'adreça, l'horari i un telèfon. Ha de ser molt a prop de l'adreça principal. El bloc s'obre sol quan el sector és «Particular»; als altres punts, amb «Afegeix un punt alternatiu». A l'albarà surt en petit sota l'adreça, amb una bandera, i a NOTES amb l'horari i el telèfon; d'un particular, a NOTES hi surt sempre el seu telèfon. L'exportació per al planificador de rutes té la columna «ADREÇA 2» amb l'adreça del punt alternatiu. Les sòcies també poden canviar les notes i els detalls per a les repartidores dels punts compartits."]
+    },
+    {
+      type: "Correccions",
+      modules: ["Hores"],
+      text: ["A «Fitxa l'entrada» d'", { to: "/hores", label: "Hores" }, ", mentre corre, ara també es pot triar el Tipus dedicació, la Funció i la Tasca del projecte, com amb el Comptador d'abans: ja no cal posar-les després editant les hores."]
     }
   ]
 },
