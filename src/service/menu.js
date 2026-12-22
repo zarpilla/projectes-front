@@ -122,7 +122,8 @@ const menu = [
   ],
   "Estadístiques",
   [
-    { to: "/estadistiques-comandes", icon: "chart-bar", label: "Informe de comandes", permission: "orders_admin" },
+    // a member sees her own orders, locked to her (issues/471)
+    { to: "/estadistiques-comandes", icon: "chart-bar", label: "Informe de comandes", permission: ["orders", "orders_admin"] },
     { to: "/estadistiques-incidencies", icon: "alert-box-outline", label: "Informe d'incidències", permission: "orders_admin", itemClassName: "mb-6" }
   ],
   "Informes",

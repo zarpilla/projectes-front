@@ -84,7 +84,8 @@ export const ROUTE_PERMISSIONS = {
   '/poblacions-punts-entrega': OFFICE,
   '/rutes': OFFICE,
   '/usuaries': OFFICE,
-  '/estadistiques-comandes': OFFICE,
+  // members read their own orders, the office everybody's (issues/471)
+  '/estadistiques-comandes': [...MEMBER, ...OFFICE],
   '/estadistiques-incidencies': OFFICE,
   '/poblacions-rutes': [...MEMBER, ...OFFICE],
   '/rutes-dies': [...MEMBER, ...OFFICE],

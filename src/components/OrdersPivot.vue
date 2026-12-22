@@ -79,6 +79,7 @@ import { mapState } from 'pinia'
 import { useMainStore } from '@/stores/main.js'
 import PivotViews from '@/components/PivotViews.vue'
 import pivotViewsMixin from '@/mixins/pivotViewsMixin.js'
+import { ownerQuery } from '@/domain/ordersReport'
 
 moment.locale('ca')
 
@@ -95,6 +96,11 @@ export default {
     month: {
       type: Number,
       default: 0
+    },
+    // the «Sòcia» filter, null = every member (issues/471)
+    owner: {
+      type: Object,
+      default: null
     }
   },
   data () {
@@ -115,6 +121,9 @@ export default {
     },
     month: function (newVal, oldVal) {
       this.getData()
+    },
+    owner: function (newVal, oldVal) {
+      if ((newVal && newVal.id) !== (oldVal && oldVal.id)) this.getData()
     }
   },
   mounted () {
@@ -127,7 +136,7 @@ export default {
       this.isLoading = true
       const qYear = this.year.id === 0 ? '' : `&year=${this.year.year}`
       const qMonth = this.month.id === 0 ? '' : `&month=${this.month.month}`
-      this.orders = (await service({ requiresAuth: true }).get(`orders/infoall?_limit=-1${qYear}${qMonth}`)).data      
+      this.orders = (await service({ requiresAuth: true }).get(`orders/infoall?_limit=-1${qYear}${qMonth}${ownerQuery(this.owner)}`)).data      
       this.pivotData = Object.freeze(sortBy(this.orders, ['id'], ['asc']))
       this.pivotEmpty = this.pivotData.length === 0
       // the container was hidden (v-show) if the last filters had no rows: Kendo
