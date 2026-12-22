@@ -449,6 +449,7 @@ export default {
       this.isModalActive = newValue;
       if (newValue) {
         this.show();
+        this.keepInSight();
       } else {
         this.cancel();
       }
@@ -460,9 +461,30 @@ export default {
       if (!(this.panel && this.isActive)) return;
       if (this.isDirty() && sameEntry(now, before)) return;
       this.show();
+    },
+    // the dedication types, and the tasks of the project picked, make it
+    // taller once they are in (issues/504)
+    isLoading1(now) {
+      if (!now) this.keepInSight();
+    },
+    isLoading2(now) {
+      if (!now) this.keepInSight();
     }
   },
   methods: {
+    // the panel fits in the window and scrolls inside (CSS): opened, or grown
+    // with the tasks of a project, the whole of it comes into sight. It opens
+    // by its day, often half under the window, and the tasks at its end were
+    // out of reach (issues/504)
+    keepInSight() {
+      if (!this.panel) return;
+      this.$nextTick(() => {
+        const el = this.$el;
+        if (this.isActive && el && typeof el.scrollIntoView === "function") {
+          el.scrollIntoView({ block: "nearest" });
+        }
+      });
+    },
     show() {
       this.snapshot = null;
       let loading = Promise.resolve();
@@ -808,6 +830,26 @@ export default {
   padding: 0;
   max-height: none;
   overflow: visible;
+}
+/* never taller than the window: the fields scroll inside, between the title
+   and the buttons, which stay in sight (issues/504) */
+.dedication-panel {
+  max-height: calc(100vh - 2rem);
+}
+.dedication-panel > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.dedication-panel > form > .modal-card-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* the focus ring of the fields is not cut at the edges */
+  padding: 2px;
+  margin: -2px;
 }
 .dedication-panel .dedication-form {
   display: grid;
