@@ -52,7 +52,9 @@ test('05-fases-pressupost', async ({ page }) => {
   // the document of an invoiced line
   const tag = execution.locator('.invoice-tag').filter({ visible: true }).first()
   await toTop(tag, 300)
-  await tag.click()
+  // the tag itself opens the document in a new tab: the pencil changes it
+  const pencil = execution.getByRole('button', { name: 'Canvia el document assignat' }).filter({ visible: true }).first()
+  await ((await pencil.count()) ? pencil : tag).click()
   await page.locator('.modal.is-active').getByText('Assignació de documents').waitFor()
   await settle(page, 400)
   await blur(page)

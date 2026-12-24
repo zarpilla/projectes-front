@@ -98,10 +98,10 @@ Es tanca sense canviar res amb la tecla **Esc**.
 
 Quan es fa la factura d'un ingrés previst (o arriba la d'una despesa), es lliga a la línia. Normalment es
 fa des de la mateixa factura (vegeu [17. Factures emeses](17-factures-emeses.md) i
-[19. Factures rebudes](19-factures-rebudes.md)); des del pressupost, clicant l'etiqueta de la columna
-**Doc** s'obre la finestra **Assignació de documents**, on es tria la **Factura emesa** o l'**Ingrés** (per
+[19. Factures rebudes](19-factures-rebudes.md)); des del pressupost, amb **Assignar** a la columna
+**Doc** (o el llapis, si la línia ja té document) s'obre la finestra **Assignació de documents**, on es tria la **Factura emesa** o l'**Ingrés** (per
 a les despeses, la **Factura rebuda**, la **Despesa rebuda** o la **Dieta rebuda**). **Veure document**
-obre la factura.
+obre la factura. Clicar l'etiqueta d'un document l'obre en una pestanya nova.
 
 ![La finestra Assignació de documents](img/05-fases-pressupost/04-assignar-document.png)
 
