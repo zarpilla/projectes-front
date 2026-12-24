@@ -54,6 +54,16 @@ export const visibleChangelog = (permissions, changelog = CHANGELOG) =>
 
 export const CHANGELOG = [
 {
+  date: "2026.12.24",
+  items: [
+    {
+      type: "Millores",
+      modules: ["Projectes", "Diners"],
+      text: ["A les línies del pressupost, tant al projecte com dins d'una factura, un clic a l'etiqueta del document (per exemple, «F 2026-008») l'obre en una pestanya nova. Al projecte, el document assignat es canvia amb el llapis del costat."]
+    }
+  ]
+},
+{
   date: "2026.12.22",
   items: [
     {

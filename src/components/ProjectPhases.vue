@@ -385,76 +385,42 @@
                 </b-checkbox>
               </b-field>
           </b-table-column>
-          <b-table-column field="name" label="Doc" title="Document: verd = cobrat, vermell = pendent de cobrament" width="100" v-slot="props" v-if="me.options && me.options.treasury && mode !== 'simple'">            
+          <b-table-column field="name" label="Doc" title="Document: verd = cobrat, vermell = pendent de cobrament" width="130" v-slot="props" v-if="me.options && me.options.treasury && mode !== 'simple'">            
             <b-field
                 v-if="me.options && me.options.treasury && mode !== 'simple'"
                 class="zshort-field"
               >
                 <span
-                  v-if="
-                    me.options &&
-                      me.options.treasury &&
-                      props.row.invoice &&
-                      props.row.invoice.id
-                  "
-                  :title="docTagTitle(props.row.invoice, 'incomes')"
-                  :class="docTagClass(props.row.invoice)"
-                  :disabled="!editable"
-                  @click="
-                    setInvoice('incomes', props.row, props.row, phi, lineIndex(phase, 'incomes', props))
-                  "
-                  >F {{ props.row.invoice.code }}
-                  <b-icon
-                    icon="alert-circle"
-                    class="warning-tag"
-                    size="is-small"
-                    v-if="importWarning(props.row, props.row.invoice)"
-                    title="Imports diferents"
-                  />
-                </span>
-                <span
-                  v-if="
-                    me.options &&
-                      me.options.treasury &&
-                      props.row.grant &&
-                      props.row.grant.id
-                  "
-                  :disabled="!editable"
-                  :title="docTagTitle(props.row.grant, 'incomes')"
-                  :class="docTagClass(props.row.grant)"
-                  @click="
-                    setInvoice('incomes', props.row, props.row, phi, lineIndex(phase, 'incomes', props))
-                  "
-                  >S {{ props.row.grant.code }}
-                  <b-icon
-                    icon="alert-circle"
-                    class="warning-tag"
-                    size="is-small"
-                    v-if="importWarning(props.row, props.row.grant)"
-                    title="Imports diferents"
-                  />
-                </span>
-                <span
-                  v-if="
-                    me.options &&
-                      me.options.treasury &&
-                      props.row.income &&
-                      props.row.income.id
-                  "
-                  :disabled="!editable"
-                  :title="docTagTitle(props.row.income, 'incomes')"
-                  :class="docTagClass(props.row.income)"
-                  @click="
-                    setInvoice('incomes', props.row, props.row, phi, lineIndex(phase, 'incomes', props))
-                  "
-                  >D {{ props.row.income.code }}
-                  <b-icon
-                    icon="alert-circle"
-                    class="warning-tag"
-                    size="is-small"
-                    v-if="importWarning(props.row, props.row.income)"
-                    title="Imports diferents"
-                  />
+                  v-for="d in lineDocuments(props.row, 'incomes')"
+                  :key="d.field"
+                  class="doc-tag-group"
+                >
+                  <router-link
+                    :to="d.to"
+                    target="_blank"
+                    :title="`${docTagTitle(d.doc, 'incomes')} · Obre el document en una pestanya nova`"
+                    :class="docTagClass(d.doc)"
+                    >{{ d.letter }} {{ d.doc.code }}
+                    <b-icon
+                      icon="alert-circle"
+                      class="warning-tag"
+                      size="is-small"
+                      v-if="importWarning(props.row, d.doc)"
+                      title="Imports diferents"
+                    />
+                  </router-link>
+                  <button
+                    v-if="mode === ''"
+                    class="button is-small line-action"
+                    title="Canvia el document assignat"
+                    aria-label="Canvia el document assignat"
+                    type="button"
+                    @click.prevent="
+                      setInvoice('incomes', props.row, props.row, phi, lineIndex(phase, 'incomes', props))
+                    "
+                  >
+                    <b-icon icon="pencil" size="is-small" />
+                  </button>
                 </span>
                 <span
                   v-if="
@@ -750,76 +716,42 @@
                 </b-checkbox>
               </b-field>
           </b-table-column>
-          <b-table-column field="name" label="Doc." title="Document: verd = pagat, vermell = pendent de pagament" width="100" v-slot="props" v-if="me.options && me.options.treasury && mode !== 'simple'">
+          <b-table-column field="name" label="Doc." title="Document: verd = pagat, vermell = pendent de pagament" width="130" v-slot="props" v-if="me.options && me.options.treasury && mode !== 'simple'">
             <b-field
                 v-if="me.options && me.options.treasury && mode !== 'simple'"
                 class="zshort-field"
               >
                 <span
-                  v-if="
-                    me.options &&
-                      me.options.treasury &&
-                      props.row.invoice &&
-                      props.row.invoice.id
-                  "
-                  :title="docTagTitle(props.row.invoice, 'expenses')"
-                  :class="docTagClass(props.row.invoice)"
-                  :disabled="!editable"
-                  @click="
-                    setInvoice('expenses', props.row, props.row, phi, lineIndex(phase, 'expenses', props))
-                  "
-                  >F {{ props.row.invoice.code }}
-                  <b-icon
-                    icon="alert-circle"
-                    class="warning-tag"
-                    size="is-small"
-                    v-if="importWarning(props.row, props.row.invoice)"
-                    title="Imports diferents"
-                  />
-                </span>
-                <span
-                  v-if="
-                    me.options &&
-                      me.options.treasury &&
-                      props.row.grant &&
-                      props.row.grant.id
-                  "
-                  :disabled="!editable"
-                  :title="docTagTitle(props.row.grant, 'expenses')"
-                  :class="docTagClass(props.row.grant)"
-                  @click="
-                    setInvoice('expenses', props.row, props.row, phi, lineIndex(phase, 'expenses', props))
-                  "
-                  >S {{ props.row.grant.code }}
-                  <b-icon
-                    icon="alert-circle"
-                    class="warning-tag"
-                    size="is-small"
-                    v-if="importWarning(props.row, props.row.grant)"
-                    title="Imports diferents"
-                  />
-                </span>
-                <span
-                  v-if="
-                    me.options &&
-                      me.options.treasury &&
-                      props.row.expense &&
-                      props.row.expense.id
-                  "
-                  :disabled="!editable"
-                  :title="docTagTitle(props.row.expense, 'expenses')"
-                  :class="docTagClass(props.row.expense)"
-                  @click="
-                    setInvoice('expenses', props.row, props.row, phi, lineIndex(phase, 'expenses', props))
-                  "
-                  >D {{ props.row.expense.code }}
-                  <b-icon
-                    icon="alert-circle"
-                    class="warning-tag"
-                    size="is-small"
-                    v-if="importWarning(props.row, props.row.expense)"
-                    title="Imports diferents"
-                  />
+                  v-for="d in lineDocuments(props.row, 'expenses')"
+                  :key="d.field"
+                  class="doc-tag-group"
+                >
+                  <router-link
+                    :to="d.to"
+                    target="_blank"
+                    :title="`${docTagTitle(d.doc, 'expenses')} · Obre el document en una pestanya nova`"
+                    :class="docTagClass(d.doc)"
+                    >{{ d.letter }} {{ d.doc.code }}
+                    <b-icon
+                      icon="alert-circle"
+                      class="warning-tag"
+                      size="is-small"
+                      v-if="importWarning(props.row, d.doc)"
+                      title="Imports diferents"
+                    />
+                  </router-link>
+                  <button
+                    v-if="mode === ''"
+                    class="button is-small line-action"
+                    title="Canvia el document assignat"
+                    aria-label="Canvia el document assignat"
+                    type="button"
+                    @click.prevent="
+                      setInvoice('expenses', props.row, props.row, phi, lineIndex(phase, 'expenses', props))
+                    "
+                  >
+                    <b-icon icon="pencil" size="is-small" />
+                  </button>
                 </span>
                 <span
                   v-if="
@@ -888,7 +820,7 @@ import MoneyFormat from "@/components/MoneyFormat.vue";
 import sumBy from "lodash/sumBy";
 import { budgetLineDisplay, budgetLineTotal, budgetLineValue } from "@/domain/budgetLines.js";
 import { sortLinesByPosition, moveLine, lineHasDocument, isHandleDrag } from "@/domain/budgetLineOrder.js";
-import { docTagClass, docTagTitle } from "@/domain/budgetLineDocTag.js";
+import { docTagClass, docTagTitle, lineDocuments } from "@/domain/budgetLineDocTag.js";
 import { loadFoldedPhases, saveFoldedPhases } from "@/domain/phaseFold.js";
 import { mapState } from "pinia"
 import { useMainStore } from "@/stores/main.js";
@@ -1341,6 +1273,7 @@ export default {
     budgetLineTotal,
     docTagClass,
     docTagTitle,
+    lineDocuments,
     formatMoney,
     sign,
     isCurrentDocumentLine(line, kind) {
@@ -2702,6 +2635,17 @@ export default {
 }
 .warning-tag {
   padding-left: 0.5rem;
+}
+/* the document (opens in a new tab) and the pencil that changes it */
+.doc-tag-group {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  margin-top: 8px;
+  white-space: nowrap;
+}
+.doc-tag-group .tag.invoice-tag {
+  margin-top: 0;
 }
 /* issues/364: a line's document still to be collected / paid */
 .tag.invoice-tag.doc-unpaid {
