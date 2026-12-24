@@ -52,6 +52,16 @@ export function isOverdue (task, states, today = moment().format('YYYY-MM-DD')) 
   return !!task.due_date && task.due_date < today && !isDone(task, states)
 }
 
+/**
+ * Checklist items due before today and not ticked, on a task not done. The
+ * Tasques menu dot counts the person's own (API tasks/alerts); the card's
+ * checklist chip turns red with them, so the overdue item can be found.
+ */
+export function overdueChecklist (task, states, today = moment().format('YYYY-MM-DD')) {
+  if (!task || isDone(task, states)) return 0
+  return (task.checklist || []).filter(c => !c.done && c.due_date && c.due_date < today).length
+}
+
 export const DUE_BUCKETS = [
   { key: 'late', title: 'Vençudes', tone: 'late' },
   { key: 'week', title: 'Pròxims 7 dies' },

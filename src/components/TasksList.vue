@@ -97,7 +97,7 @@
                   <template v-if="task.activity_type && task.activity_type.name"> · <b>{{ task.activity_type.name }}</b></template>
                 </span>
                 <span v-if="hasMeta(task)" class="tl-metas">
-                  <span v-if="task.checklist && task.checklist.length" class="tl-meta" title="Checklist">
+                  <span v-if="task.checklist && task.checklist.length" class="tl-meta" :class="{ 'is-late': overdueChecks(task) > 0 }" :title="checklistTitle(task)">
                     <b-icon icon="format-list-checks" custom-size="default" />{{ task.checklist.filter(c => c.done).length }}/{{ task.checklist.length }}
                   </span>
                   <span v-if="task.documents && task.documents.length" class="tl-meta" title="Documents">
@@ -221,7 +221,7 @@
 import moment from "moment";
 import DateField from "@/components/DateField.vue";
 import {
-  groupTasks, sortTasks, isOverdue, isDone, isStale, updatedLabel, topicColumns, topicId,
+  groupTasks, sortTasks, isOverdue, overdueChecklist, isDone, isStale, updatedLabel, topicColumns, topicId,
   PRIORITIES, priorityOf, priorityLabel, recurrenceLabel, taskHours, formatHours
 } from "@/domain/tasks";
 
@@ -379,6 +379,14 @@ export default {
     overdue(task) {
       return isOverdue(task, this.states, this.today);
     },
+    overdueChecks(task) {
+      return overdueChecklist(task, this.states, this.today);
+    },
+    checklistTitle(task) {
+      const n = this.overdueChecks(task);
+      if (!n) return "Checklist";
+      return `Checklist: ${n} ${n === 1 ? "element vençut" : "elements vençuts"}`;
+    },
     stale(task) {
       return !isDone(task, this.states) && isStale(task);
     },
@@ -503,6 +511,9 @@ th.sorted {
   display: inline-flex;
   align-items: center;
   gap: .125rem;
+}
+.tl-meta.is-late {
+  color: var(--a-danger-fg);
 }
 .tl-restore {
   font-weight: 800;

@@ -118,8 +118,8 @@
                   <span
                     v-if="task.checklist && task.checklist.length"
                     class="task-chip"
-                    :class="{ 'is-done': task.checklist.length === task.checklist.filter(c => c.done).length }"
-                    title="Llista de comprovació"
+                    :class="{ 'is-done': task.checklist.length === task.checklist.filter(c => c.done).length, 'is-overdue': overdueChecks(task) > 0 }"
+                    :title="checklistTitle(task)"
                   >
                     <b-icon icon="check" custom-size="default" />
                     {{ task.checklist.filter(c => c.done).length }}/{{ task.checklist.length }}
@@ -186,7 +186,7 @@ import { useMainStore } from "@/stores/main.js";
 import _ from "lodash";
 import getConfig from '@/config'
 import { currentUserId } from "@/domain/currentUser";
-import { isOverdue, isDone, filterTasks, tasksQuery, kanbanViewQuery, taskHours, formatHours, recurrenceLabel, topicColumns, topicId } from "@/domain/tasks";
+import { isOverdue, overdueChecklist, isDone, filterTasks, tasksQuery, kanbanViewQuery, taskHours, formatHours, recurrenceLabel, topicColumns, topicId } from "@/domain/tasks";
 import { markdownToText } from "@/domain/markdown";
 import { useTaskAlerts } from "@/stores/taskAlerts";
 
@@ -849,6 +849,14 @@ export default {
       return task[this.listKey] ? task[this.listKey].id : undefined
     },
     // the last state counts as "done" (no overdue warning for finished tasks)
+    overdueChecks(task) {
+      return overdueChecklist(task, this.states, this.today);
+    },
+    checklistTitle(task) {
+      const n = this.overdueChecks(task);
+      if (!n) return "Llista de comprovació";
+      return `Llista de comprovació: ${n} ${n === 1 ? "element vençut" : "elements vençuts"}`;
+    },
     isOverdue(task) {
       return isOverdue(task, this.states, this.today);
     },
